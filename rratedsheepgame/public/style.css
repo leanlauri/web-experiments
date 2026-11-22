@@ -1609,3 +1609,33 @@ body:is([data-phase="launch"], [data-phase="credits"])
     height: 22px;
   }
 }
+
+#rocket-board {
+  position: absolute;
+  z-index: 12;
+  left: 50%;
+  bottom: calc(68px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  background: #f4d281;
+  color: #213a32;
+  font-weight: 750;
+  white-space: nowrap;
+}
+#launch-countdown {
+  position: absolute;
+  z-index: 12;
+  top: 20%;
+  left: 0;
+  width: 100%;
+  text-align: center;
+  font-size: clamp(40px, 12vw, 96px);
+  font-weight: 800;
+  color: #fff6d9;
+  text-shadow: 0 3px 12px #213a32;
+  pointer-events: none;
+}
+@media (max-width: 750px), (pointer: coarse) {
+  #rocket-board {
+    bottom: calc(205px + env(safe-area-inset-bottom));
+  }
+}

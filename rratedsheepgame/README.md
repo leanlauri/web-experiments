@@ -44,6 +44,8 @@ The pause screen, workshop, help, map, confirmation and equipment wheel freeze t
 
 The previous countryside implementation and its standalone physics tests remain in the project as reference modules; they are not loaded by this new entry point. Old journey/layout browser assertions describe the former map. The active adventure checks below cover the replacement game. Published diagnostics expose read-only state, with no gameplay teleport or progression cheats.
 
+Once all five rocket parts are installed, walk to the glowing boarding marker on the home launch pad. Press **E**, controller **B**, or the mobile **Launch** button to board. A three-second countdown leads to liftoff and the Moon-orbit ending. The workshop launch button also boards the finished rocket. Completed saved games can return to the pad and launch again.
+
 The pause menu includes **Cheat: Peaceful on/off**. Enabling it immediately ends police and farmer pursuits, clears incoming enemy shots and aiming, prevents wanted levels and new police units, and makes farm guards patrol without attacking. Turning it off restores normal aggression. The preference survives reloads and new games, independently of progress.
 
 Performance settings are available in the pause menu through **Graphics: Auto / Low / High**, using touch, keyboard or controller. Auto starts phones at a 30 FPS rendering target and adapts resolution under load; High targets 60 FPS. Physics continues at 60 Hz in every preset. Low uses fewer tree chunks and projectile trails. Returning to High restores the larger scenery budget. The selection is saved separately from game progress.
@@ -55,6 +57,8 @@ Nearby traffic, stolen cars, crashes and pursuits keep full physics. Ordinary tr
 Run from the repository root:
 
 ```sh
+node rratedsheepgame/tests/rocket-boarding.mjs
+node rratedsheepgame/tests/rocket-boarding-browser.cjs
 node rratedsheepgame/tests/barn-delivery.mjs
 node rratedsheepgame/tests/barn-delivery-browser.cjs
 node rratedsheepgame/tests/peaceful.mjs

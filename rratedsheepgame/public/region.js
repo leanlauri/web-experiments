@@ -1,5 +1,5 @@
-import { SpatialGrid } from "./spatial.js?v=barn-entry-1";
-import { createScenery } from "./scenery.js?v=barn-entry-1";
+import { SpatialGrid } from "./spatial.js?v=rocket-boarding-1";
+import { createScenery } from "./scenery.js?v=rocket-boarding-1";
 export const SIZE = 460,
   HOME = { x: 0, z: -190, r: 28 },
   START = { x: 0, z: -135 };

@@ -1,10 +1,10 @@
-import { frameSteps } from "./quality.js?v=barn-entry-1";
-import { createMenus } from "./menus.js?v=barn-entry-1";
-import { createController } from "./controller.js?v=barn-entry-1";
-import { createWheel } from "./wheel.js?v=barn-entry-1";
-import { createAudio } from "./audio.js?v=barn-entry-1";
-import { vehicleProfile } from "./vehicles.js?v=barn-entry-1";
-import { Game } from "./simulation.js?v=barn-entry-1";
+import { frameSteps } from "./quality.js?v=rocket-boarding-1";
+import { createMenus } from "./menus.js?v=rocket-boarding-1";
+import { createController } from "./controller.js?v=rocket-boarding-1";
+import { createWheel } from "./wheel.js?v=rocket-boarding-1";
+import { createAudio } from "./audio.js?v=rocket-boarding-1";
+import { vehicleProfile } from "./vehicles.js?v=rocket-boarding-1";
+import { Game } from "./simulation.js?v=rocket-boarding-1";
 import {
   HOME,
   FARMS,
@@ -17,8 +17,8 @@ import {
   RIVER_START,
   inTown,
   dist,
-} from "./region.js?v=barn-entry-1";
-import { createWorld } from "./world.js?v=barn-entry-1";
+} from "./region.js?v=rocket-boarding-1";
+import { createWorld } from "./world.js?v=rocket-boarding-1";
 const $ = (id) => document.getElementById(id),
   SAVE = "little-pastures-moon-v1";
 let saved;
@@ -300,6 +300,7 @@ function reset() {
   $("credits").hidden = true;
 }
 $("play-again").onclick = reset;
+$("rocket-board").onclick = () => action("interact");
 $("launch").onclick = () => {
   game.launch();
   menus.closeAll();
@@ -610,7 +611,7 @@ function hud() {
   $("description").textContent = intro
     ? `${game.introDelivered}/12 sheep safe at home. Gather the rest and follow the gold marker north.`
     : game.parts === 5
-      ? "All five parts installed. Open your home workshop to launch."
+      ? "All five parts installed. Walk to the launch pad and board your rocket."
       : `Bring one species home per trip. Next: ${PARTS[game.parts].name} at ${PARTS[game.parts].animals} animal credit.`;
   $("count").textContent = intro
     ? `${herd.length} / ${12 - game.introDelivered}`
@@ -653,7 +654,24 @@ function hud() {
     game.vehicle === null ? "Jump" : "Brake";
   document.querySelector(
     '.touch-actions [data-action="interact"]',
-  ).textContent = game.vehicle === null ? "Ride" : "Exit";
+  ).textContent = game.canBoardRocket
+    ? "Launch"
+    : game.vehicle === null
+      ? "Ride"
+      : "Exit";
+  $("rocket-board").hidden = !game.canBoardRocket || !!menus.active();
+  $("rocket-board").textContent =
+    document.body.dataset.input === "gamepad"
+      ? "B · Board & launch"
+      : compactHUD.matches
+        ? "Board rocket · Launch"
+        : "E · Board & launch";
+  $("launch-countdown").hidden =
+    game.phase !== "launch" || game.launchTime >= 4.5;
+  $("launch-countdown").textContent =
+    game.launchTime < 3
+      ? String(Math.max(1, Math.ceil(3 - game.launchTime)))
+      : "Liftoff!";
   $("status").dataset.wanted = stars > 0 ? "active" : "clear";
   $("mobile-summary").textContent =
     `${intro ? `${herd.length}/${12 - game.introDelivered} sheep` : `${awake.length} ${herd[0]?.type || "animals"}`}${herd.some((a) => a.down) ? " · needs revival" : ""} · ${game.atHome ? (!game.homeInside && !intro ? (game.delivery ? "Unloading → Barn" : "At home") : "At home") : `Home ${Math.round(dist(game.player, HOME))}m`}`;
@@ -865,6 +883,9 @@ requestAnimationFrame(frame);
 window.sheepGame = {
   getState: () => ({
     phase: game.phase,
+    canBoardRocket: game.canBoardRocket,
+    rocketBoarded: game.rocketBoarded,
+    launchTime: game.launchTime,
     aiming: !!game.player.aim,
     civilians: game.civilians.length,
     delivering: game.animals.filter((a) => a.delivering).length,

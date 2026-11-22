@@ -1,8 +1,11 @@
-import { createQuality } from "./quality.js?v=barn-entry-1";
-import { createEquipment } from "./equipment.js?v=barn-entry-1";
-import { vehicleProfile } from "./vehicles.js?v=barn-entry-1";
+import { createQuality } from "./quality.js?v=rocket-boarding-1";
+import { createEquipment } from "./equipment.js?v=rocket-boarding-1";
+import { vehicleProfile } from "./vehicles.js?v=rocket-boarding-1";
 import * as T from "./vendor/three.module.js";
-import { MAX_SKID_SEGMENTS, skidOpacity } from "./skidmarks.js?v=barn-entry-1";
+import {
+  MAX_SKID_SEGMENTS,
+  skidOpacity,
+} from "./skidmarks.js?v=rocket-boarding-1";
 import {
   SIZE,
   HOME,
@@ -18,7 +21,7 @@ import {
   TOWN_LOTS,
   RIVER_START,
   dist,
-} from "./region.js?v=barn-entry-1";
+} from "./region.js?v=rocket-boarding-1";
 const materials = new Map();
 const material = (c) => {
   if (!materials.has(c))
@@ -1108,7 +1111,8 @@ export function createWorld(canvas) {
   }
   let currentTime = 0,
     civilianCount = 0,
-    deliveryCount = 0;
+    deliveryCount = 0,
+    rocketBoarded = false;
   function vehicleEffects(g, p) {
     for (const piece of g.userData.intact || []) piece.visible = !p.destroyed;
     if (g.userData.policeLights && !p.destroyed)
@@ -1296,6 +1300,7 @@ export function createWorld(canvas) {
   );
   const spaceRocket = new T.Group();
   space.add(spaceRocket);
+  spaceRocket.scale.setScalar(1.6);
   shape(spaceRocket, 0xf3ebd4, 0, 0, 0, 1, 3, 1, cylinder);
   shape(spaceRocket, 0xea9d72, 0, -2, 0, 0.6, 1.5, 0.6, sphere);
   const tip = new T.Mesh(new T.ConeGeometry(1, 1.5, 8), material(0xdb8269));
@@ -1444,6 +1449,18 @@ export function createWorld(canvas) {
       skidMesh,
     ]),
   );
+  const boardingMarker = new T.Mesh(
+    new T.RingGeometry(0.85, 1.1, 32),
+    new T.MeshBasicMaterial({
+      color: 0xffdf83,
+      transparent: true,
+      opacity: 0.85,
+      depthWrite: false,
+    }),
+  );
+  boardingMarker.rotation.x = -Math.PI / 2;
+  boardingMarker.position.set(SPACEPORT.x, 0.28, SPACEPORT.z + 5.5);
+  world.add(boardingMarker);
   function releaseActor(model) {
     model.userData.equipment?.dispose();
     model.traverse((node) => {
@@ -1471,6 +1488,9 @@ export function createWorld(canvas) {
   });
   function render(game) {
     currentTime = game.time;
+    rocketBoarded = !!game.rocketBoarded;
+    boardingMarker.visible = game.parts === 5 && game.phase === "heist";
+    boardingMarker.scale.setScalar(1 + Math.sin(game.time * 3) * 0.08);
     renderExplosions(game);
     updateSkids(game);
     for (const sprite of placeLabels) sprite.visible = !compactLabels.matches;
@@ -1485,14 +1505,19 @@ export function createWorld(canvas) {
       space.visible = true;
       scene.fog = null;
       renderer.setClearColor(0x0b1427);
-      const a = (game.launchTime - 9) * 0.2;
+      const a = Math.PI / 4 + (game.launchTime - 9) * 0.2;
       spaceRocket.position.set(
         Math.cos(a) * 34,
         Math.sin(a) * 8,
         Math.sin(a) * 34,
       );
       spaceRocket.rotation.z = a - Math.PI / 2;
-      camera.position.set(65, 30, 70);
+      const orbitDistance = Math.max(
+        100,
+        42 /
+          (Math.tan((camera.fov * Math.PI) / 360) * Math.min(1, camera.aspect)),
+      );
+      camera.position.set(65, 30, 70).normalize().multiplyScalar(orbitDistance);
       camera.lookAt(0, 0, 0);
     } else {
       world.visible = true;
@@ -1503,7 +1528,7 @@ export function createWorld(canvas) {
       renderer.setClearColor(0xbdd3b4);
       updateChunks(game.player);
       fences(game.level);
-      player.visible = game.vehicle === null;
+      player.visible = game.vehicle === null && !flight;
       player.position.set(game.player.x, game.player.y, game.player.z);
       player.rotation.set(0, Math.PI / 2 - game.player.heading, 0);
       poseBody(
@@ -1627,9 +1652,9 @@ export function createWorld(canvas) {
       houseDetails.forEach((w) => (w.visible = !game.houseInside));
       rocketParts.forEach((m, i) => (m.visible = i < game.parts));
       ghostParts.forEach((m, i) => (m.visible = i >= game.parts && !flight));
-      flame.visible = flight;
+      flame.visible = flight && game.launchTime >= 3;
       rocket.position.y =
-        1.1 + (flight ? Math.max(0, game.launchTime - 1) ** 2 * 2 : 0);
+        1.1 + (flight ? Math.max(0, game.launchTime - 3) ** 2 * 2 : 0);
       flame.scale.y = 2 + Math.sin(game.time * 40) * 0.6;
       const target = flight
         ? new T.Vector3(
@@ -1684,6 +1709,11 @@ export function createWorld(canvas) {
           built: rocketParts.filter((g) => g.visible).length,
           blueprints: ghostParts.filter((g) => g.visible).length,
           padY: launchPad.position.y,
+          boarded: rocketBoarded,
+          height: rocket.position.y,
+          playerVisible: player.visible,
+          boardingMarker: boardingMarker.visible,
+          orbiting: space.visible,
         },
         houseOpen: !houseRoof.visible,
         playerStars: !!player.userData.stars?.visible,

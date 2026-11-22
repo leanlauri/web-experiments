@@ -8,7 +8,7 @@
     />
     <meta name="theme-color" content="#192c28" />
     <title>Little Pastures · The Great Moon Heist</title>
-    <link rel="stylesheet" href="style.css?v=barn-entry-1" />
+    <link rel="stylesheet" href="style.css?v=rocket-boarding-1" />
   </head>
   <body>
     <canvas
@@ -70,6 +70,8 @@
       <small id="distance">Home · 55 m north</small
       ><button id="map-button">Map & factions [M]</button>
     </section>
+    <button id="rocket-board" hidden>E · Board &amp; launch</button>
+    <div id="launch-countdown" role="status" aria-live="polite" hidden></div>
     <div id="toast" role="status" aria-live="polite"></div>
     <div id="loadout">
       <span id="weapon">Cushion club</span
@@ -176,7 +178,7 @@
         <p id="shop-summary"></p>
         <div id="shop-items"></div>
         <button id="launch" class="primary" hidden>
-          Launch to the Moon ↗
+          Board rocket &amp; launch ↗
         </button>
         <p class="fine">Animal credit unlocks rocket parts.</p>
       </section>
@@ -284,6 +286,6 @@
     <div id="error" hidden>
       We couldn’t start the 3D world. Please enable WebGL and reload.
     </div>
-    <script type="module" src="adventure.js?v=barn-entry-1"></script>
+    <script type="module" src="adventure.js?v=rocket-boarding-1"></script>
   </body>
 </html>

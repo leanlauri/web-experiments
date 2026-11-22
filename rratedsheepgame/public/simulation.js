@@ -1,24 +1,24 @@
-import { SpatialGrid } from "./spatial.js?v=barn-entry-1";
+import { SpatialGrid } from "./spatial.js?v=rocket-boarding-1";
 import {
   beginDelivery,
   stepBarnAnimal,
   finishDelivery,
   inBarn,
-} from "./delivery.js?v=barn-entry-1";
+} from "./delivery.js?v=rocket-boarding-1";
 import {
   startFarmerChase,
   stepFarmer,
   ejectFarmer,
   endFarmerChases,
-} from "./farmers.js?v=barn-entry-1";
+} from "./farmers.js?v=rocket-boarding-1";
 import {
   startAim,
   stepAim,
   friendlyInLine,
   AIM_SECONDS,
-} from "./combat.js?v=barn-entry-1";
-import { ejectDriver, stepCivilians } from "./civilians.js?v=barn-entry-1";
-import { followAnimal, separateHerd } from "./herding.js?v=barn-entry-1";
+} from "./combat.js?v=rocket-boarding-1";
+import { ejectDriver, stepCivilians } from "./civilians.js?v=rocket-boarding-1";
+import { followAnimal, separateHerd } from "./herding.js?v=rocket-boarding-1";
 import {
   FIRST_WANTED_WALK_SPEED,
   createOfficer,
@@ -26,39 +26,43 @@ import {
   patrolStep,
   disembarkPatrol,
   updatePoliceDispatch,
-} from "./police.js?v=barn-entry-1";
-import { freeVehicle } from "./vehicle-motion.js?v=barn-entry-1";
+} from "./police.js?v=rocket-boarding-1";
+import { freeVehicle } from "./vehicle-motion.js?v=rocket-boarding-1";
 import {
   initVehicleHealth,
   damageVehicle,
   FIRE_SECONDS,
   BLAST_RADIUS,
-} from "./vehicle-damage.js?v=barn-entry-1";
+} from "./vehicle-damage.js?v=rocket-boarding-1";
 import {
   trafficPose,
   nearestTrafficDistance,
-} from "./traffic.js?v=barn-entry-1";
-import { vehicleProfile } from "./vehicles.js?v=barn-entry-1";
+} from "./traffic.js?v=rocket-boarding-1";
+import { vehicleProfile } from "./vehicles.js?v=rocket-boarding-1";
 import {
   createTraffic,
   stepTraffic,
   stepDistantTraffic,
-} from "./traffic.js?v=barn-entry-1";
+} from "./traffic.js?v=rocket-boarding-1";
 import {
   resolveVehicleCollisions,
   vehiclePersonContact,
   circleVehicle,
   vehicleBlocked,
-} from "./vehicle-collisions.js?v=barn-entry-1";
+} from "./vehicle-collisions.js?v=rocket-boarding-1";
 import {
   startTumble,
   stepTumble,
   clearTumble,
-} from "./tumbles.js?v=barn-entry-1";
-import { drive } from "./driving.js?v=barn-entry-1";
-import { recordSkidmarks, SKID_LIFETIME } from "./skidmarks.js?v=barn-entry-1";
+} from "./tumbles.js?v=rocket-boarding-1";
+import { drive } from "./driving.js?v=rocket-boarding-1";
+import {
+  recordSkidmarks,
+  SKID_LIFETIME,
+} from "./skidmarks.js?v=rocket-boarding-1";
 import {
   HOME,
+  SPACEPORT,
   BASE_HEARTS,
   inHouse,
   START,
@@ -72,7 +76,7 @@ import {
   routeTarget,
   solidBlocked,
   solidPathClear,
-} from "./region.js?v=barn-entry-1";
+} from "./region.js?v=rocket-boarding-1";
 export const NPC_KNOCKOUT_SECONDS = 60,
   EXIT_ROLL_SPEED = 8;
 export class Game {
@@ -132,6 +136,7 @@ export class Game {
     this.lastSaved = null;
     this.introDelivered = 0;
     this.launchTime = 0;
+    this.rocketBoarded = false;
     for (let i = 0; i < 12; i++)
       this.addAnimal(
         "sheep",
@@ -212,6 +217,18 @@ export class Game {
   }
   get atHome() {
     return dist(this.player, HOME) < HOME.r || inBarn(this.player);
+  }
+  get canBoardRocket() {
+    return (
+      this.phase === "heist" &&
+      this.parts === 5 &&
+      this.vehicle === null &&
+      !this.jail &&
+      !this.player.ragdoll &&
+      !this.player.exitRoll &&
+      !this.player.stun &&
+      dist(this.player, SPACEPORT) <= 8
+    );
   }
   tell(s) {
     this.note = s;
@@ -359,7 +376,11 @@ export class Game {
         return false;
       }
       this.parts++;
-      this.tell(`${part.name} installed! ${this.parts}/5 rocket parts.`);
+      this.tell(
+        this.parts === 5
+          ? "Rocket ready! Head to the launch pad to board."
+          : `${part.name} installed! ${this.parts}/5 rocket parts.`,
+      );
     } else if (item === "revive") {
       if (this.money < 15) return this.cannotAfford();
       this.money -= 15;
@@ -398,6 +419,10 @@ export class Game {
       this.phase === "credits"
     )
       return;
+    if (this.canBoardRocket) {
+      this.launch();
+      return;
+    }
     if (this.vehicle !== null) {
       const v = this.vehicles[this.vehicle];
       const free = (p) =>
@@ -638,14 +663,34 @@ export class Game {
     }
   }
   launch() {
-    if (this.parts === 5 && this.atHome && this.phase === "heist") {
+    if (
+      this.parts === 5 &&
+      this.atHome &&
+      this.phase === "heist" &&
+      !this.jail &&
+      !this.player.ragdoll &&
+      !this.player.exitRoll &&
+      !this.player.stun
+    ) {
+      this.clearWanted();
       this.phase = "launch";
+      this.rocketBoarded = true;
+      Object.assign(this.player, {
+        x: SPACEPORT.x,
+        z: SPACEPORT.z,
+        y: 0,
+        vy: 0,
+        aim: null,
+        attack: null,
+      });
       this.shop = false;
       this.vehicle = null;
       this.wanted = 0;
       this.launchTime = 0;
       this.checkpoint();
+      return true;
     }
+    return false;
   }
   update(dt, input = {}) {
     dt = Math.min(0.05, Math.max(0, dt));

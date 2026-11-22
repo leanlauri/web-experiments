@@ -1,4 +1,4 @@
-import { vehicleProfile } from "./vehicles.js?v=barn-entry-1";
+import { vehicleProfile } from "./vehicles.js?v=rocket-boarding-1";
 export function createAudio() {
   let context,
     voices = [],

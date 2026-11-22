@@ -1,13 +1,13 @@
-import { deliveryWaypoint } from "./barn-routing.js?v=barn-entry-1";
-import { HERD_SPACING } from "./herding.js?v=barn-entry-1";
+import { deliveryWaypoint } from "./barn-routing.js?v=rocket-boarding-1";
+import { HERD_SPACING } from "./herding.js?v=rocket-boarding-1";
 import {
   HOME,
   HOME_BARN,
   dist,
   move,
   clearPosition,
-} from "./region.js?v=barn-entry-1";
-import { circleVehicle } from "./vehicle-collisions.js?v=barn-entry-1";
+} from "./region.js?v=rocket-boarding-1";
+import { circleVehicle } from "./vehicle-collisions.js?v=rocket-boarding-1";
 export const inBarn = (p) =>
   Math.abs(p.x - HOME_BARN.x) < HOME_BARN.hx - 0.8 &&
   p.z < HOME_BARN.z + HOME_BARN.hz - 1 &&

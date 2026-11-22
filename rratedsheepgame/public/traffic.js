@@ -1,10 +1,10 @@
-import { VEHICLES, vehicleProfile } from "./vehicles.js?v=barn-entry-1";
-import { FARMS, HOME, FARM_ROADS } from "./region.js?v=barn-entry-1";
+import { VEHICLES, vehicleProfile } from "./vehicles.js?v=rocket-boarding-1";
+import { FARMS, HOME, FARM_ROADS } from "./region.js?v=rocket-boarding-1";
 import {
   vehicleBlocked,
   vehicleOverlap,
   vehicleSize,
-} from "./vehicle-collisions.js?v=barn-entry-1";
+} from "./vehicle-collisions.js?v=rocket-boarding-1";
 export const TRAFFIC_COUNT = 48;
 const LANE = 3,
   samples = [];

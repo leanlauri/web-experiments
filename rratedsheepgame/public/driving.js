@@ -1,7 +1,7 @@
-import { moveVehicle } from "./vehicle-motion.js?v=barn-entry-1";
-import { vehicleProfile } from "./vehicles.js?v=barn-entry-1";
-import { road } from "./region.js?v=barn-entry-1";
-import { vehicleBlocked } from "./vehicle-collisions.js?v=barn-entry-1";
+import { moveVehicle } from "./vehicle-motion.js?v=rocket-boarding-1";
+import { vehicleProfile } from "./vehicles.js?v=rocket-boarding-1";
+import { road } from "./region.js?v=rocket-boarding-1";
+import { vehicleBlocked } from "./vehicle-collisions.js?v=rocket-boarding-1";
 
 const approach = (value, target, amount) =>
   value < target
