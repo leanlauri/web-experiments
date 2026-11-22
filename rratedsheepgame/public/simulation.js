@@ -1,24 +1,24 @@
-import { SpatialGrid } from "./spatial.js?v=performance-1";
+import { SpatialGrid } from "./spatial.js?v=peaceful-1";
 import {
   beginDelivery,
   stepBarnAnimal,
   finishDelivery,
   inBarn,
-} from "./delivery.js?v=performance-1";
+} from "./delivery.js?v=peaceful-1";
 import {
   startFarmerChase,
   stepFarmer,
   ejectFarmer,
   endFarmerChases,
-} from "./farmers.js?v=performance-1";
+} from "./farmers.js?v=peaceful-1";
 import {
   startAim,
   stepAim,
   friendlyInLine,
   AIM_SECONDS,
-} from "./combat.js?v=performance-1";
-import { ejectDriver, stepCivilians } from "./civilians.js?v=performance-1";
-import { followAnimal, separateHerd } from "./herding.js?v=performance-1";
+} from "./combat.js?v=peaceful-1";
+import { ejectDriver, stepCivilians } from "./civilians.js?v=peaceful-1";
+import { followAnimal, separateHerd } from "./herding.js?v=peaceful-1";
 import {
   FIRST_WANTED_WALK_SPEED,
   createOfficer,
@@ -26,37 +26,34 @@ import {
   patrolStep,
   disembarkPatrol,
   updatePoliceDispatch,
-} from "./police.js?v=performance-1";
-import { freeVehicle } from "./vehicle-motion.js?v=performance-1";
+} from "./police.js?v=peaceful-1";
+import { freeVehicle } from "./vehicle-motion.js?v=peaceful-1";
 import {
   initVehicleHealth,
   damageVehicle,
   FIRE_SECONDS,
   BLAST_RADIUS,
-} from "./vehicle-damage.js?v=performance-1";
-import {
-  trafficPose,
-  nearestTrafficDistance,
-} from "./traffic.js?v=performance-1";
-import { vehicleProfile } from "./vehicles.js?v=performance-1";
+} from "./vehicle-damage.js?v=peaceful-1";
+import { trafficPose, nearestTrafficDistance } from "./traffic.js?v=peaceful-1";
+import { vehicleProfile } from "./vehicles.js?v=peaceful-1";
 import {
   createTraffic,
   stepTraffic,
   stepDistantTraffic,
-} from "./traffic.js?v=performance-1";
+} from "./traffic.js?v=peaceful-1";
 import {
   resolveVehicleCollisions,
   vehiclePersonContact,
   circleVehicle,
   vehicleBlocked,
-} from "./vehicle-collisions.js?v=performance-1";
+} from "./vehicle-collisions.js?v=peaceful-1";
 import {
   startTumble,
   stepTumble,
   clearTumble,
-} from "./tumbles.js?v=performance-1";
-import { drive } from "./driving.js?v=performance-1";
-import { recordSkidmarks, SKID_LIFETIME } from "./skidmarks.js?v=performance-1";
+} from "./tumbles.js?v=peaceful-1";
+import { drive } from "./driving.js?v=peaceful-1";
+import { recordSkidmarks, SKID_LIFETIME } from "./skidmarks.js?v=peaceful-1";
 import {
   HOME,
   BASE_HEARTS,
@@ -72,7 +69,7 @@ import {
   routeTarget,
   solidBlocked,
   solidPathClear,
-} from "./region.js?v=performance-1";
+} from "./region.js?v=peaceful-1";
 export const NPC_KNOCKOUT_SECONDS = 60,
   EXIT_ROLL_SPEED = 8;
 export class Game {
@@ -81,6 +78,7 @@ export class Game {
   }
   reset(save) {
     this.time = 0;
+    this.peaceful = this.peaceful === true;
     this.vehicleGrid = new SpatialGrid();
     this.aiTimers = new WeakMap();
     this.phase = "intro";
@@ -216,8 +214,20 @@ export class Game {
     this.note = s;
     this.noteUntil = this.time + 7;
   }
+  setPeaceful(enabled) {
+    this.peaceful = enabled === true;
+    if (this.peaceful) {
+      this.clearWanted();
+      this.shots = this.shots.filter((shot) => shot.owner !== "enemy");
+      for (const guard of this.guards) {
+        guard.aim = null;
+        guard.attack = null;
+        guard.shotUntil = 0;
+      }
+    }
+  }
   crime(amount = 1) {
-    if (this.atHome) return;
+    if (this.atHome || this.peaceful) return;
     this.wanted = Math.min(5, this.wanted + amount);
     this.escape = 0;
   }
@@ -267,7 +277,7 @@ export class Game {
       car.vx = car.vz = car.driveSpeed = car.currentSpeed = 0;
     }
     this.police = [];
-    if (this.atHome) endFarmerChases(this);
+    if (this.atHome || this.peaceful) endFarmerChases(this);
     this.nextRoadblock = this.time + 24;
   }
   arrive() {
@@ -746,7 +756,7 @@ export class Game {
       }
     }
     if (
-      this.atHome &&
+      (this.atHome || this.peaceful) &&
       (this.wanted > 0 || this.police.length || this.chasedFarms.size)
     )
       this.clearWanted();
@@ -1002,7 +1012,7 @@ export class Game {
   updateOpponents(dt, recovering = new Set()) {
     const p = this.player;
     if (
-      this.atHome &&
+      (this.atHome || this.peaceful) &&
       (this.wanted > 0 || this.police.length || this.chasedFarms.size)
     )
       this.clearWanted();
@@ -1105,10 +1115,11 @@ export class Game {
         guardDt = Math.min(age, 0.12);
       }
       const hostile =
-        !f ||
-        (g.chasing && !this.atHome) ||
-        ((this.herd.some((a) => a.farm === f.id) || this.wanted > 0) &&
-          dist(p, f) < 65);
+        !this.peaceful &&
+        (!f ||
+          (g.chasing && !this.atHome) ||
+          ((this.herd.some((a) => a.farm === f.id) || this.wanted > 0) &&
+            dist(p, f) < 65));
       let target = hostile
         ? p
         : f

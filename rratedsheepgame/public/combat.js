@@ -1,4 +1,4 @@
-import { dist, solidPathClear } from "./region.js?v=performance-1";
+import { dist, solidPathClear } from "./region.js?v=peaceful-1";
 export const BULLET_SPEED = 90,
   AIM_SECONDS = 0.28,
   SHOT_RECOVERY = 0.16;
@@ -22,7 +22,7 @@ export function friendlyInLine(game, shooter, target) {
   });
 }
 export function startAim(game, actor, weapon, target, owner) {
-  if (actor.aim) return;
+  if (actor.aim || (game.peaceful && owner === "enemy")) return;
   actor.aim = {
     started: game.time,
     fireAt: game.time + AIM_SECONDS,
@@ -49,7 +49,9 @@ export function stepAim(game, actor) {
     actor.stun > 0 ||
     (aim.owner === "player" && (game.vehicle !== null || game.jail)) ||
     (aim.owner === "enemy" &&
-      (game.atHome || (actor.farm === undefined && Math.ceil(game.wanted) < 2)))
+      (game.peaceful ||
+        game.atHome ||
+        (actor.farm === undefined && Math.ceil(game.wanted) < 2)))
   ) {
     actor.aim = null;
     return false;

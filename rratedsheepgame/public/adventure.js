@@ -1,10 +1,10 @@
-import { frameSteps } from "./quality.js?v=performance-1";
-import { createMenus } from "./menus.js?v=performance-1";
-import { createController } from "./controller.js?v=performance-1";
-import { createWheel } from "./wheel.js?v=performance-1";
-import { createAudio } from "./audio.js?v=performance-1";
-import { vehicleProfile } from "./vehicles.js?v=performance-1";
-import { Game } from "./simulation.js?v=performance-1";
+import { frameSteps } from "./quality.js?v=peaceful-1";
+import { createMenus } from "./menus.js?v=peaceful-1";
+import { createController } from "./controller.js?v=peaceful-1";
+import { createWheel } from "./wheel.js?v=peaceful-1";
+import { createAudio } from "./audio.js?v=peaceful-1";
+import { vehicleProfile } from "./vehicles.js?v=peaceful-1";
+import { Game } from "./simulation.js?v=peaceful-1";
 import {
   HOME,
   FARMS,
@@ -17,8 +17,8 @@ import {
   RIVER_START,
   inTown,
   dist,
-} from "./region.js?v=performance-1";
-import { createWorld } from "./world.js?v=performance-1";
+} from "./region.js?v=peaceful-1";
+import { createWorld } from "./world.js?v=peaceful-1";
 const $ = (id) => document.getElementById(id),
   SAVE = "little-pastures-moon-v1";
 let saved;
@@ -26,6 +26,9 @@ try {
   saved = JSON.parse(localStorage.getItem(SAVE));
 } catch {}
 const game = new Game(saved);
+try {
+  game.setPeaceful(localStorage.getItem("little-pastures-peaceful") === "on");
+} catch {}
 const audio = createAudio();
 const wheel = createWheel(game, $("wheel"), () => {
   if (menus.active() === "wheel") menus.back();
@@ -181,6 +184,23 @@ function openWheel(mode) {
 }
 $("equipment-button").onclick = $("desktop-equipment").onclick = () =>
   openWheel("tap");
+function peacefulLabel() {
+  $("peaceful-button").textContent =
+    "Cheat: Peaceful " + (game.peaceful ? "on" : "off");
+  $("peaceful-button").setAttribute("aria-pressed", String(game.peaceful));
+}
+$("peaceful-button").onclick = () => {
+  game.setPeaceful(!game.peaceful);
+  try {
+    localStorage.setItem(
+      "little-pastures-peaceful",
+      game.peaceful ? "on" : "off",
+    );
+  } catch {}
+  peacefulLabel();
+  renderDirty = true;
+};
+peacefulLabel();
 function qualityLabel() {
   $("quality-button").textContent =
     "Graphics: " +
@@ -887,6 +907,7 @@ window.sheepGame = {
             vz: game.vehicles[game.vehicle].vz || 0,
             skidding: !!game.vehicles[game.vehicle].skidding,
           },
+    peaceful: game.peaceful,
     wanted: game.wanted,
     hearts: game.player.hp,
     exitRoll: !!game.player.exitRoll,

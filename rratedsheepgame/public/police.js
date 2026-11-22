@@ -1,22 +1,19 @@
-import { startTumble } from "./tumbles.js?v=performance-1";
+import { startTumble } from "./tumbles.js?v=peaceful-1";
 import {
   dist,
   blocked,
   routeTarget,
   HOME,
   road,
-} from "./region.js?v=performance-1";
-import {
-  trafficPose,
-  nearestTrafficDistance,
-} from "./traffic.js?v=performance-1";
+} from "./region.js?v=peaceful-1";
+import { trafficPose, nearestTrafficDistance } from "./traffic.js?v=peaceful-1";
 import {
   vehicleBlocked,
   vehicleOverlap,
-} from "./vehicle-collisions.js?v=performance-1";
-import { initVehicleHealth } from "./vehicle-damage.js?v=performance-1";
-import { drive } from "./driving.js?v=performance-1";
-import { POLICE_VEHICLE } from "./vehicles.js?v=performance-1";
+} from "./vehicle-collisions.js?v=peaceful-1";
+import { initVehicleHealth } from "./vehicle-damage.js?v=peaceful-1";
+import { drive } from "./driving.js?v=peaceful-1";
+import { POLICE_VEHICLE } from "./vehicles.js?v=peaceful-1";
 export const FIRST_WANTED_WALK_SPEED = 2.8;
 export function createOfficer(game, position, vehicle) {
   return {
@@ -79,6 +76,7 @@ export function disembarkPatrol(game, car, parked = false, tumble = false) {
   }
 }
 export function spawnPatrol(game, count, options = {}) {
+  if (game.peaceful) return false;
   const reusable = game.vehicles.find(
     (v) =>
       v.isPolice &&
@@ -179,7 +177,12 @@ export function spawnPatrol(game, count, options = {}) {
 }
 export function patrolStep(game, car, dt) {
   car.arrivalAge = (car.arrivalAge || 0) + dt;
-  if (game.wanted <= 1 || game.atHome || car.burnStarted !== undefined) {
+  if (
+    game.peaceful ||
+    game.wanted <= 1 ||
+    game.atHome ||
+    car.burnStarted !== undefined
+  ) {
     disembarkPatrol(game, car);
     return;
   }
@@ -263,7 +266,7 @@ export function patrolStep(game, car, dt) {
   if (car.arrivalStall > 4) disembarkPatrol(game, car);
 }
 export function dispatchRoadblock(game) {
-  if (game.vehicle === null || game.atHome) return false;
+  if (game.peaceful || game.vehicle === null || game.atHome) return false;
   const victim = game.vehicles[game.vehicle],
     speed = Math.hypot(victim.vx || 0, victim.vz || 0),
     heading = speed > 2 ? Math.atan2(victim.vz, victim.vx) : victim.heading;
@@ -302,7 +305,7 @@ export function dispatchRoadblock(game) {
   return spawned > 0;
 }
 export function updatePoliceDispatch(game) {
-  if (game.wanted < 3 || game.atHome) return;
+  if (game.peaceful || game.wanted < 3 || game.atHome) return;
   if (
     game.vehicle !== null &&
     !game.vehicles.some((v) => v.policeDriving && v.policeMode === "pursuit") &&

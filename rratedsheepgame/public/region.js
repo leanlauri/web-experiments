@@ -1,5 +1,5 @@
-import { SpatialGrid } from "./spatial.js?v=performance-1";
-import { createScenery } from "./scenery.js?v=performance-1";
+import { SpatialGrid } from "./spatial.js?v=peaceful-1";
+import { createScenery } from "./scenery.js?v=peaceful-1";
 export const SIZE = 460,
   HOME = { x: 0, z: -190, r: 28 },
   START = { x: 0, z: -135 };
