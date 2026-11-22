@@ -1,15 +1,13 @@
+import { deliveryWaypoint } from "./barn-routing.js?v=barn-entry-1";
+import { HERD_SPACING } from "./herding.js?v=barn-entry-1";
 import {
   HOME,
   HOME_BARN,
   dist,
   move,
   clearPosition,
-  routeTarget,
-} from "./region.js?v=peaceful-1";
-import {
-  circleVehicle,
-  vehicleSize,
-} from "./vehicle-collisions.js?v=peaceful-1";
+} from "./region.js?v=barn-entry-1";
+import { circleVehicle } from "./vehicle-collisions.js?v=barn-entry-1";
 export const inBarn = (p) =>
   Math.abs(p.x - HOME_BARN.x) < HOME_BARN.hx - 0.8 &&
   p.z < HOME_BARN.z + HOME_BARN.hz - 1 &&
@@ -27,7 +25,7 @@ export function beginDelivery(game) {
       !a.down &&
       !a.ragdoll &&
       ((a.boarded === game.vehicle && game.vehicle !== null) ||
-        (a.boarded === null && dist(a, HOME) < HOME.r + 3)),
+        a.boarded === null),
   );
   if (!animals.length && active) return true;
   if (!animals.length) {
@@ -36,11 +34,17 @@ export function beginDelivery(game) {
   }
   animals.forEach((a, localIndex) => {
     const i = localIndex + (active?.ids.length || 0);
+    const alreadyInside = a.boarded === null && inBarn(a);
     if (a.boarded !== null) a.barnUnloadAt = game.time + i * 0.55;
     if (a.boarded === null) a.barnWaypoints = [];
     a.delivering = true;
-    a.barnStage = inBarn(a) ? 2 : 0;
-    a.barnGateCrossed = inBarn(a);
+    a.barnStored = alreadyInside;
+    a.barnRoute = null;
+    a.barnLost = false;
+    a.barnProgressAt = game.time;
+    a.barnProgressPosition = { x: a.x, z: a.z };
+    a.barnStage = alreadyInside ? 2 : 0;
+    a.barnGateCrossed = alreadyInside;
     a.barnIndex = i;
   });
   if (active) active.ids.push(...animals.map((a) => a.id));
@@ -62,29 +66,10 @@ function unloadAnimal(game, a) {
     (p) =>
       !game.vehicles.some((v) => dist(v, p) < 12 && circleVehicle(p, v, 0.5)),
   );
-  if (spot) {
-    a.x = spot.x;
-    a.z = spot.z;
-  }
-  const size = vehicleSize(vehicle),
-    f = { x: Math.cos(vehicle.heading), z: Math.sin(vehicle.heading) },
-    n = { x: -Math.sin(vehicle.heading), z: Math.cos(vehicle.heading) },
-    end = size.halfLength + 1.5;
-  const lateral = (a.x - vehicle.x) * n.x + (a.z - vehicle.z) * n.z,
-    side =
-      (HOME_BARN.x - vehicle.x) * n.x + (HOME_BARN.z - vehicle.z) * n.z < 0
-        ? -1
-        : 1;
-  a.barnWaypoints = [
-    {
-      x: vehicle.x + f.x * end + n.x * lateral,
-      z: vehicle.z + f.z * end + n.z * lateral,
-    },
-    {
-      x: vehicle.x + f.x * end + n.x * side * (size.halfWidth + 2),
-      z: vehicle.z + f.z * end + n.z * side * (size.halfWidth + 2),
-    },
-  ];
+  if (!spot) return;
+  a.x = spot.x;
+  a.z = spot.z;
+  a.barnWaypoints = [];
   a.boarded = null;
 }
 export function stepBarnAnimal(game, a, dt) {
@@ -93,10 +78,24 @@ export function stepBarnAnimal(game, a, dt) {
     return;
   }
 
+  if (a.barnStored || a.barnLost) return;
+  if (dist(a, a.barnProgressPosition || a) > 0.5) {
+    a.barnProgressAt = game.time;
+    a.barnProgressPosition = { x: a.x, z: a.z };
+  }
+  // Keep moving stragglers in the trip. Only followers stranded outside the
+  // farm, making no progress for twelve seconds, count as left behind.
+  if (dist(a, HOME) > HOME.r + 15 && game.time - a.barnProgressAt > 12) {
+    a.barnLost = true;
+    a.delivering = false;
+    a.following = false;
+    Object.assign(a, a.origin);
+    return;
+  }
   const group = game.animals.filter((n) => n.delivering),
     index = a.barnIndex,
     front = group.find((n) => n.barnIndex === index - 2),
-    ready = !front || front.barnStage >= 1 || front.down;
+    ready = !front || front.barnStage === 2 || front.down || front.ragdoll;
   const gate = {
     x: HOME_BARN.x + (index % 2 ? 1.5 : -1.5),
     z: HOME_BARN.z + HOME_BARN.hz,
@@ -104,18 +103,38 @@ export function stepBarnAnimal(game, a, dt) {
   let target;
   if (a.barnStage === 0) {
     if (!ready)
-      target = { x: gate.x, z: gate.z + 3 + Math.floor(index / 2) * 2.7 };
+      target = {
+        x: gate.x,
+        z:
+          gate.z +
+          3 +
+          Math.min(
+            12,
+            Math.max(
+              0,
+              group.filter(
+                (n) =>
+                  n.barnIndex < index &&
+                  n.barnIndex % 2 === index % 2 &&
+                  n.barnStage !== 2 &&
+                  !n.down &&
+                  !n.ragdoll,
+              ).length - 1,
+            ),
+          ) *
+            (HERD_SPACING[a.type] || 2.7),
+      };
     else target = { x: gate.x, z: gate.z - 2 };
   } else
     target = {
-      x: HOME_BARN.x + [-1.5, 1.5, -4.5, 4.5][index % 4],
-      z: HOME_BARN.z - HOME_BARN.hz + 1.5 + Math.floor(index / 4) * 3,
+      x: gate.x,
+      z: gate.z - 5,
     };
 
   while (a.barnWaypoints?.length && dist(a, a.barnWaypoints[0]) < 0.6)
     a.barnWaypoints.shift();
   if (a.barnWaypoints?.length) target = a.barnWaypoints[0];
-  target = routeTarget(a, target);
+  target = deliveryWaypoint(game, a, target);
   const d = dist(a, target),
     previous = { x: a.x, z: a.z };
   if (d > 0.2) {
@@ -140,6 +159,7 @@ export function stepBarnAnimal(game, a, dt) {
   if (a.barnStage === 1 && inBarn(a) && d < 0.8) {
     a.barnStage = 2;
     a.barnEnteredAt = game.time;
+    a.barnStored = true;
   }
 }
 export function finishDelivery(game) {
@@ -148,11 +168,14 @@ export function finishDelivery(game) {
     .map((id) => game.animals.find((a) => a.id === id))
     .filter(Boolean);
   if (
-    animals.every((a) => a.down || a.barnStage === 2) &&
+    animals.every(
+      (a) => a.down || a.ragdoll || a.barnLost || a.barnStage === 2,
+    ) &&
     game.time - game.delivery.started > 1
   ) {
     const arrived = animals.filter(
-      (a) => !a.down && a.barnGateCrossed && inBarn(a),
+      (a) =>
+        !a.down && !a.ragdoll && !a.barnLost && a.barnGateCrossed && inBarn(a),
     );
     game.delivery = null;
     game.settleDelivery(arrived);

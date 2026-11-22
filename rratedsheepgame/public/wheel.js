@@ -1,5 +1,5 @@
-import { WEAPONS } from "./region.js?v=peaceful-1";
-import { equipmentIcon } from "./equipment.js?v=peaceful-1";
+import { WEAPONS } from "./region.js?v=barn-entry-1";
+import { equipmentIcon } from "./equipment.js?v=barn-entry-1";
 export function createWheel(
   game,
   root,

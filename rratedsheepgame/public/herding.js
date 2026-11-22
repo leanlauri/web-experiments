@@ -4,7 +4,7 @@ import {
   move,
   blocked,
   routeTarget,
-} from "./region.js?v=peaceful-1";
+} from "./region.js?v=barn-entry-1";
 export const HERD_SPACING = {
   sheep: 2.5,
   cow: 3.2,
@@ -55,7 +55,7 @@ export function followAnimal(a, player, herd, home, dt, level) {
 }
 export function separateHerd(herd, level) {
   const active = herd.filter(
-    (a) => !a.down && !a.ragdoll && a.boarded === null,
+    (a) => !a.down && !a.ragdoll && !a.barnStored && a.boarded === null,
   );
   for (let pass = 0; pass < 3; pass++)
     for (let i = 0; i < active.length; i++)
@@ -72,6 +72,14 @@ export function separateHerd(herd, level) {
             : Math.cos((a.id + 1) * 2.4),
           nz = distance ? (b.z - a.z) / distance : Math.sin((a.id + 1) * 2.4),
           push = (minimum - distance) * 0.5;
+        // The animal at the front of the barn queue has right of way.
+        // Let waiting animals yield instead of pushing the leader off its gate route.
+        if (a.delivering && b.delivering) {
+          if (a.barnIndex < b.barnIndex)
+            move(b, nx * push * 2, nz * push * 2, 0.45, level);
+          else move(a, -nx * push * 2, -nz * push * 2, 0.45, level);
+          continue;
+        }
         move(a, -nx * push, -nz * push, 0.45, level);
         move(b, nx * push, nz * push, 0.45, level);
       }

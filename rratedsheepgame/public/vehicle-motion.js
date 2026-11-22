@@ -1,7 +1,7 @@
 import {
   vehicleBlocked,
   vehicleSize,
-} from "./vehicle-collisions.js?v=peaceful-1";
+} from "./vehicle-collisions.js?v=barn-entry-1";
 export function moveVehicle(
   v,
   dt,

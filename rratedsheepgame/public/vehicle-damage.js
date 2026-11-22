@@ -1,4 +1,4 @@
-import { vehicleProfile } from "./vehicles.js?v=peaceful-1";
+import { vehicleProfile } from "./vehicles.js?v=barn-entry-1";
 export const FIRE_SECONDS = 5,
   BLAST_RADIUS = 16;
 export function initVehicleHealth(v) {

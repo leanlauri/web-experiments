@@ -1,8 +1,8 @@
-import { createQuality } from "./quality.js?v=peaceful-1";
-import { createEquipment } from "./equipment.js?v=peaceful-1";
-import { vehicleProfile } from "./vehicles.js?v=peaceful-1";
+import { createQuality } from "./quality.js?v=barn-entry-1";
+import { createEquipment } from "./equipment.js?v=barn-entry-1";
+import { vehicleProfile } from "./vehicles.js?v=barn-entry-1";
 import * as T from "./vendor/three.module.js";
-import { MAX_SKID_SEGMENTS, skidOpacity } from "./skidmarks.js?v=peaceful-1";
+import { MAX_SKID_SEGMENTS, skidOpacity } from "./skidmarks.js?v=barn-entry-1";
 import {
   SIZE,
   HOME,
@@ -18,7 +18,7 @@ import {
   TOWN_LOTS,
   RIVER_START,
   dist,
-} from "./region.js?v=peaceful-1";
+} from "./region.js?v=barn-entry-1";
 const materials = new Map();
 const material = (c) => {
   if (!materials.has(c))
@@ -1526,7 +1526,7 @@ export function createWorld(canvas) {
           () => animalModel(a.type),
           a,
           a.down,
-          a.delivered || a.boarded !== null,
+          a.delivered || a.barnStored || a.boarded !== null,
         );
       }
       for (const v of game.vehicles) {

@@ -1,10 +1,10 @@
-import { frameSteps } from "./quality.js?v=peaceful-1";
-import { createMenus } from "./menus.js?v=peaceful-1";
-import { createController } from "./controller.js?v=peaceful-1";
-import { createWheel } from "./wheel.js?v=peaceful-1";
-import { createAudio } from "./audio.js?v=peaceful-1";
-import { vehicleProfile } from "./vehicles.js?v=peaceful-1";
-import { Game } from "./simulation.js?v=peaceful-1";
+import { frameSteps } from "./quality.js?v=barn-entry-1";
+import { createMenus } from "./menus.js?v=barn-entry-1";
+import { createController } from "./controller.js?v=barn-entry-1";
+import { createWheel } from "./wheel.js?v=barn-entry-1";
+import { createAudio } from "./audio.js?v=barn-entry-1";
+import { vehicleProfile } from "./vehicles.js?v=barn-entry-1";
+import { Game } from "./simulation.js?v=barn-entry-1";
 import {
   HOME,
   FARMS,
@@ -17,8 +17,8 @@ import {
   RIVER_START,
   inTown,
   dist,
-} from "./region.js?v=peaceful-1";
-import { createWorld } from "./world.js?v=peaceful-1";
+} from "./region.js?v=barn-entry-1";
+import { createWorld } from "./world.js?v=barn-entry-1";
 const $ = (id) => document.getElementById(id),
   SAVE = "little-pastures-moon-v1";
 let saved;

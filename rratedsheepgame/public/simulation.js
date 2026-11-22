@@ -1,24 +1,24 @@
-import { SpatialGrid } from "./spatial.js?v=peaceful-1";
+import { SpatialGrid } from "./spatial.js?v=barn-entry-1";
 import {
   beginDelivery,
   stepBarnAnimal,
   finishDelivery,
   inBarn,
-} from "./delivery.js?v=peaceful-1";
+} from "./delivery.js?v=barn-entry-1";
 import {
   startFarmerChase,
   stepFarmer,
   ejectFarmer,
   endFarmerChases,
-} from "./farmers.js?v=peaceful-1";
+} from "./farmers.js?v=barn-entry-1";
 import {
   startAim,
   stepAim,
   friendlyInLine,
   AIM_SECONDS,
-} from "./combat.js?v=peaceful-1";
-import { ejectDriver, stepCivilians } from "./civilians.js?v=peaceful-1";
-import { followAnimal, separateHerd } from "./herding.js?v=peaceful-1";
+} from "./combat.js?v=barn-entry-1";
+import { ejectDriver, stepCivilians } from "./civilians.js?v=barn-entry-1";
+import { followAnimal, separateHerd } from "./herding.js?v=barn-entry-1";
 import {
   FIRST_WANTED_WALK_SPEED,
   createOfficer,
@@ -26,34 +26,37 @@ import {
   patrolStep,
   disembarkPatrol,
   updatePoliceDispatch,
-} from "./police.js?v=peaceful-1";
-import { freeVehicle } from "./vehicle-motion.js?v=peaceful-1";
+} from "./police.js?v=barn-entry-1";
+import { freeVehicle } from "./vehicle-motion.js?v=barn-entry-1";
 import {
   initVehicleHealth,
   damageVehicle,
   FIRE_SECONDS,
   BLAST_RADIUS,
-} from "./vehicle-damage.js?v=peaceful-1";
-import { trafficPose, nearestTrafficDistance } from "./traffic.js?v=peaceful-1";
-import { vehicleProfile } from "./vehicles.js?v=peaceful-1";
+} from "./vehicle-damage.js?v=barn-entry-1";
+import {
+  trafficPose,
+  nearestTrafficDistance,
+} from "./traffic.js?v=barn-entry-1";
+import { vehicleProfile } from "./vehicles.js?v=barn-entry-1";
 import {
   createTraffic,
   stepTraffic,
   stepDistantTraffic,
-} from "./traffic.js?v=peaceful-1";
+} from "./traffic.js?v=barn-entry-1";
 import {
   resolveVehicleCollisions,
   vehiclePersonContact,
   circleVehicle,
   vehicleBlocked,
-} from "./vehicle-collisions.js?v=peaceful-1";
+} from "./vehicle-collisions.js?v=barn-entry-1";
 import {
   startTumble,
   stepTumble,
   clearTumble,
-} from "./tumbles.js?v=peaceful-1";
-import { drive } from "./driving.js?v=peaceful-1";
-import { recordSkidmarks, SKID_LIFETIME } from "./skidmarks.js?v=peaceful-1";
+} from "./tumbles.js?v=barn-entry-1";
+import { drive } from "./driving.js?v=barn-entry-1";
+import { recordSkidmarks, SKID_LIFETIME } from "./skidmarks.js?v=barn-entry-1";
 import {
   HOME,
   BASE_HEARTS,
@@ -69,7 +72,7 @@ import {
   routeTarget,
   solidBlocked,
   solidPathClear,
-} from "./region.js?v=peaceful-1";
+} from "./region.js?v=barn-entry-1";
 export const NPC_KNOCKOUT_SECONDS = 60,
   EXIT_ROLL_SPEED = 8;
 export class Game {
@@ -330,6 +333,9 @@ export class Game {
           delivered: false,
           delivering: false,
           barnStage: 0,
+          barnStored: false,
+          barnLost: false,
+          barnRoute: null,
           barnGateCrossed: false,
           barnWaypoints: [],
         });
@@ -486,7 +492,7 @@ export class Game {
     this.player.y = this.player.vy = 0;
     let room = v.seats - 1;
     for (const a of this.herd) {
-      if (!a.down && dist(a, this.player) < 18 && room > 0) {
+      if (!a.down && !a.delivering && dist(a, this.player) < 18 && room > 0) {
         a.boarded = v.id;
         room--;
       }
@@ -621,6 +627,9 @@ export class Game {
             boarded: null,
             delivering: false,
             barnStage: 0,
+            barnStored: false,
+            barnLost: false,
+            barnRoute: null,
             barnGateCrossed: false,
             barnWaypoints: [],
           });
@@ -681,7 +690,9 @@ export class Game {
     }
     const bodies = [
       this.player,
-      ...this.animals.filter((a) => !a.delivered && a.boarded === null),
+      ...this.animals.filter(
+        (a) => !a.delivered && !a.barnStored && a.boarded === null,
+      ),
       ...this.guards.filter((g) => g.inVehicle === undefined),
       ...this.police.filter((g) => g.inVehicle === undefined),
       ...this.civilians,
@@ -931,6 +942,7 @@ export class Game {
       if (this.jail) break;
       if (
         body.delivered ||
+        body.barnStored ||
         body.boarded != null ||
         body.ragdoll ||
         body.inVehicle !== undefined ||
@@ -1264,7 +1276,9 @@ export class Game {
     }
     const victims = [
       ...(!this.jail && this.vehicle === null ? [this.player] : []),
-      ...this.animals.filter((a) => !a.delivered && a.boarded === null),
+      ...this.animals.filter(
+        (a) => !a.delivered && !a.barnStored && a.boarded === null,
+      ),
       ...this.guards.filter((g) => g.inVehicle === undefined),
       ...this.police.filter((g) => g.inVehicle === undefined),
       ...this.civilians,
@@ -1372,7 +1386,11 @@ export class Game {
         }
         const a = this.animals.find(
           (a) =>
-            !a.down && !a.delivered && a.boarded === null && dist(a, s) < 0.8,
+            !a.down &&
+            !a.delivered &&
+            !a.barnStored &&
+            a.boarded === null &&
+            dist(a, s) < 0.8,
         );
         if (a) {
           a.down = true;

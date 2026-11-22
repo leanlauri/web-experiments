@@ -1,6 +1,6 @@
-import { clearPosition, dist, move } from "./region.js?v=peaceful-1";
-import { startTumble } from "./tumbles.js?v=peaceful-1";
-import { circleVehicle } from "./vehicle-collisions.js?v=peaceful-1";
+import { clearPosition, dist, move } from "./region.js?v=barn-entry-1";
+import { startTumble } from "./tumbles.js?v=barn-entry-1";
+import { circleVehicle } from "./vehicle-collisions.js?v=barn-entry-1";
 export function ejectDriver(game, car) {
   if (!car.occupied || car.isPolice || car.isFarmer) return;
   const side = car.heading + Math.PI / 2,
