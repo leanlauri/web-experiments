@@ -44,6 +44,7 @@ const assert = require("node:assert/strict");
     await page.screenshot({ path: "/tmp/rratedsheepgame-player-aim.png" });
     s = await page.evaluate(() => fixture.step(18));
     assert(s.stats.equipment.muzzle);
+    assert(s.stats.weaponParticles > 0, "the shot burst is rendered");
     assert(!s.aim);
     await page.screenshot({ path: "/tmp/rratedsheepgame-muzzle-flash.png" });
     s = await page.evaluate(() => fixture.enemy());

@@ -1,4 +1,4 @@
-import { dist, solidPathClear } from "./region.js?v=rocket-boarding-1";
+import { dist, solidPathClear } from "./region.js?v=county-life-1";
 export const BULLET_SPEED = 90,
   AIM_SECONDS = 0.28,
   SHOT_RECOVERY = 0.16;
@@ -79,7 +79,19 @@ export function stepAim(game, actor) {
     duration: 0.32,
   };
   actor.shotUntil = game.time + SHOT_RECOVERY;
+  game.addWeaponEffect?.(
+    "muzzle",
+    {
+      x: actor.x + Math.cos(angle) * 0.8,
+      z: actor.z + Math.sin(angle) * 0.8,
+      y: (actor.y || 0) + 1.3,
+    },
+    angle,
+    w.id,
+    aim.owner,
+  );
   game.shots.push({
+    weapon: w.id,
     x: actor.x,
     z: actor.z,
     y: (actor.y || 0) + 1.3,

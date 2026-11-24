@@ -41,7 +41,7 @@ const assert = require("node:assert/strict");
     await page.screenshot({ path: "/tmp/rratedsheepgame-vehicle-types.png" });
     assert.deepEqual(errors, []);
     console.log(
-      "PASS: actual weapon/muzzle/swing meshes, expanded town, all nine vehicle models, no WebGL errors.",
+      "PASS: actual weapon/muzzle/swing meshes, expanded town, all twelve vehicle models, no WebGL errors.",
     );
   } finally {
     await browser.close();

@@ -1,12 +1,13 @@
-import { frameSteps } from "./quality.js?v=rocket-boarding-1";
-import { createMenus } from "./menus.js?v=rocket-boarding-1";
-import { createController } from "./controller.js?v=rocket-boarding-1";
-import { createWheel } from "./wheel.js?v=rocket-boarding-1";
-import { createAudio } from "./audio.js?v=rocket-boarding-1";
-import { vehicleProfile } from "./vehicles.js?v=rocket-boarding-1";
-import { Game } from "./simulation.js?v=rocket-boarding-1";
+import { frameSteps } from "./quality.js?v=county-life-1";
+import { createMenus } from "./menus.js?v=county-life-1";
+import { createController } from "./controller.js?v=county-life-1";
+import { createWheel } from "./wheel.js?v=county-life-1";
+import { createAudio } from "./audio.js?v=county-life-1";
+import { vehicleProfile } from "./vehicles.js?v=county-life-1";
+import { Game } from "./simulation.js?v=county-life-1";
 import {
   HOME,
+  SPACEPORT,
   FARMS,
   WEAPONS,
   PARTS,
@@ -17,8 +18,8 @@ import {
   RIVER_START,
   inTown,
   dist,
-} from "./region.js?v=rocket-boarding-1";
-import { createWorld } from "./world.js?v=rocket-boarding-1";
+} from "./region.js?v=county-life-1";
+import { createWorld } from "./world.js?v=county-life-1";
 const $ = (id) => document.getElementById(id),
   SAVE = "little-pastures-moon-v1";
 let saved;
@@ -33,6 +34,7 @@ const audio = createAudio();
 const wheel = createWheel(game, $("wheel"), () => {
   if (menus.active() === "wheel") menus.back();
 });
+let waypoint = null;
 let atlasTown = false,
   selectedFarm = null;
 let world;
@@ -290,6 +292,7 @@ $("confirm-restart").onclick = () => reset();
 compactHUD.addEventListener("change", clearInput);
 function reset() {
   game.reset();
+  setWaypoint(null);
   try {
     localStorage.removeItem(SAVE);
   } catch {}
@@ -320,11 +323,7 @@ for (const f of FARMS) {
   b.setAttribute("aria-label", f.name + " · " + f.animal);
   b.innerHTML = `<span>${f.id + 1}</span><svg viewBox="0 0 24 24" aria-hidden="true">${animalIcons[f.id]}</svg>`;
   b.onclick = () => {
-    selectedFarm = f.id;
-    $("atlas-selection").textContent = f.name + " · " + f.animal;
-    document
-      .querySelectorAll(".faction-marker")
-      .forEach((n, i) => n.setAttribute("aria-pressed", String(i === f.id)));
+    setWaypoint(f, f.name);
   };
   $("factions").append(b);
 }
@@ -463,20 +462,91 @@ function shop() {
 function atlasView(town) {
   atlasTown = town;
   $("factions").hidden = town;
-  $("atlas-selection").hidden = town;
+
   $("atlas-title").textContent = town ? "Town." : "Map.";
   $("atlas-town").setAttribute("aria-pressed", String(town));
   $("atlas-region").setAttribute("aria-pressed", String(!town));
 }
 $("atlas-town").onclick = () => atlasView(true);
 $("atlas-region").onclick = () => atlasView(false);
+$("minimap").onclick = () => menus.open("atlas");
+function mapScale(canvas, large) {
+  return (
+    (Math.min(canvas.width, canvas.height) - (large ? 70 : 18)) /
+    (large ? (atlasTown ? 270 : SIZE * 2) : 240)
+  );
+}
+function setWaypoint(point, name) {
+  waypoint = point && { x: point.x, z: point.z, name };
+  selectedFarm = point?.id ?? null;
+  document
+    .querySelectorAll(".faction-marker")
+    .forEach((button, i) =>
+      button.setAttribute("aria-pressed", String(i === selectedFarm)),
+    );
+  $("atlas-selection").textContent = waypoint
+    ? name + " pinned"
+    : "Select a destination";
+  $("atlas-clear-target").disabled = !waypoint;
+  if (!$("atlas").hidden) map($("atlas-map"), true);
+  menus.refresh();
+}
+$("atlas-home-target").onclick = () => setWaypoint(HOME, "Home");
+$("atlas-clear-target").onclick = () => setWaypoint(null);
+$("atlas-map").onclick = (event) => {
+  const canvas = event.currentTarget,
+    rect = canvas.getBoundingClientRect(),
+    scale = mapScale(canvas, true);
+  const point = {
+    x: Math.max(
+      -SIZE,
+      Math.min(
+        SIZE,
+        (((event.clientX - rect.left) * canvas.width) / rect.width -
+          canvas.width / 2) /
+          scale,
+      ),
+    ),
+    z: Math.max(
+      -SIZE,
+      Math.min(
+        SIZE,
+        (((event.clientY - rect.top) * canvas.height) / rect.height -
+          canvas.height / 2) /
+          scale,
+      ),
+    ),
+  };
+  const landmark = [{ ...HOME, name: "Home" }, ...FARMS].find(
+    (place) => dist(point, place) < 26,
+  );
+  setWaypoint(
+    landmark || point,
+    landmark?.name || (atlasTown ? "Town waypoint" : "Waypoint"),
+  );
+};
+function drawMapArrow(c, x, y, heading, size) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(heading);
+  c.beginPath();
+  c.moveTo(size, 0);
+  c.lineTo(-size, -size * 0.65);
+  c.lineTo(-size * 0.55, 0);
+  c.lineTo(-size, size * 0.65);
+  c.closePath();
+  c.fillStyle = "#ffd369";
+  c.strokeStyle = "#243a32";
+  c.lineWidth = 2;
+  c.fill();
+  c.stroke();
+  c.restore();
+}
 function map(canvas, large = false) {
   const c = canvas.getContext("2d"),
     w = canvas.width,
     h = canvas.height,
-    pad = large ? 35 : 9,
-    scale =
-      (Math.min(w, h) - pad * 2) / (large ? (atlasTown ? 270 : SIZE * 2) : 280);
+    scale = mapScale(canvas, large);
   const center = large ? { x: 0, z: 0 } : game.player;
   const point = (p) => [
     w / 2 + (p.x - center.x) * scale,
@@ -545,19 +615,28 @@ function map(canvas, large = false) {
       Math.max(1, b.hz * 2 * scale),
     );
   }
-  if (large) dot(HOME, "#ffe194", 9);
-  else {
-    const [hx, hy] = point(HOME);
-    c.fillStyle = "#ffe194";
-    c.beginPath();
-    c.arc(
-      Math.max(10, Math.min(w - 10, hx)),
-      Math.max(10, Math.min(h - 10, hy)),
-      4,
-      0,
-      Math.PI * 2,
-    );
-    c.fill();
+  const town = { x: 0, z: 0 };
+  dot(HOME, "#ffe194", large ? 9 : 6);
+  dot(town, "#eef1dd", large ? 5 : 4);
+  dot(SPACEPORT, "#ffe194", large ? 3 : 3);
+  if (waypoint) {
+    const [tx, ty] = point(waypoint);
+    const dx = tx - w / 2,
+      dy = ty - h / 2,
+      distance = Math.hypot(dx, dy);
+    if (large) {
+      dot(waypoint, "#263c35", 9);
+      dot(waypoint, "#ffd369", 6);
+    } else if (distance > 2) {
+      const fraction = Math.min(1, (w / 2 - 17) / distance);
+      drawMapArrow(
+        c,
+        w / 2 + dx * fraction,
+        h / 2 + dy * fraction,
+        Math.atan2(dy, dx),
+        10,
+      );
+    } else dot(waypoint, "#ffd369", 9);
   }
   for (const a of game.herd)
     dot(a, a.down ? "#9c4f66" : "#f5e8bf", large ? 3 : 1.5);
@@ -565,7 +644,6 @@ function map(canvas, large = false) {
     if (g.down <= 0) dot(g, "#c75350", large ? 4 : 2);
   dot(game.player, "#203b45", large ? 7 : 4);
   dot(game.player, "#fff9e9", large ? 4 : 2);
-  const [px, py] = point(game.player);
   line(
     game.player,
     {
@@ -578,7 +656,7 @@ function map(canvas, large = false) {
   c.fillStyle = "#304d3c";
   c.font = `bold ${large ? 12 : 10}px system-ui`;
   c.textAlign = "left";
-  c.fillText("N ↑", 9, 18);
+  c.fillText("N ↑", large ? 9 : w / 2 - 8, large ? 18 : 20);
 }
 function hud() {
   const herd = game.herd,
@@ -730,7 +808,23 @@ function hud() {
       $(id).style.visibility = "hidden";
     else $(id).style.visibility = "";
   }
-  map($("map"));
+  const activeWaypoint =
+    waypoint &&
+    game.phase !== "launch" &&
+    game.phase !== "credits" &&
+    !menus.active();
+  $("waypoint-guide").hidden = !activeWaypoint;
+  if (activeWaypoint) {
+    const dx = waypoint.x - game.player.x,
+      dz = waypoint.z - game.player.z;
+    $("waypoint-arrow").style.transform =
+      `rotate(${Math.atan2(dx * 0.768 - dz * 0.64, -dx * 0.64 - dz * 0.768)}rad)`;
+    $("waypoint-distance").textContent =
+      `${waypoint.name} · ${Math.round(Math.hypot(dx, dz))} m`;
+  }
+  $("minimap").hidden =
+    game.phase === "launch" || game.phase === "credits" || !!menus.active();
+  if (!$("minimap").hidden) map($("map"));
   if (!$("atlas").hidden) map($("atlas-map"), true);
   if (game.lastSaved && game.lastSaved !== lastSave) {
     lastSave = game.lastSaved;

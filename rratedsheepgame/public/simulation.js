@@ -1,24 +1,28 @@
-import { SpatialGrid } from "./spatial.js?v=rocket-boarding-1";
+import { SpatialGrid } from "./spatial.js?v=county-life-1";
 import {
   beginDelivery,
   stepBarnAnimal,
   finishDelivery,
   inBarn,
-} from "./delivery.js?v=rocket-boarding-1";
+} from "./delivery.js?v=county-life-1";
 import {
   startFarmerChase,
   stepFarmer,
   ejectFarmer,
   endFarmerChases,
-} from "./farmers.js?v=rocket-boarding-1";
+} from "./farmers.js?v=county-life-1";
 import {
   startAim,
   stepAim,
   friendlyInLine,
   AIM_SECONDS,
-} from "./combat.js?v=rocket-boarding-1";
-import { ejectDriver, stepCivilians } from "./civilians.js?v=rocket-boarding-1";
-import { followAnimal, separateHerd } from "./herding.js?v=rocket-boarding-1";
+} from "./combat.js?v=county-life-1";
+import {
+  ejectDriver,
+  stepCivilians,
+  provokeCivilian,
+} from "./civilians.js?v=county-life-1";
+import { followAnimal, separateHerd } from "./herding.js?v=county-life-1";
 import {
   FIRST_WANTED_WALK_SPEED,
   createOfficer,
@@ -26,40 +30,37 @@ import {
   patrolStep,
   disembarkPatrol,
   updatePoliceDispatch,
-} from "./police.js?v=rocket-boarding-1";
-import { freeVehicle } from "./vehicle-motion.js?v=rocket-boarding-1";
+} from "./police.js?v=county-life-1";
+import { freeVehicle } from "./vehicle-motion.js?v=county-life-1";
 import {
   initVehicleHealth,
   damageVehicle,
   FIRE_SECONDS,
   BLAST_RADIUS,
-} from "./vehicle-damage.js?v=rocket-boarding-1";
+} from "./vehicle-damage.js?v=county-life-1";
 import {
   trafficPose,
   nearestTrafficDistance,
-} from "./traffic.js?v=rocket-boarding-1";
-import { vehicleProfile } from "./vehicles.js?v=rocket-boarding-1";
+} from "./traffic.js?v=county-life-1";
+import { vehicleProfile } from "./vehicles.js?v=county-life-1";
 import {
   createTraffic,
   stepTraffic,
   stepDistantTraffic,
-} from "./traffic.js?v=rocket-boarding-1";
+} from "./traffic.js?v=county-life-1";
 import {
   resolveVehicleCollisions,
   vehiclePersonContact,
   circleVehicle,
   vehicleBlocked,
-} from "./vehicle-collisions.js?v=rocket-boarding-1";
+} from "./vehicle-collisions.js?v=county-life-1";
 import {
   startTumble,
   stepTumble,
   clearTumble,
-} from "./tumbles.js?v=rocket-boarding-1";
-import { drive } from "./driving.js?v=rocket-boarding-1";
-import {
-  recordSkidmarks,
-  SKID_LIFETIME,
-} from "./skidmarks.js?v=rocket-boarding-1";
+} from "./tumbles.js?v=county-life-1";
+import { drive } from "./driving.js?v=county-life-1";
+import { recordSkidmarks, SKID_LIFETIME } from "./skidmarks.js?v=county-life-1";
 import {
   HOME,
   SPACEPORT,
@@ -76,7 +77,7 @@ import {
   routeTarget,
   solidBlocked,
   solidPathClear,
-} from "./region.js?v=rocket-boarding-1";
+} from "./region.js?v=county-life-1";
 export const NPC_KNOCKOUT_SECONDS = 60,
   EXIT_ROLL_SPEED = 8;
 export class Game {
@@ -122,9 +123,11 @@ export class Game {
     this.note = "Gather 12 sheep. Head home.";
     this.noteUntil = 10;
     this.shots = [];
+    this.weaponEffects = [];
     this.skidmarks = [];
     this.police = [];
     this.civilians = [];
+    this.pedestriansSpawned = false;
     this.civilianSequence = 0;
     this.guards = [];
     this.animals = [];
@@ -243,6 +246,11 @@ export class Game {
         guard.aim = null;
         guard.attack = null;
         guard.shotUntil = 0;
+      }
+      for (const person of this.civilians) {
+        person.provokedUntil = 0;
+        person.punchAt = null;
+        person.attack = null;
       }
     }
   }
@@ -581,6 +589,7 @@ export class Game {
     const targets = [
       ...this.guards.filter((g) => g.down <= 0 && g.inVehicle === undefined),
       ...this.police.filter((p) => p.down <= 0 && p.inVehicle === undefined),
+      ...this.civilians.filter((p) => p.down <= 0 && !p.ragdoll),
     ];
     const target = targets
       .filter((t) => dist(t, this.player) < w.range)
@@ -616,6 +625,7 @@ export class Game {
       g.knockoutUntil = this.time + NPC_KNOCKOUT_SECONDS;
       g.hp = g.armor || 1;
     }
+    provokeCivilian(this, g);
   }
   hurt(damage = 1) {
     if (
@@ -627,9 +637,10 @@ export class Game {
     )
       return;
     this.player.aim = null;
+    this.player.shotUntil = 0;
     this.player.hp = Math.max(0, this.player.hp - damage);
     this.player.invulnerable = 3.5;
-    this.player.stun = 1.3;
+    this.player.stun = 0.65;
     this.tell("Oof! −1 heart.");
     if (this.player.hp <= 0) {
       this.jail = 5;
@@ -1018,8 +1029,10 @@ export class Game {
           }
           if (startTumble(body, velocity, this.time)) {
             if (body !== p) body.down = body.type ? true : 6;
-            if (v.id === this.vehicle && !body.type && body !== p)
+            if (v.id === this.vehicle && !body.type && body !== p) {
               this.crime(0.3);
+              provokeCivilian(this, body);
+            }
             if (body.type && body.following)
               this.tell(
                 "A cartoon tumble! Your friend will wake up soon, or use R with a wake-up snack.",
@@ -1375,7 +1388,24 @@ export class Game {
     if (dist(this.player, origin) < 45)
       this.tell("Cartoon kaboom! Stay clear of burning vehicles.");
   }
+  addWeaponEffect(kind, point, angle = 0, weapon, owner) {
+    this.weaponEffects.push({
+      kind,
+      x: point.x,
+      z: point.z,
+      y: point.y ?? 1.3,
+      angle,
+      weapon,
+      owner,
+      born: this.time,
+    });
+    if (this.weaponEffects.length > 64) this.weaponEffects.shift();
+  }
   updateShots(dt) {
+    if (this.weaponEffects.length)
+      this.weaponEffects = this.weaponEffects.filter(
+        (effect) => this.time - effect.born < 0.55,
+      );
     for (const s of this.shots) {
       const travel = Math.min(dt, s.life);
       const steps = Math.max(
@@ -1393,6 +1423,13 @@ export class Game {
             0.12,
           )
         ) {
+          this.addWeaponEffect(
+            "impact",
+            s,
+            Math.atan2(s.vz, s.vx),
+            s.weapon,
+            s.owner,
+          );
           s.life = 0;
           break;
         }
@@ -1404,6 +1441,13 @@ export class Game {
         );
         if (hull) {
           this.damageCar(hull, (s.power || 1) * 10);
+          this.addWeaponEffect(
+            "impact",
+            s,
+            Math.atan2(s.vz, s.vx),
+            s.weapon,
+            s.owner,
+          );
           s.life = 0;
           break;
         }
@@ -1426,6 +1470,13 @@ export class Game {
         if (victim) {
           if (victim === this.player) this.hurt(s.power || 1);
           else this.hitGuard(victim, s.power || 1);
+          this.addWeaponEffect(
+            "impact",
+            s,
+            Math.atan2(s.vz, s.vx),
+            s.weapon,
+            s.owner,
+          );
           s.life = 0;
           break;
         }
@@ -1439,6 +1490,13 @@ export class Game {
         );
         if (a) {
           a.down = true;
+          this.addWeaponEffect(
+            "impact",
+            s,
+            Math.atan2(s.vz, s.vx),
+            s.weapon,
+            s.owner,
+          );
           s.life = 0;
           break;
         }

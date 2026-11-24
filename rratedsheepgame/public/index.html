@@ -8,7 +8,7 @@
     />
     <meta name="theme-color" content="#192c28" />
     <title>Little Pastures · The Great Moon Heist</title>
-    <link rel="stylesheet" href="style.css?v=rocket-boarding-1" />
+    <link rel="stylesheet" href="style.css?v=county-life-1" />
   </head>
   <body>
     <canvas
@@ -60,16 +60,22 @@
       </div>
     </aside>
     <section id="navigation">
+      <div id="location">CLOVER MEADOW</div>
+      <small id="distance">Home · 55 m north</small
+      ><button id="map-button">Map & factions [M]</button>
+    </section>
+    <button id="minimap" aria-label="Open map">
       <canvas
         id="map"
         width="240"
         height="240"
         aria-label="Region map. Gold: home, white: player, colored circles: farms, red: police."
       ></canvas>
-      <div id="location">CLOVER MEADOW</div>
-      <small id="distance">Home · 55 m north</small
-      ><button id="map-button">Map & factions [M]</button>
-    </section>
+    </button>
+    <div id="waypoint-guide" hidden>
+      <span id="waypoint-arrow" aria-hidden="true">▲</span
+      ><span id="waypoint-distance"></span>
+    </div>
     <button id="rocket-board" hidden>E · Board &amp; launch</button>
     <div id="launch-countdown" role="status" aria-live="polite" hidden></div>
     <div id="toast" role="status" aria-live="polite"></div>
@@ -227,7 +233,11 @@
           aria-label="Full regional map"
         ></canvas>
         <div id="factions"></div>
-        <p id="atlas-selection">Choose a farm</p>
+        <div class="map-tabs">
+          <button id="atlas-home-target">Pin home</button
+          ><button id="atlas-clear-target" disabled>Clear pin</button>
+        </div>
+        <p id="atlas-selection">Select a destination</p>
         <div id="map-legend" aria-label="Map legend">
           <span class="legend-you">● You</span
           ><span class="legend-home">◆ Home</span
@@ -286,6 +296,6 @@
     <div id="error" hidden>
       We couldn’t start the 3D world. Please enable WebGL and reload.
     </div>
-    <script type="module" src="adventure.js?v=rocket-boarding-1"></script>
+    <script type="module" src="adventure.js?v=county-life-1"></script>
   </body>
 </html>

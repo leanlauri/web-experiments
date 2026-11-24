@@ -61,7 +61,7 @@ for (const s of TOWN_STREETS)
   assert.equal(g.player.attack.kind, "melee");
 }
 {
-  assert(Object.keys(VEHICLES).length >= 8);
+  assert(Object.keys(VEHICLES).length >= 12);
   const g = new Game();
   for (const k of Object.keys(VEHICLES)) {
     assert(g.vehicles.some((v) => v.kind === k));
@@ -94,5 +94,5 @@ for (const s of TOWN_STREETS)
   assert(steps < 2000, "town pathfinding routes a follower around buildings");
 }
 console.log(
-  "PASS: 48-building town, rectangular connected streets, opening club/pistol purchase, attack state, nine vehicle profiles/capacities/masses/tones and town follower routing.",
+  "PASS: 48-building town, rectangular connected streets, opening club/pistol purchase, attack state, twelve vehicle profiles/capacities/masses/tones and town follower routing.",
 );

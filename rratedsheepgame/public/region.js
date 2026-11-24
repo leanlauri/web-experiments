@@ -1,5 +1,5 @@
-import { SpatialGrid } from "./spatial.js?v=rocket-boarding-1";
-import { createScenery } from "./scenery.js?v=rocket-boarding-1";
+import { SpatialGrid } from "./spatial.js?v=county-life-1";
+import { createScenery } from "./scenery.js?v=county-life-1";
 export const SIZE = 460,
   HOME = { x: 0, z: -190, r: 28 },
   START = { x: 0, z: -135 };
@@ -67,11 +67,16 @@ export const TOWN = { west: -118, east: 118, north: -106, south: 106 };
 export const RIVER_START = 160;
 export const TOWN_STREETS = [];
 for (const x of [-92, -46, 0, 46, 92])
-  TOWN_STREETS.push({ a: { x, z: -102 }, b: { x, z: 102 }, width: 11 });
+  TOWN_STREETS.push({ a: { x, z: -80 }, b: { x, z: 80 }, width: 11 });
 for (const z of [-80, -40, 0, 40, 80])
-  TOWN_STREETS.push({ a: { x: -114, z }, b: { x: 114, z }, width: 11 });
+  TOWN_STREETS.push({ a: { x: -92, z }, b: { x: 92, z }, width: 11 });
 // Country roads meet outer intersections with short approaches perpendicular to town.
 // Bends stay outside the grid, leaving the building blocks uninterrupted.
+const farmPoint = (farm, forward, sideways) => ({
+  x: farm.x + Math.cos(farm.angle) * forward - Math.sin(farm.angle) * sideways,
+  z: farm.z + Math.sin(farm.angle) * forward + Math.cos(farm.angle) * sideways,
+});
+const accessOffsets = [0, -5, 5, -4, 4, 0];
 export const FARM_ROADS = FARMS.map((farm, i) => ({
   farm: i,
   width: 12,
@@ -93,8 +98,24 @@ export const FARM_ROADS = FARMS.map((farm, i) => ({
       { x: 46, z: -140 },
     ][i],
     { x: farm.x, z: farm.z },
+    farmPoint(farm, 10, accessOffsets[i]),
   ],
 }));
+for (const route of FARM_ROADS) {
+  const farm = FARMS[route.farm],
+    offset = accessOffsets[farm.id];
+  const bend = route.points[1];
+  const approach = 43 / Math.hypot(bend.x - farm.x, bend.z - farm.z);
+  route.points.splice(
+    2,
+    0,
+    {
+      x: farm.x + (bend.x - farm.x) * approach,
+      z: farm.z + (bend.z - farm.z) * approach,
+    },
+    farmPoint(farm, -27, offset),
+  );
+}
 export const COUNTRY_ROADS = [
   ...FARM_ROADS,
   { farm: -1, width: 12, points: [{ x: 0, z: -80 }, { ...HOME }] },
@@ -126,6 +147,32 @@ export function road(p) {
       .slice(1)
       .some((b, i) => segmentDistance(p, r.points[i], b) < r.width / 2),
   );
+}
+export function groundHeight(p) {
+  const fromTown = Math.max(Math.abs(p.x) - 123, Math.abs(p.z) - 108);
+  let clearance = Math.min(fromTown, dist(p, HOME) - 52);
+  if (clearance <= 0) return 0;
+  for (const farm of FARMS) {
+    clearance = Math.min(clearance, dist(p, farm) - 53);
+    const angle = farm.angle + Math.PI / 6;
+    if (p.x * Math.cos(angle) + p.z * Math.sin(angle) > RIVER_START - 10)
+      clearance = Math.min(
+        clearance,
+        Math.abs(p.x * Math.sin(angle) - p.z * Math.cos(angle)) - 10,
+      );
+  }
+  for (const road of COUNTRY_ROADS)
+    for (let i = 1; i < road.points.length; i++)
+      clearance = Math.min(
+        clearance,
+        segmentDistance(p, road.points[i - 1], road.points[i]) - 10,
+      );
+  const blend = Math.max(0, Math.min(1, clearance / 33));
+  const rolling =
+    0.5 +
+    0.27 * Math.sin(p.x / 43 + p.z / 64) +
+    0.23 * Math.cos(p.z / 36 - p.x / 77);
+  return (1.5 + 15 * rolling * rolling) * blend * blend * (3 - 2 * blend);
 }
 export function water(p) {
   const r = Math.hypot(p.x, p.z);
@@ -224,18 +271,45 @@ for (let ix = 0; ix < 4; ix++)
             index + (dx > 0 ? 1 : 0) + (side > 0 ? 2 : 0),
           );
   }
-for (const f of FARMS) {
-  OBSTACLES.push({
-    x: f.x + 15,
-    z: f.z - 18,
-    hx: 9,
-    hz: 6,
-    h: 8,
-    type: "barn",
-    color: f.color,
-    farm: f.id,
-  });
-}
+const farmBuildings = [
+  [
+    [18, -19, 9, 6, 8],
+    [25, 9, 4, 4, 4],
+  ],
+  [
+    [-23, -14, 6, 8, 7],
+    [22, 16, 6, 4, 5],
+  ],
+  [
+    [20, 19, 10, 5, 8],
+    [-25, -12, 5, 5, 5],
+  ],
+  [
+    [24, -13, 5, 5, 5],
+    [25, 3, 4, 4, 4],
+    [-25, -14, 5, 4, 4],
+  ],
+  [
+    [-24, -15, 7, 5, 6],
+    [24, 11, 5, 5, 6],
+  ],
+  [
+    [20, -19, 8, 7, 9],
+    [-25, -14, 5, 4, 5],
+  ],
+];
+for (const f of FARMS)
+  for (const [x, z, hx, hz, h] of farmBuildings[f.id])
+    OBSTACLES.push({
+      x: f.x + x,
+      z: f.z + z,
+      hx,
+      hz,
+      h,
+      type: "barn",
+      color: f.color,
+      farm: f.id,
+    });
 OBSTACLES.push({
   x: HOME.x + 13,
   z: HOME.z - 7,
@@ -246,16 +320,46 @@ OBSTACLES.push({
   color: 0xe4c59a,
 });
 OBSTACLES.push({ ...HOME_BARN, h: 7, type: "home-barn", color: 0xc67c63 });
-export function fenceBlocks(p, level = 0) {
-  return FARMS.some((f) => {
-    const dx = p.x - f.x,
-      dz = p.z - f.z,
-      r = Math.hypot(dx, dz);
-    if (Math.abs(r - 35) > 1) return false;
-    const toward = -(dx * Math.cos(f.angle) + dz * Math.sin(f.angle)),
-      side = Math.abs(-dx * Math.sin(f.angle) + dz * Math.cos(f.angle));
-    return !(toward > 0 && side < (level > 2 ? 5 : 8));
+const farmFences = [
+  [
+    [-23, -25, 25, -25],
+    [25, -25, 25, 0],
+  ],
+  [[-26, 23, 20, 23]],
+  [
+    [-24, 26, 26, 26],
+    [26, 26, 26, 4],
+  ],
+  [],
+  [[-26, -23, -26, 17]],
+  [
+    [-25, 24, 25, 24],
+    [24, -24, 24, -8],
+  ],
+];
+export const FARM_FENCES = FARMS.flatMap((f) =>
+  farmFences[f.id].map(([ax, az, bx, bz]) => ({
+    a: { x: f.x + ax, z: f.z + az },
+    b: { x: f.x + bx, z: f.z + bz },
+    color: f.color,
+  })),
+).flatMap((fence) => {
+  // Split at access roads so both road users and animals can pass.
+  const count = Math.ceil(dist(fence.a, fence.b) / 3);
+  const point = (i) => ({
+    x: fence.a.x + ((fence.b.x - fence.a.x) * i) / count,
+    z: fence.a.z + ((fence.b.z - fence.a.z) * i) / count,
   });
+  return Array.from({ length: count }, (_, i) => ({
+    ...fence,
+    a: point(i),
+    b: point(i + 1),
+  })).filter(({ a, b }) => !road(a) && !road(b));
+});
+export function fenceBlocks(p) {
+  if (!FARMS.some((f) => Math.abs(f.x - p.x) < 29 && Math.abs(f.z - p.z) < 29))
+    return false;
+  return FARM_FENCES.some(({ a, b }) => segmentDistance(p, a, b) < 0.8);
 }
 export const SCENERY = createScenery({
   SIZE,

@@ -1,10 +1,10 @@
-import { VEHICLES, vehicleProfile } from "./vehicles.js?v=rocket-boarding-1";
-import { FARMS, HOME, FARM_ROADS } from "./region.js?v=rocket-boarding-1";
+import { TRAFFIC_KINDS, vehicleProfile } from "./vehicles.js?v=county-life-1";
+import { FARMS, HOME, FARM_ROADS } from "./region.js?v=county-life-1";
 import {
   vehicleBlocked,
   vehicleOverlap,
   vehicleSize,
-} from "./vehicle-collisions.js?v=rocket-boarding-1";
+} from "./vehicle-collisions.js?v=county-life-1";
 export const TRAFFIC_COUNT = 48;
 const LANE = 3,
   samples = [];
@@ -33,7 +33,7 @@ const grid = [
 const attachments = FARM_ROADS.map((r, i) => ({
   segment: [9, 8, 17, 18, 0, 10][i],
   ...r.points[0],
-  via: r.points.slice(1, -1),
+  via: r.points.slice(1, 2),
 }));
 // Reserve each country-road junction before vehicles turn across opposing lanes.
 // The holding line must clear the whole turn, including the tail of a bus.
@@ -227,7 +227,12 @@ export function createTraffic() {
       });
       continue;
     }
-    const kind = Object.keys(VEHICLES)[id % Object.keys(VEHICLES).length];
+    const base = TRAFFIC_KINDS[id % TRAFFIC_KINDS.length];
+    const variant = { car: "rally", van: "panel", sport: "touring" }[base];
+    const kind =
+      variant && Math.floor(id / TRAFFIC_KINDS.length) % 2 === 0
+        ? variant
+        : base;
     const index = id < 24 ? id : id - 1,
       distance = (TRAFFIC_LENGTH * index) / TRAFFIC_COUNT,
       pose = trafficPose(distance);

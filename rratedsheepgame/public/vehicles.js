@@ -126,6 +126,28 @@ VEHICLES.tractor = {
   pitch: 29,
   wave: "square",
 };
+export const TRAFFIC_KINDS = Object.keys(VEHICLES);
+VEHICLES.rally = {
+  ...VEHICLES.car,
+  name: "Rally hatch",
+  color: 0x567cbb,
+  grip: 11,
+  pitch: 94,
+};
+VEHICLES.panel = {
+  ...VEHICLES.van,
+  name: "Delivery panel van",
+  color: 0xd3b36e,
+  seats: 3,
+  pitch: 48,
+};
+VEHICLES.touring = {
+  ...VEHICLES.sport,
+  name: "Touring coupe",
+  color: 0x795e8d,
+  seats: 4,
+  pitch: 116,
+};
 export const POLICE_VEHICLE = {
   ...VEHICLES.car,
   name: "County patrol car",

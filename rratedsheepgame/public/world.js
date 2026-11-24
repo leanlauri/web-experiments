@@ -1,11 +1,8 @@
-import { createQuality } from "./quality.js?v=rocket-boarding-1";
-import { createEquipment } from "./equipment.js?v=rocket-boarding-1";
-import { vehicleProfile } from "./vehicles.js?v=rocket-boarding-1";
+import { createQuality } from "./quality.js?v=county-life-1";
+import { createEquipment } from "./equipment.js?v=county-life-1";
+import { vehicleProfile } from "./vehicles.js?v=county-life-1";
 import * as T from "./vendor/three.module.js";
-import {
-  MAX_SKID_SEGMENTS,
-  skidOpacity,
-} from "./skidmarks.js?v=rocket-boarding-1";
+import { MAX_SKID_SEGMENTS, skidOpacity } from "./skidmarks.js?v=county-life-1";
 import {
   SIZE,
   HOME,
@@ -13,6 +10,9 @@ import {
   HOME_BARN,
   SPACEPORT,
   FARMS,
+  FARM_FENCES,
+  groundHeight,
+  road,
   OBSTACLES,
   SOLID_PROPS,
   treesInChunk,
@@ -21,7 +21,7 @@ import {
   TOWN_LOTS,
   RIVER_START,
   dist,
-} from "./region.js?v=rocket-boarding-1";
+} from "./region.js?v=county-life-1";
 const materials = new Map();
 const material = (c) => {
   if (!materials.has(c))
@@ -239,44 +239,72 @@ function carModel(v) {
     }
     shape(g, 0x6b7666, 0, 1.2, -0.35, 1.35, 0.6, 0.8);
   } else {
-    const h = v.kind === "sport" ? 0.65 : v.kind === "bus" ? 1.5 : 1;
+    const coupe = v.kind === "sport" || v.kind === "touring";
+    const h = coupe
+      ? 0.65
+      : v.kind === "bus"
+        ? 1.5
+        : v.kind === "panel"
+          ? 1.35
+          : 1;
+    const cabinLength = length * (coupe ? 0.48 : 0.68);
+    const cabinFront = cabinLength / 2 - 0.15;
+    const glass = 0x91b6b5;
+    shape(g, color, 0, 1.2 + h / 2, -0.15, width * 0.9, h, cabinLength);
     shape(
       g,
-      color,
-      0,
-      1.2 + h / 2,
-      -0.15,
-      width * 0.9,
-      h,
-      length * (v.kind === "sport" ? 0.42 : 0.68),
-    );
-    shape(
-      g,
-      0xb8e1df,
+      glass,
       0,
       1.2 + h * 0.6,
-      length * 0.3,
+      cabinFront + 0.035,
       width * 0.78,
       h * 0.65,
       0.06,
     );
-    if (v.kind === "bus" || v.kind === "van")
+    shape(
+      g,
+      glass,
+      0,
+      1.2 + h * 0.58,
+      -cabinLength / 2 - 0.18,
+      width * 0.72,
+      h * 0.52,
+      0.06,
+    );
+    shape(g, color, 0, 1.2 + h, -0.15, width * 0.84, 0.14, cabinLength * 0.91);
+    if (v.kind !== "panel")
       for (const side of [-1, 1])
-        for (let j = 0; j < (v.kind === "bus" ? 5 : 3); j++)
+        for (
+          let j = 0, panes = v.kind === "bus" ? 5 : v.kind === "van" ? 3 : 2;
+          j < panes;
+          j++
+        )
           shape(
             g,
             0xb0d7d4,
             side * width * 0.46,
-            1.8,
-            -length * 0.3 + j * length * 0.13,
+            1.2 + h * 0.63,
+            -0.15 + ((j + 0.5) / panes - 0.5) * cabinLength,
             0.06,
-            0.7,
-            length * 0.1,
+            h * 0.49,
+            (cabinLength / panes) * 0.77,
           );
-    if (v.kind === "sport") {
+    if (coupe || v.kind === "rally") {
       shape(g, 0xf4dba4, 0, 1.15, 0.95, 0.22, 0.08, 1.4);
       shape(g, 0x44564e, 0, 1.3, -length * 0.43, width, 0.15, 0.35);
     }
+    if (v.kind === "panel")
+      for (const side of [-1, 1])
+        shape(
+          g,
+          0xf2dec2,
+          side * width * 0.46,
+          1.72,
+          -length * 0.14,
+          0.055,
+          0.45,
+          length * 0.37,
+        );
     if (v.kind === "electric")
       shape(g, 0xb8f1db, 0, 0.7, length * 0.5 + 0.04, width * 0.7, 0.15, 0.08);
   }
@@ -296,10 +324,38 @@ function carModel(v) {
         cylinder,
       );
       wheel.rotation.z = Math.PI / 2;
+      const hub = shape(
+        wheel,
+        0x9b9e92,
+        0,
+        -side * 0.54,
+        0,
+        0.56,
+        0.13,
+        0.56,
+        cylinder,
+      );
+      hub.matrixAutoUpdate = false;
+      hub.updateMatrix();
       if (z > 0) g.userData.frontWheels.push(wheel);
     }
   for (const x of [-width * 0.32, width * 0.32])
     shape(g, 0xffeab2, x, 0.8, length * 0.5 + 0.04, 0.3, 0.2, 0.08);
+  for (const side of [-1, 1]) {
+    shape(
+      g,
+      0xe77461,
+      side * width * 0.35,
+      0.85,
+      -length / 2 - 0.025,
+      0.33,
+      0.2,
+      0.07,
+    );
+    shape(g, 0x4b5652, side * width * 0.5, 0.66, 0, 0.08, 0.13, length * 0.57);
+  }
+  shape(g, 0x46534f, 0, 0.65, length / 2 + 0.045, width * 0.43, 0.19, 0.08);
+  shape(g, 0xdbd6be, 0, 0.63, -length / 2 - 0.04, 0.43, 0.17, 0.07);
   if (v.isPolice) {
     shape(g, 0xf2efdf, 0, 0.95, 0, width * 1.01, 0.45, length * 0.65);
     const roof = new T.Group();
@@ -398,7 +454,40 @@ export function createWorld(canvas) {
   const sun = new T.DirectionalLight(0xffefd1, 2);
   sun.position.set(-40, 80, 20);
   scene.add(sun);
-  const ground = shape(scene, 0x91b578, 0, -0.3, 0, SIZE * 2, 0.5, SIZE * 2);
+  const ground = new T.Group();
+  scene.add(ground);
+  const terrainMaterial = new T.MeshLambertMaterial({ vertexColors: true });
+  const terrainColors = [0x91b578, 0x86a76a, 0xab9e7e, 0x98998a].map(
+    (c) => new T.Color(c),
+  );
+  for (let x = -SIZE; x < SIZE; x += 115)
+    for (let z = -SIZE; z < SIZE; z += 115) {
+      const surface = new T.PlaneGeometry(115, 115, 24, 24);
+      surface.rotateX(-Math.PI / 2);
+      const vertices = surface.attributes.position,
+        colors = [];
+      for (let i = 0; i < vertices.count; i++) {
+        const px = x + 57.5 + vertices.getX(i),
+          pz = z + 57.5 + vertices.getZ(i);
+        const height = groundHeight({ x: px, z: pz });
+        vertices.setY(i, height - 0.05);
+        const patch = Math.sin(px / 22 + pz / 36) * Math.cos(pz / 23);
+        const tint =
+          height < 0.1
+            ? terrainColors[0]
+            : terrainColors[
+                patch > 0.57 ? 2 : patch < -0.7 && height > 3 ? 3 : 1
+              ];
+        colors.push(tint.r, tint.g, tint.b);
+      }
+      surface.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+      surface.computeVertexNormals();
+      const tile = new T.Mesh(surface, terrainMaterial);
+      tile.position.set(x + 57.5, 0, z + 57.5);
+      tile.matrixAutoUpdate = false;
+      tile.updateMatrix();
+      ground.add(tile);
+    }
   const world = new T.Group();
   scene.add(world);
   for (const f of FARMS) {
@@ -464,52 +553,79 @@ export function createWorld(canvas) {
   }
   for (const street of TOWN_STREETS) {
     const vertical = street.a.x === street.b.x;
-    const ranges = [[-(vertical ? 102 : 114), vertical ? 102 : 114]];
-    for (const [from, to] of ranges) {
-      const mid = (from + to) / 2,
-        x = vertical ? street.a.x : mid,
-        z = vertical ? mid : street.a.z,
-        length = to - from;
-      shape(
-        world,
-        0xc7c5ad,
-        x,
-        0.015,
-        z,
-        vertical ? 15 : length,
-        0.08,
-        vertical ? length : 15,
-      );
-      shape(
-        world,
-        0x69766b,
-        x,
-        0.08,
-        z,
-        vertical ? 11 : length,
-        0.12,
-        vertical ? length : 11,
-      );
-    }
+    const x = (street.a.x + street.b.x) / 2,
+      z = (street.a.z + street.b.z) / 2;
+    const length = dist(street.a, street.b) + 11;
+    shape(
+      world,
+      0xc7c5ad,
+      x,
+      0.015,
+      z,
+      vertical ? 15 : length + 4,
+      0.08,
+      vertical ? length + 4 : 15,
+    );
+    shape(
+      world,
+      0x69766b,
+      x,
+      0.08,
+      z,
+      vertical ? 11 : length,
+      0.12,
+      vertical ? length : 11,
+    );
   }
+  const farmGround = [
+    { width: 68, depth: 62, color: 0xc2bc81, crops: [-28, -20, 4, 5] },
+    { width: 62, depth: 72, color: 0xb1ad83, crops: [9, -26, 5, 4] },
+    { width: 70, depth: 64, color: 0xa4b480, crops: [-24, 14, 3, 4] },
+    { width: 68, depth: 66, color: 0xc5ae78, crops: [-22, -27, 8, 5] },
+    { width: 62, depth: 70, color: 0xb8b393, crops: [9, -28, 4, 5] },
+    { width: 68, depth: 64, color: 0xb2ab8f, crops: [-18, -25, 6, 4] },
+  ];
   for (const f of FARMS) {
-    shape(world, 0xc2bc81, f.x, -0.02, f.z, 66, 0.15, 66);
+    const layout = farmGround[f.id];
+    shape(
+      world,
+      layout.color,
+      f.x,
+      -0.02,
+      f.z,
+      layout.width,
+      0.15,
+      layout.depth,
+    );
     label(world, f.name, f.x, 13, f.z, `#${f.color.toString(16)}`, 1.2);
-    for (let j = 0; j < 7; j++) {
-      shape(world, 0x99855e, f.x - 23 + j * 2.2, 0.12, f.z - 19, 1.1, 0.2, 17);
-      for (let k = 0; k < 6; k++)
+    const [startX, startZ, rows, plants] = layout.crops;
+    for (let row = 0; row < rows; row++)
+      for (let plant = 0; plant < plants; plant++) {
+        const x = f.x + startX + row * 2.4,
+          z = f.z + startZ + plant * 2.6;
+        if (
+          road({ x, z }) ||
+          OBSTACLES.some(
+            (b) =>
+              b.farm === f.id &&
+              Math.abs(b.x - x) < b.hx + 0.6 &&
+              Math.abs(b.z - z) < b.hz + 0.6,
+          )
+        )
+          continue;
+        shape(world, 0x99855e, x, 0.12, z, 1.4, 0.16, 2.8);
         shape(
           world,
           f.id % 2 ? 0xa7b974 : 0x759b59,
-          f.x - 23 + j * 2.2,
+          x,
           0.5,
-          f.z - 26 + k * 2.6,
+          z,
           0.8,
           0.7,
           0.8,
           sphere,
         );
-    }
+      }
     shape(world, f.color, f.x + 27.7, 7, f.z + 21, 3.2, 1.8, 0.12);
   }
   function sign(text, x, y, z, width = 7) {
@@ -937,16 +1053,33 @@ export function createWorld(canvas) {
       ),
       dummy = new T.Object3D();
     positions.forEach((p, i) => {
-      dummy.position.set(p.x, p.h / 2, p.z);
+      const elevation = groundHeight(p);
+      dummy.position.set(p.x, elevation + p.h / 2, p.z);
       dummy.scale.set(p.radius, p.h, p.radius);
       dummy.updateMatrix();
       trunks.setMatrixAt(i, dummy.matrix);
-      dummy.position.y = p.crownY;
+      dummy.position.y = elevation + p.crownY;
       dummy.scale.set(2.1, 2.8, 2.1);
       dummy.updateMatrix();
       tops.setMatrixAt(i, dummy.matrix);
     });
-    group.add(trunks, tops);
+    const stones = new T.InstancedMesh(sphere, material(0x969487), 6);
+    stones.count = 0;
+    for (let i = 0; i < 12 && stones.count < 6; i++) {
+      const x = cx * 64 + ((i * 23.63 + 13) % 64),
+        z = cz * 64 + ((i * 17.29 + 23) % 64);
+      const y = groundHeight({ x, z });
+      if (y < 2) continue;
+      dummy.position.set(x, y + 0.06, z);
+      dummy.scale.set(
+        0.28 + (i % 3) * 0.18,
+        0.17 + (i % 4) * 0.07,
+        0.35 + (i % 2) * 0.2,
+      );
+      dummy.updateMatrix();
+      stones.setMatrixAt(stones.count++, dummy.matrix);
+    }
+    group.add(trunks, tops, stones);
     chunks.set(`${cx},${cz}`, { group, cx, cz });
   }
   function updateChunks(p) {
@@ -974,6 +1107,16 @@ export function createWorld(canvas) {
   const player = person();
   const equipment = createEquipment(player, actorRoot);
   actorRoot.add(player);
+  const immunityRing = new T.Mesh(
+    new T.RingGeometry(0.65, 0.82, 24),
+    new T.MeshBasicMaterial({
+      color: 0xffdf91,
+      transparent: true,
+      depthWrite: false,
+    }),
+  );
+  immunityRing.rotation.x = -Math.PI / 2;
+  actorRoot.add(immunityRing);
   const fenceGroup = new T.Group();
   world.add(fenceGroup);
   let fenceLevel = -1;
@@ -984,40 +1127,23 @@ export function createWorld(canvas) {
       if (node.isInstancedMesh) node.dispose();
     });
     fenceGroup.clear();
-    for (const f of FARMS)
-      for (let i = 0; i < 72; i++) {
-        const a = (i / 72) * Math.PI * 2,
-          dx = Math.cos(a) * 35,
-          dz = Math.sin(a) * 35,
-          toward = -(dx * Math.cos(f.angle) + dz * Math.sin(f.angle)),
-          side = Math.abs(-dx * Math.sin(f.angle) + dz * Math.cos(f.angle));
-        if (toward > 0 && side < (level > 2 ? 5 : 8)) continue;
-        shape(fenceGroup, f.color, f.x + dx, 1, f.z + dz, 0.35, 2, 0.35);
+    for (const { a, b, color } of FARM_FENCES) {
+      const angle = Math.atan2(b.x - a.x, b.z - a.z);
+      shape(fenceGroup, color, a.x, 0.9, a.z, 0.32, 1.8, 0.32);
+      for (const height of level > 1 ? [0.7, 1.35] : [0.9]) {
         const rail = shape(
           fenceGroup,
           0xd8c49a,
-          f.x + dx,
-          0.9,
-          f.z + dz,
-          3.2,
+          (a.x + b.x) / 2,
+          height,
+          (a.z + b.z) / 2,
+          0.18,
           0.2,
-          0.15,
+          dist(a, b),
         );
-        rail.rotation.y = -a - Math.PI / 2;
-        if (level > 1) {
-          const rail2 = shape(
-            fenceGroup,
-            f.color,
-            f.x + dx,
-            1.7,
-            f.z + dz,
-            3.2,
-            0.2,
-            0.15,
-          );
-          rail2.rotation.y = rail.rotation.y;
-        }
+        rail.rotation.y = angle;
       }
+    }
     batchStatic(fenceGroup);
   }
   const starCanvas = document.createElement("canvas");
@@ -1241,8 +1367,9 @@ export function createWorld(canvas) {
     for (const wheel of g.userData.frontWheels || [])
       wheel.rotation.y = -(p.steerAngle || 0);
     g.userData.shadow.visible = true;
-    g.userData.shadow.position.set(p.x, 0.22, p.z);
-    g.position.set(p.x, p.y || 0, p.z);
+    const elevation = groundHeight(p);
+    g.userData.shadow.position.set(p.x, elevation + 0.22, p.z);
+    g.position.set(p.x, elevation + (p.y || 0), p.z);
     g.rotation.set(
       g.userData.isVehicle ? p.pitch || 0 : 0,
       Math.PI / 2 - p.heading,
@@ -1356,7 +1483,11 @@ export function createWorld(canvas) {
         dz = mark.z2 - mark.z1;
       skidTransform.position.set(
         (mark.x1 + mark.x2) / 2,
-        0.205,
+        0.205 +
+          groundHeight({
+            x: (mark.x1 + mark.x2) / 2,
+            z: (mark.z1 + mark.z2) / 2,
+          }),
         (mark.z1 + mark.z2) / 2,
       );
       skidTransform.rotation.y = Math.atan2(dx, dz);
@@ -1434,6 +1565,66 @@ export function createWorld(canvas) {
         blastVisuals.delete(id);
       }
   }
+  const particleBudget = 320;
+  const weaponParticles = new T.InstancedMesh(
+    sphere,
+    new T.MeshBasicMaterial(),
+    particleBudget,
+  );
+  weaponParticles.count = 0;
+  weaponParticles.frustumCulled = false;
+  weaponParticles.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  actorRoot.add(weaponParticles);
+  const particleTransform = new T.Object3D(),
+    particleColor = new T.Color();
+  function renderWeaponParticles(game) {
+    let count = 0;
+    for (const effect of game.weaponEffects || []) {
+      if (dist(effect, game.player) > 100) continue;
+      const age = game.time - effect.born,
+        muzzle = effect.kind === "muzzle";
+      const duration = muzzle ? 0.24 : 0.48;
+      if (age >= duration) continue;
+      const color =
+        effect.weapon === 2
+          ? 0x9cf7e2
+          : effect.weapon === 4
+            ? 0xeddcf9
+            : muzzle
+              ? 0xffc36c
+              : effect.owner === "enemy"
+                ? 0xf3a48c
+                : 0xafe8ff;
+      const elevation = groundHeight(effect);
+      for (
+        let i = 0;
+        i < (quality.low ? 5 : 10) && count < particleBudget;
+        i++
+      ) {
+        const angle = effect.angle + (i - 4.5) * (muzzle ? 0.2 : 0.83);
+        const speed = (muzzle ? 7 : 4) + (i % 4) * 1.2;
+        particleTransform.position.set(
+          effect.x + Math.cos(angle) * speed * age,
+          elevation + effect.y + (1 + (i % 3)) * age - 4 * age * age,
+          effect.z + Math.sin(angle) * speed * age,
+        );
+        particleTransform.scale.setScalar(
+          (i % 3 === 0 ? 0.16 : 0.08) * (1 - age / duration),
+        );
+        particleTransform.updateMatrix();
+        weaponParticles.setMatrixAt(count, particleTransform.matrix);
+        weaponParticles.setColorAt(
+          count++,
+          particleColor.setHex(i % 4 === 0 ? 0xfff4d8 : color),
+        );
+      }
+    }
+    weaponParticles.count = count;
+    if (count) {
+      weaponParticles.instanceMatrix.needsUpdate = true;
+      weaponParticles.instanceColor.needsUpdate = true;
+    }
+  }
   let shotMeshes = [];
   batchStatic(
     world,
@@ -1492,6 +1683,7 @@ export function createWorld(canvas) {
     boardingMarker.visible = game.parts === 5 && game.phase === "heist";
     boardingMarker.scale.setScalar(1 + Math.sin(game.time * 3) * 0.08);
     renderExplosions(game);
+    renderWeaponParticles(game);
     updateSkids(game);
     for (const sprite of placeLabels) sprite.visible = !compactLabels.matches;
     gamePlayer = game.player;
@@ -1529,18 +1721,24 @@ export function createWorld(canvas) {
       updateChunks(game.player);
       fences(game.level);
       player.visible = game.vehicle === null && !flight;
-      player.position.set(game.player.x, game.player.y, game.player.z);
+      player.position.set(
+        game.player.x,
+        groundHeight(game.player) + game.player.y,
+        game.player.z,
+      );
       player.rotation.set(0, Math.PI / 2 - game.player.heading, 0);
       poseBody(
         player,
         game.player,
         game.player.stun > 0 && !game.player.ragdoll,
       );
-      player.visible =
-        player.visible &&
-        (!!game.player.ragdoll ||
-          !!game.player.exitRoll ||
-          !(game.player.invulnerable > 0 && Math.floor(game.time * 12) % 2));
+      immunityRing.visible = player.visible && game.player.invulnerable > 0;
+      immunityRing.position.set(
+        game.player.x,
+        groundHeight(game.player) + 0.15,
+        game.player.z,
+      );
+      immunityRing.material.opacity = 0.4 + Math.sin(game.time * 18) * 0.25;
       equipment.update(game);
       const live = new Set();
       for (const a of game.animals) {
@@ -1592,7 +1790,7 @@ export function createWorld(canvas) {
       }
       for (const c of game.civilians || []) {
         live.add(c.id);
-        actor(c.id, () => person(0xb58a70), c, c.down > 0);
+        actor(c.id, () => person(c.color || 0xb58a70), c, c.down > 0);
       }
       for (const [id, m] of actors)
         if (!live.has(id)) {
@@ -1627,11 +1825,12 @@ export function createWorld(canvas) {
         m.visible = true;
         trail.visible = !quality.low;
         m.material = material(shot.owner === "enemy" ? 0xea9388 : 0xb2e4f2);
-        m.position.set(shot.x, 1.3, shot.z);
+        const shotY = (shot.y ?? 1.3) + groundHeight(shot);
+        m.position.set(shot.x, shotY, shot.z);
         m.rotation.y = Math.atan2(shot.vx, shot.vz);
         trail.position.set(
           shot.x - shot.vx * 0.018,
-          1.3,
+          shotY,
           shot.z - shot.vz * 0.018,
         );
         trail.rotation.y = m.rotation.y;
@@ -1662,7 +1861,11 @@ export function createWorld(canvas) {
             rocket.position.y + 4,
             rocket.position.z,
           )
-        : new T.Vector3(game.player.x, 0, game.player.z);
+        : new T.Vector3(
+            game.player.x,
+            groundHeight(game.player),
+            game.player.z,
+          );
       camera.position
         .copy(target)
         .add(new T.Vector3(30 * zoom, 43 * zoom, 36 * zoom));
@@ -1753,6 +1956,7 @@ export function createWorld(canvas) {
           (m) => m.visible && m.userData.equipment?.stats().aiming,
         ).length,
         civilians: civilianCount,
+        weaponParticles: weaponParticles.count,
         barn: { gate: true, queued: deliveryCount },
         recoveringActors: [player, ...actors.values()].filter(
           (g) => g.visible && g.userData.stars?.visible,

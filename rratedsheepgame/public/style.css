@@ -1639,3 +1639,56 @@ body:is([data-phase="launch"], [data-phase="credits"])
     bottom: calc(205px + env(safe-area-inset-bottom));
   }
 }
+
+#minimap {
+  position: absolute;
+  right: 18px;
+  top: 89px;
+  width: 132px;
+  aspect-ratio: 1;
+  padding: 3px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #263d34;
+}
+#minimap #map {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+#waypoint-guide {
+  position: absolute;
+  left: 50%;
+  top: 88px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 55vw;
+  padding: 5px 10px;
+  border-radius: 18px;
+  background: #263d34ed;
+  color: #ffe29a;
+  font-size: 12px;
+  pointer-events: none;
+}
+#waypoint-arrow {
+  display: inline-block;
+}
+#atlas-map {
+  cursor: crosshair;
+}
+body[data-menu]:not([data-menu=""]) > :is(#minimap, #waypoint-guide) {
+  visibility: hidden;
+}
+@media (max-width: 750px), (pointer: coarse) {
+  #minimap {
+    top: 62px;
+    right: 10px;
+    width: 80px;
+  }
+  #waypoint-guide {
+    top: 144px;
+  }
+}
