@@ -1,9 +1,9 @@
-import { boardingPose } from "./vehicle-boarding.js?v=toy-loadout-1";
-import { createQuality } from "./quality.js?v=toy-loadout-1";
-import { createEquipment } from "./equipment.js?v=toy-loadout-1";
-import { vehicleProfile } from "./vehicles.js?v=toy-loadout-1";
+import { boardingPose } from "./vehicle-boarding.js?v=barn-queue-2";
+import { createQuality } from "./quality.js?v=barn-queue-2";
+import { createEquipment } from "./equipment.js?v=barn-queue-2";
+import { vehicleProfile } from "./vehicles.js?v=barn-queue-2";
 import * as T from "./vendor/three.module.js";
-import { MAX_SKID_SEGMENTS, skidOpacity } from "./skidmarks.js?v=toy-loadout-1";
+import { MAX_SKID_SEGMENTS, skidOpacity } from "./skidmarks.js?v=barn-queue-2";
 import {
   SIZE,
   HOME,
@@ -22,7 +22,7 @@ import {
   TOWN_LOTS,
   RIVER_START,
   dist,
-} from "./region.js?v=toy-loadout-1";
+} from "./region.js?v=barn-queue-2";
 const materials = new Map();
 const material = (c) => {
   if (!materials.has(c))

@@ -1,12 +1,12 @@
-import { SpatialGrid } from "./spatial.js?v=toy-loadout-1";
-import { vehicleProfile } from "./vehicles.js?v=toy-loadout-1";
+import { SpatialGrid } from "./spatial.js?v=barn-queue-2";
+import { vehicleProfile } from "./vehicles.js?v=barn-queue-2";
 import {
   terrainBlocked,
   nearbyBuildings,
   SIZE,
   SCENERY,
   buildingBlocks,
-} from "./region.js?v=toy-loadout-1";
+} from "./region.js?v=barn-queue-2";
 export const vehicleSize = (v) => {
   if (v.halfLength !== undefined && v.halfWidth !== undefined)
     return { halfLength: v.halfLength, halfWidth: v.halfWidth, mass: Infinity };

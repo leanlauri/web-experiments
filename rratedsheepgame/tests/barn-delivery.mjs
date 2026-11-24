@@ -195,6 +195,36 @@ const until = (g, count, seconds = 90) => {
     "side-of-barn unloading routes around the walls to the front gate",
   );
 }
+for (const [side, type] of [
+  [-1, "cow"],
+  [1, "alpaca"],
+]) {
+  const g = create();
+  verifyPayments(g);
+  add(g, 12, HOME.z + 10);
+  g.animals.forEach((a) => {
+    a.type = type;
+  });
+  g.vehicles = [
+    initVehicleHealth({
+      id: 0,
+      x: side * 2.4,
+      z: HOME_BARN.z + HOME_BARN.hz + 1,
+      kind: "bus",
+      heading: Math.PI / 2,
+      stolen: true,
+      disabled: 0,
+      vx: 0,
+      vz: 0,
+    }),
+  ];
+  until(g, 12, 50);
+  assert.equal(
+    g.money,
+    96,
+    "the herd uses the open side of a partially blocked gate",
+  );
+}
 console.log(
-  "PASS: trailing herds, 36-cow intake, repeated full deliveries, mixed vehicle passengers/overflow, parked-vehicle detours and blocked-gate recovery without early payment.",
+  "PASS: trailing herds, 36-cow intake, repeated full deliveries, mixed vehicle passengers/overflow, parked-vehicle detours, partially blocked entrances and blocked-gate recovery without early payment.",
 );

@@ -1,10 +1,10 @@
-import { TRAFFIC_KINDS, vehicleProfile } from "./vehicles.js?v=toy-loadout-1";
-import { FARMS, HOME, FARM_ROADS } from "./region.js?v=toy-loadout-1";
+import { TRAFFIC_KINDS, vehicleProfile } from "./vehicles.js?v=barn-queue-2";
+import { FARMS, HOME, FARM_ROADS } from "./region.js?v=barn-queue-2";
 import {
   vehicleBlocked,
   vehicleOverlap,
   vehicleSize,
-} from "./vehicle-collisions.js?v=toy-loadout-1";
+} from "./vehicle-collisions.js?v=barn-queue-2";
 export const TRAFFIC_COUNT = 48;
 const LANE = 3,
   samples = [];

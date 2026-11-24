@@ -4,7 +4,7 @@ import {
   move,
   blocked,
   routeTarget,
-} from "./region.js?v=toy-loadout-1";
+} from "./region.js?v=barn-queue-2";
 export const HERD_SPACING = {
   sheep: 2.5,
   cow: 3.2,
@@ -75,7 +75,7 @@ export function separateHerd(herd, level) {
         // The animal at the front of the barn queue has right of way.
         // Let waiting animals yield instead of pushing the leader off its gate route.
         if (a.delivering && b.delivering) {
-          if (a.barnIndex < b.barnIndex)
+          if (a.barnLead || (!b.barnLead && a.barnQueueRank < b.barnQueueRank))
             move(b, nx * push * 2, nz * push * 2, 0.45, level);
           else move(a, -nx * push * 2, -nz * push * 2, 0.45, level);
           continue;

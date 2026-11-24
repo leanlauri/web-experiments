@@ -1,29 +1,30 @@
-import { animateBoarding } from "./vehicle-boarding.js?v=toy-loadout-1";
-import { SpatialGrid } from "./spatial.js?v=toy-loadout-1";
+import { animateBoarding } from "./vehicle-boarding.js?v=barn-queue-2";
+import { SpatialGrid } from "./spatial.js?v=barn-queue-2";
 import {
   beginDelivery,
   stepBarnAnimal,
+  prepareBarnQueue,
   finishDelivery,
   inBarn,
-} from "./delivery.js?v=toy-loadout-1";
+} from "./delivery.js?v=barn-queue-2";
 import {
   startFarmerChase,
   stepFarmer,
   ejectFarmer,
   endFarmerChases,
-} from "./farmers.js?v=toy-loadout-1";
+} from "./farmers.js?v=barn-queue-2";
 import {
   startAim,
   stepAim,
   friendlyInLine,
   AIM_SECONDS,
-} from "./combat.js?v=toy-loadout-1";
+} from "./combat.js?v=barn-queue-2";
 import {
   ejectDriver,
   stepCivilians,
   provokeCivilian,
-} from "./civilians.js?v=toy-loadout-1";
-import { followAnimal, separateHerd } from "./herding.js?v=toy-loadout-1";
+} from "./civilians.js?v=barn-queue-2";
+import { followAnimal, separateHerd } from "./herding.js?v=barn-queue-2";
 import {
   FIRST_WANTED_WALK_SPEED,
   createOfficer,
@@ -31,37 +32,37 @@ import {
   patrolStep,
   disembarkPatrol,
   updatePoliceDispatch,
-} from "./police.js?v=toy-loadout-1";
-import { freeVehicle } from "./vehicle-motion.js?v=toy-loadout-1";
+} from "./police.js?v=barn-queue-2";
+import { freeVehicle } from "./vehicle-motion.js?v=barn-queue-2";
 import {
   initVehicleHealth,
   damageVehicle,
   FIRE_SECONDS,
   BLAST_RADIUS,
-} from "./vehicle-damage.js?v=toy-loadout-1";
+} from "./vehicle-damage.js?v=barn-queue-2";
 import {
   trafficPose,
   nearestTrafficDistance,
-} from "./traffic.js?v=toy-loadout-1";
-import { vehicleProfile } from "./vehicles.js?v=toy-loadout-1";
+} from "./traffic.js?v=barn-queue-2";
+import { vehicleProfile } from "./vehicles.js?v=barn-queue-2";
 import {
   createTraffic,
   stepTraffic,
   stepDistantTraffic,
-} from "./traffic.js?v=toy-loadout-1";
+} from "./traffic.js?v=barn-queue-2";
 import {
   resolveVehicleCollisions,
   vehiclePersonContact,
   circleVehicle,
   vehicleBlocked,
-} from "./vehicle-collisions.js?v=toy-loadout-1";
+} from "./vehicle-collisions.js?v=barn-queue-2";
 import {
   startTumble,
   stepTumble,
   clearTumble,
-} from "./tumbles.js?v=toy-loadout-1";
-import { drive } from "./driving.js?v=toy-loadout-1";
-import { recordSkidmarks, SKID_LIFETIME } from "./skidmarks.js?v=toy-loadout-1";
+} from "./tumbles.js?v=barn-queue-2";
+import { drive } from "./driving.js?v=barn-queue-2";
+import { recordSkidmarks, SKID_LIFETIME } from "./skidmarks.js?v=barn-queue-2";
 import {
   HOME,
   SPACEPORT,
@@ -78,7 +79,7 @@ import {
   routeTarget,
   solidBlocked,
   solidPathClear,
-} from "./region.js?v=toy-loadout-1";
+} from "./region.js?v=barn-queue-2";
 export const NPC_KNOCKOUT_SECONDS = 90,
   EXIT_ROLL_SPEED = 8;
 export class Game {
@@ -944,6 +945,7 @@ export class Game {
       p.heading = v.heading;
     }
     if (this.atHome && this.delivery) beginDelivery(this);
+    prepareBarnQueue(this);
     const herdType = this.herd[0]?.type;
     let recruited = false;
     for (const a of this.animals) {

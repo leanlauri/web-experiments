@@ -1,4 +1,4 @@
-import { vehicleProfile } from "./vehicles.js?v=toy-loadout-1";
+import { vehicleProfile } from "./vehicles.js?v=barn-queue-2";
 export const SKID_LIFETIME = 8;
 export const MAX_SKID_SEGMENTS = 1200;
 export function recordSkidmarks(marks, vehicle, time) {

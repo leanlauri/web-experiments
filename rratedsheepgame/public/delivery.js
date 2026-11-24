@@ -1,14 +1,15 @@
-import { animateBoarding } from "./vehicle-boarding.js?v=toy-loadout-1";
-import { deliveryWaypoint } from "./barn-routing.js?v=toy-loadout-1";
-import { HERD_SPACING } from "./herding.js?v=toy-loadout-1";
+import { animateBoarding } from "./vehicle-boarding.js?v=barn-queue-2";
+import { deliveryWaypoint } from "./barn-routing.js?v=barn-queue-2";
+import { HERD_SPACING } from "./herding.js?v=barn-queue-2";
 import {
   HOME,
   HOME_BARN,
   dist,
   move,
   clearPosition,
-} from "./region.js?v=toy-loadout-1";
-import { circleVehicle } from "./vehicle-collisions.js?v=toy-loadout-1";
+  blocked,
+} from "./region.js?v=barn-queue-2";
+import { circleVehicle } from "./vehicle-collisions.js?v=barn-queue-2";
 export const inBarn = (p) =>
   Math.abs(p.x - HOME_BARN.x) < HOME_BARN.hx - 0.8 &&
   p.z < HOME_BARN.z + HOME_BARN.hz - 1 &&
@@ -40,6 +41,8 @@ export function beginDelivery(game) {
     if (a.boarded === null) a.barnWaypoints = [];
     a.delivering = true;
     a.barnStored = alreadyInside;
+    a.barnLead = false;
+    a.barnEntryX = null;
     a.barnRoute = null;
     a.barnLost = false;
     a.barnProgressAt = game.time;
@@ -74,6 +77,70 @@ function unloadAnimal(game, a) {
   animateBoarding(game, a, vehicle, false, true);
   a.boarded = null;
 }
+const gateZ = HOME_BARN.z + HOME_BARN.hz;
+
+export function prepareBarnQueue(game) {
+  const delivery = game.delivery;
+  if (!delivery) return;
+  const queue = game.animals.filter(
+    (a) =>
+      a.delivering &&
+      !a.barnStored &&
+      !a.barnLost &&
+      !a.down &&
+      !a.ragdoll &&
+      a.boarded === null,
+  );
+  const center = { x: HOME_BARN.x, z: gateZ + 4 };
+  queue.sort(
+    (a, b) => dist(a, center) - dist(b, center) || a.barnIndex - b.barnIndex,
+  );
+  if (!queue.length) return;
+  const previous = queue.find((a) => a.id === delivery.leader);
+  const closest = queue[0];
+  // Keep the lead stable at the doorway, but let animals already near the
+  // barn go first if a previous leader is still walking in from far away.
+  const leader =
+    previous &&
+    (previous.barnStage === 1 ||
+      dist(previous, center) <= Math.max(9, dist(closest, center) + 4))
+      ? previous
+      : closest;
+  delivery.leader = leader?.id;
+
+  const cars = game.vehicles.filter((car) => dist(car, center) < 13);
+  const gateOpen = (x) => {
+    for (let z = gateZ + 2.5; z >= gateZ - 2.5; z -= 0.5) {
+      const point = { x, z };
+      if (
+        blocked(point, 0.55, game.level) ||
+        cars.some((car) => circleVehicle(point, car, 0.72))
+      )
+        return false;
+    }
+    return true;
+  };
+  const lanes = [
+    delivery.gateX,
+    HOME_BARN.x,
+    HOME_BARN.x - 1.7,
+    HOME_BARN.x + 1.7,
+  ];
+  delivery.gateX = lanes.find((x) => x !== undefined && gateOpen(x));
+  if (
+    leader &&
+    delivery.gateX === undefined &&
+    dist(leader, center) < 20 &&
+    game.time > game.noteUntil
+  )
+    game.tell("Move vehicles away from the barn gate.");
+  let waiting = 0;
+  for (const animal of queue) {
+    animal.barnLead = animal === leader;
+    animal.barnQueueRank = animal === leader ? -1 : waiting++;
+  }
+}
+
 export function stepBarnAnimal(game, a, dt) {
   if (a.boarded !== null) {
     if (game.time >= (a.barnUnloadAt || 0)) unloadAnimal(game, a);
@@ -94,49 +161,23 @@ export function stepBarnAnimal(game, a, dt) {
     Object.assign(a, a.origin);
     return;
   }
-  const group = game.animals.filter((n) => n.delivering),
-    index = a.barnIndex,
-    front = group.find((n) => n.barnIndex === index - 2),
-    ready = !front || front.barnStage === 2 || front.down || front.ragdoll;
-  const gate = {
-    x: HOME_BARN.x + (index % 2 ? 1.5 : -1.5),
-    z: HOME_BARN.z + HOME_BARN.hz,
-  };
-  let target;
-  if (a.barnStage === 0) {
-    if (!ready)
-      target = {
-        x: gate.x,
-        z:
-          gate.z +
-          3 +
-          Math.min(
-            12,
-            Math.max(
-              0,
-              group.filter(
-                (n) =>
-                  n.barnIndex < index &&
-                  n.barnIndex % 2 === index % 2 &&
-                  n.barnStage !== 2 &&
-                  !n.down &&
-                  !n.ragdoll,
-              ).length - 1,
-            ),
-          ) *
-            (HERD_SPACING[a.type] || 2.7),
-      };
-    else target = { x: gate.x, z: gate.z - 2 };
-  } else
-    target = {
-      x: gate.x,
-      z: gate.z - 5,
-    };
-
-  while (a.barnWaypoints?.length && dist(a, a.barnWaypoints[0]) < 0.6)
-    a.barnWaypoints.shift();
-  if (a.barnWaypoints?.length) target = a.barnWaypoints[0];
-  target = deliveryWaypoint(game, a, target);
+  const gateX = game.delivery?.gateX;
+  const ready = a.barnLead && gateX !== undefined;
+  const rank = Math.max(0, a.barnQueueRank || 0);
+  const targetPosition =
+    a.barnStage === 1
+      ? { x: a.barnEntryX ?? HOME_BARN.x, z: gateZ - 5 }
+      : ready
+        ? { x: gateX, z: gateZ - 2 }
+        : {
+            x: HOME_BARN.x + (rank % 2 ? 2.25 : -2.25),
+            z:
+              gateZ +
+              5 +
+              Math.min(12, Math.floor(rank / 2)) *
+                (HERD_SPACING[a.type] || 2.7),
+          };
+  const target = deliveryWaypoint(game, a, targetPosition);
   const d = dist(a, target),
     previous = { x: a.x, z: a.z };
   if (d > 0.2) {
@@ -152,13 +193,14 @@ export function stepBarnAnimal(game, a, dt) {
   }
   if (
     a.barnStage === 0 &&
-    a.z < gate.z - 0.9 &&
+    a.z < gateZ - 0.9 &&
     Math.abs(a.x - HOME_BARN.x) < HOME_BARN.doorHalf - 0.45
   ) {
     a.barnGateCrossed = true;
     a.barnStage = 1;
+    a.barnEntryX = a.x;
   }
-  if (a.barnStage === 1 && inBarn(a) && d < 0.8) {
+  if (a.barnStage === 1 && inBarn(a) && dist(a, targetPosition) < 0.8) {
     a.barnStage = 2;
     a.barnEnteredAt = game.time;
     a.barnStored = true;
