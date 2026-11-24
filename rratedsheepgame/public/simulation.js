@@ -1,28 +1,29 @@
-import { SpatialGrid } from "./spatial.js?v=county-life-1";
+import { animateBoarding } from "./vehicle-boarding.js?v=toy-loadout-1";
+import { SpatialGrid } from "./spatial.js?v=toy-loadout-1";
 import {
   beginDelivery,
   stepBarnAnimal,
   finishDelivery,
   inBarn,
-} from "./delivery.js?v=county-life-1";
+} from "./delivery.js?v=toy-loadout-1";
 import {
   startFarmerChase,
   stepFarmer,
   ejectFarmer,
   endFarmerChases,
-} from "./farmers.js?v=county-life-1";
+} from "./farmers.js?v=toy-loadout-1";
 import {
   startAim,
   stepAim,
   friendlyInLine,
   AIM_SECONDS,
-} from "./combat.js?v=county-life-1";
+} from "./combat.js?v=toy-loadout-1";
 import {
   ejectDriver,
   stepCivilians,
   provokeCivilian,
-} from "./civilians.js?v=county-life-1";
-import { followAnimal, separateHerd } from "./herding.js?v=county-life-1";
+} from "./civilians.js?v=toy-loadout-1";
+import { followAnimal, separateHerd } from "./herding.js?v=toy-loadout-1";
 import {
   FIRST_WANTED_WALK_SPEED,
   createOfficer,
@@ -30,37 +31,37 @@ import {
   patrolStep,
   disembarkPatrol,
   updatePoliceDispatch,
-} from "./police.js?v=county-life-1";
-import { freeVehicle } from "./vehicle-motion.js?v=county-life-1";
+} from "./police.js?v=toy-loadout-1";
+import { freeVehicle } from "./vehicle-motion.js?v=toy-loadout-1";
 import {
   initVehicleHealth,
   damageVehicle,
   FIRE_SECONDS,
   BLAST_RADIUS,
-} from "./vehicle-damage.js?v=county-life-1";
+} from "./vehicle-damage.js?v=toy-loadout-1";
 import {
   trafficPose,
   nearestTrafficDistance,
-} from "./traffic.js?v=county-life-1";
-import { vehicleProfile } from "./vehicles.js?v=county-life-1";
+} from "./traffic.js?v=toy-loadout-1";
+import { vehicleProfile } from "./vehicles.js?v=toy-loadout-1";
 import {
   createTraffic,
   stepTraffic,
   stepDistantTraffic,
-} from "./traffic.js?v=county-life-1";
+} from "./traffic.js?v=toy-loadout-1";
 import {
   resolveVehicleCollisions,
   vehiclePersonContact,
   circleVehicle,
   vehicleBlocked,
-} from "./vehicle-collisions.js?v=county-life-1";
+} from "./vehicle-collisions.js?v=toy-loadout-1";
 import {
   startTumble,
   stepTumble,
   clearTumble,
-} from "./tumbles.js?v=county-life-1";
-import { drive } from "./driving.js?v=brake-reverse-1";
-import { recordSkidmarks, SKID_LIFETIME } from "./skidmarks.js?v=county-life-1";
+} from "./tumbles.js?v=toy-loadout-1";
+import { drive } from "./driving.js?v=toy-loadout-1";
+import { recordSkidmarks, SKID_LIFETIME } from "./skidmarks.js?v=toy-loadout-1";
 import {
   HOME,
   SPACEPORT,
@@ -77,8 +78,8 @@ import {
   routeTarget,
   solidBlocked,
   solidPathClear,
-} from "./region.js?v=county-life-1";
-export const NPC_KNOCKOUT_SECONDS = 60,
+} from "./region.js?v=toy-loadout-1";
+export const NPC_KNOCKOUT_SECONDS = 90,
   EXIT_ROLL_SPEED = 8;
 export class Game {
   constructor(save = null) {
@@ -464,9 +465,11 @@ export class Game {
         };
         this.player.starsUntil = 0;
       } else v.driveSpeed = v.currentSpeed = v.vx = v.vz = 0;
+      animateBoarding(this, this.player, v, false);
       v.skidAnchor = null;
       v.skidding = false;
       this.vehicle = null;
+      let leaving = 0;
       for (const a of this.herd)
         if (a.boarded === v.id) {
           a.boarded = null;
@@ -485,6 +488,7 @@ export class Game {
           a.x = spot.x;
           a.z = spot.z;
           a.y = spot.y;
+          animateBoarding(this, a, v, false, true, leaving++ * 0.08);
         }
       this.tell("Everyone out! Keep your herd together.");
       return;
@@ -521,12 +525,14 @@ export class Game {
     }
     v.occupied = false;
     v.reversing = false;
+    animateBoarding(this, this.player, v, true);
     this.vehicle = v.id;
     this.player.heading = v.heading;
     this.player.y = this.player.vy = 0;
     let room = v.seats - 1;
     for (const a of this.herd) {
       if (!a.down && !a.delivering && dist(a, this.player) < 18 && room > 0) {
+        animateBoarding(this, a, v, true, true, (v.seats - 1 - room) * 0.1);
         a.boarded = v.id;
         room--;
       }
@@ -580,7 +586,8 @@ export class Game {
       return;
     }
     const w = WEAPONS[this.weapon];
-    this.cooldown = w.cooldown + (w.range >= 6 ? AIM_SECONDS : 0);
+    this.cooldown =
+      w.cooldown + (w.range >= 6 ? (w.aimTime ?? AIM_SECONDS) : 0);
     this.player.attack = {
       started: this.time,
       weapon: this.weapon,
@@ -614,7 +621,13 @@ export class Game {
         power: 0,
       });
     } else
-      startAim(this, this.player, { ...w, id: this.weapon }, target, "player");
+      startAim(
+        this,
+        this.player,
+        { ...w, id: this.weapon },
+        w.radius ? null : target,
+        "player",
+      );
   }
 
   hitGuard(g, power) {
@@ -1146,6 +1159,7 @@ export class Game {
           !car.occupied
         ) {
           if (dist(g, car) < 4) {
+            animateBoarding(this, g, car, true);
             g.inVehicle = car.id;
             car.farmerDriving = true;
             car.stolen = false;
@@ -1220,7 +1234,7 @@ export class Game {
         g.heading = Math.atan2(dz, dx);
       }
       const range = f
-        ? f.weapon === "Foam bat"
+        ? f.weapon === "Foam baseball bat"
           ? 4
           : 17 + this.level * 2
         : 20;
@@ -1232,7 +1246,7 @@ export class Game {
         !this.atHome
       ) {
         const weapon = WEAPONS[g.weapon ?? 5];
-        if (f?.weapon === "Foam bat") {
+        if (f?.weapon === "Foam baseball bat") {
           g.heading = Math.atan2(p.z - g.z, p.x - g.x);
           g.attack = {
             started: this.time,
@@ -1403,108 +1417,129 @@ export class Game {
     });
     if (this.weaponEffects.length > 64) this.weaponEffects.shift();
   }
+  spreadFoam(shot) {
+    const stink = shot.kind === "stink";
+    this.addWeaponEffect(
+      stink ? "stink" : "foamBurst",
+      shot,
+      0,
+      shot.weapon,
+      shot.owner,
+    );
+    for (const npc of [...this.guards, ...this.police, ...this.civilians]) {
+      if (
+        npc.down ||
+        npc.inVehicle !== undefined ||
+        dist(npc, shot) > shot.radius ||
+        !solidPathClear({ x: shot.x, z: shot.z }, npc)
+      )
+        continue;
+      this.hitGuard(npc, shot.power);
+    }
+    if (!stink)
+      for (const car of this.vehicles)
+        if (dist(car, shot) < shot.radius) this.damageCar(car, shot.power * 10);
+  }
   updateShots(dt) {
     if (this.weaponEffects.length)
       this.weaponEffects = this.weaponEffects.filter(
-        (effect) => this.time - effect.born < 0.55,
+        (effect) => this.time - effect.born < 0.85,
       );
-    for (const s of this.shots) {
-      const travel = Math.min(dt, s.life);
+    if (!this.shots.length) return;
+    const bystanders = [...this.guards, ...this.police, ...this.civilians];
+    const exposedPlayer = [...bystanders, this.player];
+    for (const shot of this.shots) {
+      const travel = Math.min(dt, shot.life);
       const steps = Math.max(
-        3,
-        Math.ceil((Math.hypot(s.vx || 0, s.vz || 0) * travel) / 0.2),
+        1,
+        Math.ceil((Math.hypot(shot.vx || 0, shot.vz || 0) * travel) / 0.2),
       );
-      for (let i = 0; i < steps && s.life > 0; i++) {
-        s.x += (s.vx * travel) / steps;
-        s.z += (s.vz * travel) / steps;
-        if (s.owner === "swing") continue;
-        if (
-          solidBlocked(
-            { ...s, y: s.y ?? 1.3, rocketParts: this.parts },
-            0.12,
-            0.12,
-          )
-        ) {
-          this.addWeaponEffect(
-            "impact",
-            s,
-            Math.atan2(s.vz, s.vx),
-            s.weapon,
-            s.owner,
-          );
-          s.life = 0;
-          break;
+      for (let i = 0; i < steps && !shot.resting && shot.life > 0; i++) {
+        shot.x += (shot.vx * travel) / steps;
+        shot.z += (shot.vz * travel) / steps;
+        if (shot.owner === "swing") continue;
+        if (shot.kind === "stink") {
+          const progress =
+            1 - (shot.life - (i * travel) / steps) / shot.duration;
+          shot.y = 0.35 + 1.8 * Math.sin(Math.PI * progress);
         }
-        const hull = this.vehicles.find(
-          (v) =>
-            circleVehicle(s, v, 0.12) &&
-            (s.y ?? 1.3) >= (v.y || 0) &&
-            (s.y ?? 1.3) < (v.y || 0) + 2.5,
+        const y = shot.y ?? 1.3;
+        const wall = solidBlocked(
+          { ...shot, y, rocketParts: this.parts },
+          0.12,
+          0.12,
         );
-        if (hull) {
-          this.damageCar(hull, (s.power || 1) * 10);
-          this.addWeaponEffect(
-            "impact",
-            s,
-            Math.atan2(s.vz, s.vx),
-            s.weapon,
-            s.owner,
+        const hull =
+          !wall &&
+          this.vehicles.find(
+            (car) =>
+              circleVehicle(shot, car, 0.12) &&
+              y >= (car.y || 0) &&
+              y < (car.y || 0) + 2.5,
           );
-          s.life = 0;
+        const victim =
+          !wall &&
+          !hull &&
+          (shot.owner === "enemy" && this.vehicle === null
+            ? exposedPlayer
+            : bystanders
+          ).find(
+            (body) =>
+              (body === this.player || body.down <= 0) &&
+              !body.ragdoll &&
+              body.inVehicle === undefined &&
+              shot.shooterId !== (body === this.player ? "player" : body.id) &&
+              dist(shot, body) < 0.75 &&
+              Math.abs(y - (body.y || 0) - 1.1) < 1.1,
+          );
+        const animal =
+          !wall &&
+          !hull &&
+          !victim &&
+          !shot.radius &&
+          this.animals.find(
+            (a) =>
+              !a.down &&
+              !a.delivered &&
+              !a.barnStored &&
+              a.boarded === null &&
+              dist(a, shot) < 0.8,
+          );
+        if (!wall && !hull && !victim && !animal) continue;
+        if (shot.kind === "stink") {
+          // A solid hit stops the toy grenade, leaving the fuse running.
+          shot.x -= (shot.vx * travel) / steps;
+          shot.z -= (shot.vz * travel) / steps;
+          shot.resting = true;
+          shot.y = 0.35;
           break;
         }
-        const victim = [
-          ...this.guards,
-          ...this.police,
-          ...this.civilians,
-          ...(s.owner === "enemy" && this.vehicle === null
-            ? [this.player]
-            : []),
-        ].find(
-          (body) =>
-            (body === this.player || body.down <= 0) &&
-            !body.ragdoll &&
-            body.inVehicle === undefined &&
-            s.shooterId !== (body === this.player ? "player" : body.id) &&
-            dist(s, body) < 0.75 &&
-            Math.abs((s.y ?? 1.3) - (body.y || 0) - 1.1) < 1.1,
-        );
-        if (victim) {
-          if (victim === this.player) this.hurt(s.power || 1);
-          else this.hitGuard(victim, s.power || 1);
+        if (shot.radius) {
+          // Keep the burst on the near side of the surface it struck.
+          if (wall) {
+            shot.x -= (shot.vx * travel) / steps;
+            shot.z -= (shot.vz * travel) / steps;
+          }
+          this.spreadFoam(shot);
+          shot.radius = null;
+        } else {
+          if (hull) this.damageCar(hull, (shot.power || 1) * 10);
+          if (victim === this.player) this.hurt(shot.power || 1);
+          else if (victim) this.hitGuard(victim, shot.power || 1);
+          if (animal) animal.down = true;
           this.addWeaponEffect(
             "impact",
-            s,
-            Math.atan2(s.vz, s.vx),
-            s.weapon,
-            s.owner,
+            shot,
+            Math.atan2(shot.vz, shot.vx),
+            shot.weapon,
+            shot.owner,
           );
-          s.life = 0;
-          break;
         }
-        const a = this.animals.find(
-          (a) =>
-            !a.down &&
-            !a.delivered &&
-            !a.barnStored &&
-            a.boarded === null &&
-            dist(a, s) < 0.8,
-        );
-        if (a) {
-          a.down = true;
-          this.addWeaponEffect(
-            "impact",
-            s,
-            Math.atan2(s.vz, s.vx),
-            s.weapon,
-            s.owner,
-          );
-          s.life = 0;
-          break;
-        }
+        shot.life = 0;
       }
-      s.life -= dt;
+      shot.life -= dt;
+      if (shot.life <= 0 && shot.radius) this.spreadFoam(shot);
     }
-    this.shots = this.shots.filter((s) => s.life > 0);
+    this.shots = this.shots.filter((shot) => shot.life > 0);
   }
 }

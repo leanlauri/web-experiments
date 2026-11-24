@@ -1,10 +1,10 @@
-import { TRAFFIC_KINDS, vehicleProfile } from "./vehicles.js?v=county-life-1";
-import { FARMS, HOME, FARM_ROADS } from "./region.js?v=county-life-1";
+import { TRAFFIC_KINDS, vehicleProfile } from "./vehicles.js?v=toy-loadout-1";
+import { FARMS, HOME, FARM_ROADS } from "./region.js?v=toy-loadout-1";
 import {
   vehicleBlocked,
   vehicleOverlap,
   vehicleSize,
-} from "./vehicle-collisions.js?v=county-life-1";
+} from "./vehicle-collisions.js?v=toy-loadout-1";
 export const TRAFFIC_COUNT = 48;
 const LANE = 3,
   samples = [];

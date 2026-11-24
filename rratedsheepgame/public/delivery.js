@@ -1,13 +1,14 @@
-import { deliveryWaypoint } from "./barn-routing.js?v=county-life-1";
-import { HERD_SPACING } from "./herding.js?v=county-life-1";
+import { animateBoarding } from "./vehicle-boarding.js?v=toy-loadout-1";
+import { deliveryWaypoint } from "./barn-routing.js?v=toy-loadout-1";
+import { HERD_SPACING } from "./herding.js?v=toy-loadout-1";
 import {
   HOME,
   HOME_BARN,
   dist,
   move,
   clearPosition,
-} from "./region.js?v=county-life-1";
-import { circleVehicle } from "./vehicle-collisions.js?v=county-life-1";
+} from "./region.js?v=toy-loadout-1";
+import { circleVehicle } from "./vehicle-collisions.js?v=toy-loadout-1";
 export const inBarn = (p) =>
   Math.abs(p.x - HOME_BARN.x) < HOME_BARN.hx - 0.8 &&
   p.z < HOME_BARN.z + HOME_BARN.hz - 1 &&
@@ -70,6 +71,7 @@ function unloadAnimal(game, a) {
   a.x = spot.x;
   a.z = spot.z;
   a.barnWaypoints = [];
+  animateBoarding(game, a, vehicle, false, true);
   a.boarded = null;
 }
 export function stepBarnAnimal(game, a, dt) {

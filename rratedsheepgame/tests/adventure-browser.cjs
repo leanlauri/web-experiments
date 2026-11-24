@@ -108,10 +108,10 @@ const serveSource = async (route) => {
     assert.equal(
       await page
         .locator(".shop-item")
-        .filter({ hasText: "Foam bat" })
+        .filter({ hasText: "Foam shotgun" })
         .locator(".shop-price")
         .textContent(),
-      "$35",
+      "$65",
     );
     assert.equal(
       await page

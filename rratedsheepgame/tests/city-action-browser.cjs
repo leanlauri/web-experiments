@@ -89,7 +89,12 @@ const assert = require("node:assert/strict");
     await page.screenshot({ path: "/tmp/rratedsheepgame-minimal-map.png" });
     await page.keyboard.press("Escape");
     await page.locator("#menu-help").tap();
-    assert.equal(await page.locator("#help .guide-card").count(), 8);
+    assert(
+      await page
+        .locator("#help .guide-card")
+        .getByText("Brake · hold to reverse", { exact: true })
+        .isVisible(),
+    );
     await page.locator("#help-wanted").tap();
     assert(
       (await page.locator("#guide-content").innerText()).includes("Roadblocks"),

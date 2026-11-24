@@ -1,8 +1,9 @@
-import { createQuality } from "./quality.js?v=county-life-1";
-import { createEquipment } from "./equipment.js?v=county-life-1";
-import { vehicleProfile } from "./vehicles.js?v=county-life-1";
+import { boardingPose } from "./vehicle-boarding.js?v=toy-loadout-1";
+import { createQuality } from "./quality.js?v=toy-loadout-1";
+import { createEquipment } from "./equipment.js?v=toy-loadout-1";
+import { vehicleProfile } from "./vehicles.js?v=toy-loadout-1";
 import * as T from "./vendor/three.module.js";
-import { MAX_SKID_SEGMENTS, skidOpacity } from "./skidmarks.js?v=county-life-1";
+import { MAX_SKID_SEGMENTS, skidOpacity } from "./skidmarks.js?v=toy-loadout-1";
 import {
   SIZE,
   HOME,
@@ -21,7 +22,7 @@ import {
   TOWN_LOTS,
   RIVER_START,
   dist,
-} from "./region.js?v=county-life-1";
+} from "./region.js?v=toy-loadout-1";
 const materials = new Map();
 const material = (c) => {
   if (!materials.has(c))
@@ -309,6 +310,7 @@ function carModel(v) {
       shape(g, 0xb8f1db, 0, 0.7, length * 0.5 + 0.04, width * 0.7, 0.15, 0.08);
   }
   g.userData.isVehicle = true;
+  g.userData.vehicleKind = v.kind;
   g.userData.frontWheels = [];
   for (const side of [-1, 1])
     for (const z of [-length * 0.32, length * 0.32]) {
@@ -377,6 +379,44 @@ function carModel(v) {
       });
     }
     g.userData.policeLights = roof;
+  }
+  g.userData.doors = [];
+  for (const rear of [false, true]) {
+    const center = length * (rear ? -0.18 : 0.22);
+    const panelLength = length * 0.28;
+    for (const side of [-1, 1]) {
+      const hinge = new T.Group();
+      hinge.position.set(
+        side * (width / 2 + 0.035),
+        0.83,
+        center + panelLength / 2,
+      );
+      const doorway = shape(
+        g,
+        0x3c4643,
+        (side * width) / 2,
+        1.1,
+        center,
+        0.06,
+        0.72,
+        panelLength * 1.03,
+      );
+      doorway.visible = false;
+      g.add(hinge);
+      shape(hinge, color, 0, 0.24, -panelLength / 2, 0.095, 0.62, panelLength);
+      const handle = shape(
+        hinge,
+        0xeee4bb,
+        side * 0.052,
+        0.42,
+        -panelLength * 0.77,
+        0.035,
+        0.075,
+        0.17,
+      );
+      handle.visible = false;
+      g.userData.doors.push({ hinge, doorway, handle, side });
+    }
   }
   g.userData.intact = [...g.children];
   return g;
@@ -1216,6 +1256,12 @@ export function createWorld(canvas) {
     if (!r && !down && p.hitAt !== undefined && currentTime - p.hitAt < 0.25)
       pivot.rotation.z =
         Math.sin(((currentTime - p.hitAt) / 0.25) * Math.PI) * 0.3;
+    if (!r && !down && !roll && p.attack?.kind === "shoot") {
+      const fraction = (currentTime - p.attack.started) / p.attack.duration;
+      if (fraction >= 0 && fraction < 1)
+        pivot.rotation.x -=
+          Math.sin(Math.PI * fraction) * (p.attack.recoil || 0.55) * 0.15;
+    }
     const stars = g.userData.stars;
     stars.visible = !roll && (!!r || down || (p.starsUntil || 0) > currentTime);
     if (stars.visible) {
@@ -1241,6 +1287,23 @@ export function createWorld(canvas) {
     rocketBoarded = false;
   function vehicleEffects(g, p) {
     for (const piece of g.userData.intact || []) piece.visible = !p.destroyed;
+    g.userData.doors.forEach(({ hinge, doorway, handle, side }, i) => {
+      const timing = p.boardingDoors?.[i];
+      const open = timing
+        ? Math.max(
+            0,
+            Math.min(
+              1,
+              (currentTime - timing.start) / 0.16,
+              (timing.end - currentTime) / 0.22,
+            ),
+          )
+        : 0;
+      hinge.rotation.y = -side * open * 1.12;
+      hinge.visible = !p.destroyed && open > 0;
+      handle.visible = open > 0.05;
+      doorway.visible = !p.destroyed && open > 0.05;
+    });
     if (g.userData.policeLights && !p.destroyed)
       g.userData.policeLights.children.forEach(
         (light, i) =>
@@ -1336,8 +1399,24 @@ export function createWorld(canvas) {
       );
     });
   }
-  function actor(id, create, p, down = false, hidden = false) {
+  function actor(
+    id,
+    create,
+    p,
+    down = false,
+    hidden = false,
+    transition = null,
+  ) {
+    if (transition) {
+      p = { ...p, ...transition, walking: true };
+      hidden = false;
+    }
     let g = actors.get(id);
+    if (g?.userData.isVehicle && g.userData.vehicleKind !== p.kind) {
+      releaseActor(g);
+      actors.delete(id);
+      g = null;
+    }
     if (hidden || dist(p, gamePlayer) > 150) {
       if (g) {
         g.visible = false;
@@ -1364,6 +1443,8 @@ export function createWorld(canvas) {
     g.userData.lastSeen = currentTime;
     if (g.parent !== actorRoot) actorRoot.add(g, g.userData.shadow);
     g.visible = true;
+    g.scale.setScalar(transition?.scale || 1);
+    g.userData.boarding = !!transition;
     for (const wheel of g.userData.frontWheels || [])
       wheel.rotation.y = -(p.steerAngle || 0);
     g.userData.shadow.visible = true;
@@ -1583,18 +1664,19 @@ export function createWorld(canvas) {
       if (dist(effect, game.player) > 100) continue;
       const age = game.time - effect.born,
         muzzle = effect.kind === "muzzle";
-      const duration = muzzle ? 0.24 : 0.48;
+      const cloud = effect.kind === "stink",
+        burst = effect.kind === "foamBurst";
+      const duration = cloud ? 0.8 : burst ? 0.68 : muzzle ? 0.24 : 0.48;
       if (age >= duration) continue;
-      const color =
-        effect.weapon === 2
-          ? 0x9cf7e2
-          : effect.weapon === 4
-            ? 0xeddcf9
-            : muzzle
-              ? 0xffc36c
-              : effect.owner === "enemy"
-                ? 0xf3a48c
-                : 0xafe8ff;
+      const color = cloud
+        ? 0x9acb61
+        : burst
+          ? 0xdec0ff
+          : muzzle
+            ? 0xffc36c
+            : effect.owner === "enemy"
+              ? 0xf3a48c
+              : 0xafe8ff;
       const elevation = groundHeight(effect);
       for (
         let i = 0;
@@ -1602,14 +1684,18 @@ export function createWorld(canvas) {
         i++
       ) {
         const angle = effect.angle + (i - 4.5) * (muzzle ? 0.2 : 0.83);
-        const speed = (muzzle ? 7 : 4) + (i % 4) * 1.2;
+        const speed = (cloud || burst ? 9 : muzzle ? 7 : 4) + (i % 4) * 1.2;
         particleTransform.position.set(
           effect.x + Math.cos(angle) * speed * age,
-          elevation + effect.y + (1 + (i % 3)) * age - 4 * age * age,
+          elevation +
+            effect.y +
+            (1 + (i % 3)) * age -
+            (cloud ? 0 : 4) * age * age,
           effect.z + Math.sin(angle) * speed * age,
         );
         particleTransform.scale.setScalar(
-          (i % 3 === 0 ? 0.16 : 0.08) * (1 - age / duration),
+          (cloud || burst ? 0.8 : i % 3 === 0 ? 0.16 : 0.08) *
+            (1 - age / duration),
         );
         particleTransform.updateMatrix();
         weaponParticles.setMatrixAt(count, particleTransform.matrix);
@@ -1720,16 +1806,16 @@ export function createWorld(canvas) {
       renderer.setClearColor(0xbdd3b4);
       updateChunks(game.player);
       fences(game.level);
-      player.visible = game.vehicle === null && !flight;
-      player.position.set(
-        game.player.x,
-        groundHeight(game.player) + game.player.y,
-        game.player.z,
-      );
-      player.rotation.set(0, Math.PI / 2 - game.player.heading, 0);
+      const transition = boardingPose(game, game.player);
+      const pose = transition || game.player;
+      player.visible = (game.vehicle === null || !!transition) && !flight;
+      player.position.set(pose.x, groundHeight(pose) + pose.y, pose.z);
+      player.rotation.set(0, Math.PI / 2 - pose.heading, 0);
+      player.scale.setScalar(transition?.scale || 1);
+      player.userData.boarding = !!transition;
       poseBody(
         player,
-        game.player,
+        transition ? { ...game.player, walking: true } : game.player,
         game.player.stun > 0 && !game.player.ragdoll,
       );
       immunityRing.visible = player.visible && game.player.invulnerable > 0;
@@ -1750,6 +1836,7 @@ export function createWorld(canvas) {
           a,
           a.down,
           a.delivered || a.barnStored || a.boarded !== null,
+          !a.delivered && !a.barnStored ? boardingPose(game, a) : null,
         );
       }
       for (const v of game.vehicles) {
@@ -1776,6 +1863,7 @@ export function createWorld(canvas) {
           g,
           g.down > 0,
           g.inVehicle !== undefined,
+          boardingPose(game, g),
         );
         const model = actors.get(g.id);
         if (model?.visible)
@@ -1790,7 +1878,14 @@ export function createWorld(canvas) {
       }
       for (const c of game.civilians || []) {
         live.add(c.id);
-        actor(c.id, () => person(c.color || 0xb58a70), c, c.down > 0);
+        actor(
+          c.id,
+          () => person(c.color || 0xb58a70),
+          c,
+          c.down > 0,
+          false,
+          boardingPose(game, c),
+        );
       }
       for (const [id, m] of actors)
         if (!live.has(id)) {
@@ -1826,6 +1921,18 @@ export function createWorld(canvas) {
         trail.visible = !quality.low;
         m.material = material(shot.owner === "enemy" ? 0xea9388 : 0xb2e4f2);
         const shotY = (shot.y ?? 1.3) + groundHeight(shot);
+        if (shot.kind === "stink") {
+          m.material = material(0x9acb61);
+          m.scale.set(0.32, 0.38, 0.32);
+          trail.visible = false;
+        } else if (shot.kind === "rocket") {
+          m.material = material(0xc99feb);
+          m.scale.set(0.29, 0.29, 0.9);
+          trail.material = material(0xffb778);
+        } else {
+          m.scale.set(0.25, 0.25, 0.65);
+          trail.material = material(0xe2fbff);
+        }
         m.position.set(shot.x, shotY, shot.z);
         m.rotation.y = Math.atan2(shot.vx, shot.vz);
         trail.position.set(
@@ -1957,6 +2064,18 @@ export function createWorld(canvas) {
         ).length,
         civilians: civilianCount,
         weaponParticles: weaponParticles.count,
+        boardingActors: [player, ...actors.values()].filter(
+          (model) => model.visible && model.userData.boarding,
+        ).length,
+        openDoors: [...actors.values()]
+          .filter((model) => model.visible)
+          .reduce(
+            (count, model) =>
+              count +
+              (model.userData.doors?.filter((door) => door.doorway.visible)
+                .length || 0),
+            0,
+          ),
         barn: { gate: true, queued: deliveryCount },
         recoveringActors: [player, ...actors.values()].filter(
           (g) => g.visible && g.userData.stars?.visible,

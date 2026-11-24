@@ -1,5 +1,5 @@
-import { HOME, blocked, dist, routeTarget } from "./region.js?v=county-life-1";
-import { circleVehicle } from "./vehicle-collisions.js?v=county-life-1";
+import { HOME, blocked, dist, routeTarget } from "./region.js?v=toy-loadout-1";
+import { circleVehicle } from "./vehicle-collisions.js?v=toy-loadout-1";
 // Small, shared home-farm navigation grid. Collision checks include parked cars;
 // routes are cached per animal, and occupancy changes only when obstacles move.
 export function deliveryWaypoint(game, animal, target) {

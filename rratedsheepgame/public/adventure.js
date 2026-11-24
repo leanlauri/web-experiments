@@ -1,10 +1,10 @@
-import { frameSteps } from "./quality.js?v=county-life-1";
-import { createMenus } from "./menus.js?v=county-life-1";
+import { frameSteps } from "./quality.js?v=toy-loadout-1";
+import { createMenus } from "./menus.js?v=toy-loadout-1";
 import { createController } from "./controller.js?v=gamepad-2";
-import { createWheel } from "./wheel.js?v=county-life-1";
-import { createAudio } from "./audio.js?v=county-life-1";
-import { vehicleProfile } from "./vehicles.js?v=county-life-1";
-import { Game } from "./simulation.js?v=brake-reverse-1";
+import { createWheel } from "./wheel.js?v=toy-loadout-1";
+import { createAudio } from "./audio.js?v=toy-loadout-1";
+import { vehicleProfile } from "./vehicles.js?v=toy-loadout-1";
+import { Game } from "./simulation.js?v=toy-loadout-1";
 import {
   HOME,
   SPACEPORT,
@@ -18,8 +18,8 @@ import {
   RIVER_START,
   inTown,
   dist,
-} from "./region.js?v=county-life-1";
-import { createWorld } from "./world.js?v=county-life-1";
+} from "./region.js?v=toy-loadout-1";
+import { createWorld } from "./world.js?v=toy-loadout-1";
 const $ = (id) => document.getElementById(id),
   SAVE = "little-pastures-moon-v1";
 let saved;
@@ -48,7 +48,8 @@ const keys = new Set(),
   stick = { x: 0, y: 0 },
   panels = ["help", "atlas", "menu", "wheel", "shop", "confirm"];
 const compactHUD = matchMedia("(max-width: 750px), (pointer: coarse)");
-let touchBrake = false;
+let touchBrake = false,
+  touchAttack = false;
 let jump = false,
   lastSave = null,
   shopSignature = "",
@@ -152,6 +153,7 @@ function clearInput() {
   stick.x = stick.y = 0;
   jump = false;
   touchBrake = false;
+  touchAttack = false;
   $("stick-knob").style.transform = "";
 }
 addEventListener("blur", () => {
@@ -256,7 +258,8 @@ $("thumbstick").addEventListener("pointermove", (e) => {
 for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
   $("thumbstick").addEventListener(type, () => {
     pointer = null;
-    clearInput();
+    stick.x = stick.y = 0;
+    $("stick-knob").style.transform = "";
   });
 for (const b of document.querySelectorAll("[data-action]"))
   b.addEventListener(b.closest("#menu") ? "click" : "pointerdown", (e) => {
@@ -266,8 +269,18 @@ for (const b of document.querySelectorAll("[data-action]"))
       touchBrake = true;
       b.setPointerCapture(e.pointerId);
     }
+    if (b.dataset.action === "attack" && b.closest("#touch")) {
+      touchAttack = true;
+      b.setPointerCapture(e.pointerId);
+    }
     action(b.dataset.action);
   });
+for (const event of ["pointerup", "pointercancel", "lostpointercapture"])
+  document
+    .querySelector('.touch-actions [data-action="attack"]')
+    .addEventListener(event, () => {
+      touchAttack = false;
+    });
 for (const event of ["pointerup", "pointercancel", "lostpointercapture"])
   document
     .querySelector('.touch-actions [data-action="jump"]')
@@ -426,7 +439,7 @@ function shop() {
       items.push({
         key: i,
         name: w.name,
-        detail: `${w.range < 6 ? "Melee" : "Foam"} · ${w.range} m`,
+        detail: `${w.detail} · ${w.range} m`,
         costLabel: w.cost ? `$${w.cost}` : "Free",
         price: game.owned.includes(i) ? "Owned" : `$${w.cost}`,
         disabled: game.owned.includes(i) || game.money < w.cost,
@@ -937,7 +950,14 @@ function frame(now) {
         jump,
       });
       jump = false;
-      if (keys.has("KeyF") || pad.attack) game.attack();
+      if (
+        keys.has("KeyF") ||
+        pad.attack ||
+        (touchAttack &&
+          game.item === "weapon" &&
+          WEAPONS[game.weapon].kind === "smg")
+      )
+        game.attack();
 
       if (game.shop) {
         shop();

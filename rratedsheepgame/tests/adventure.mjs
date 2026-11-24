@@ -170,7 +170,7 @@ for (const road of COUNTRY_ROADS)
   const g = new Game();
   unlock(g);
   at(g, HOME);
-  g.money = 500;
+  g.money = 550;
   g.delivered = 56;
   for (let i = 1; i < WEAPONS.length; i++) assert(g.buy(i));
   assert(g.buy("heart"));

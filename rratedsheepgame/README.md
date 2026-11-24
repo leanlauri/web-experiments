@@ -46,6 +46,8 @@ The previous countryside implementation and its standalone physics tests remain 
 
 Once all five rocket parts are installed, walk to the glowing boarding marker on the home launch pad. Press **E**, controller **B**, or the mobile **Launch** button to board. A three-second countdown leads to liftoff and the Moon-orbit ending. The workshop launch button also boards the finished rocket. Completed saved games can return to the pad and launch again.
 
+Vehicle doors open for the driver and passengers. Animals use the rear doors and enter and exit in sequence. The loadout includes a foam baseball bat, foam pistol, foam shotgun, foam SMG, stink bomb and foam rocket launcher. The shotgun spreads seven darts, the SMG fires repeatedly while held, the stink bomb stuns groups after a short fuse, and foam rockets can also stop vehicles. Weapon knockouts last 90 seconds. Existing saves keep their purchased item slots.
+
 The pause menu includes **Cheat: Peaceful on/off**. Enabling it immediately ends police and farmer pursuits, clears incoming enemy shots and aiming, prevents wanted levels and new police units, and makes farm guards patrol without attacking. Turning it off restores normal aggression. The preference survives reloads and new games, independently of progress.
 
 Performance settings are available in the pause menu through **Graphics: Auto / Low / High**, using touch, keyboard or controller. Auto starts phones at a 30 FPS rendering target and adapts resolution under load; High targets 60 FPS. Physics continues at 60 Hz in every preset. Low uses fewer tree chunks and projectile trails. Returning to High restores the larger scenery budget. The selection is saved separately from game progress.

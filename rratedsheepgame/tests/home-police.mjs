@@ -26,11 +26,11 @@ const isolated = () => {
   g.guards = [guard];
   g.updateOpponents = () => {};
   g.hitGuard(guard, 1);
-  assert.equal(guard.down, 12 * 5);
-  assert.equal(NPC_KNOCKOUT_SECONDS, 60);
+  assert.equal(guard.down, 90);
+  assert.equal(NPC_KNOCKOUT_SECONDS, 90);
   // Exercise the real timer separately from guard movement/combat.
   g.updateOpponents = Game.prototype.updateOpponents;
-  tick(g, 59);
+  tick(g, 89);
   assert(guard.down > 0);
   tick(g, 1.1);
   assert.equal(guard.down, 0);
@@ -190,5 +190,5 @@ for (const type of ["sheep", "cow", "rabbit"]) {
   );
 }
 console.log(
-  "PASS: 60-second NPC knockouts, solid house/open doorway/shop re-entry, painless fast-exit roll, coasting car, walking/unarmed one-star police, patrol arrivals/disembarkation, and species-sized herd spacing.",
+  "PASS: 90-second NPC knockouts, solid house/open doorway/shop re-entry, painless fast-exit roll, coasting car, walking/unarmed one-star police, patrol arrivals/disembarkation, and species-sized herd spacing.",
 );

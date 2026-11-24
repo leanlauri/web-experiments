@@ -1,19 +1,23 @@
-import { startTumble } from "./tumbles.js?v=county-life-1";
+import { animateBoarding } from "./vehicle-boarding.js?v=toy-loadout-1";
+import { startTumble } from "./tumbles.js?v=toy-loadout-1";
 import {
   dist,
   blocked,
   routeTarget,
   HOME,
   road,
-} from "./region.js?v=county-life-1";
-import { trafficPose, nearestTrafficDistance } from "./traffic.js?v=county-life-1";
+} from "./region.js?v=toy-loadout-1";
+import {
+  trafficPose,
+  nearestTrafficDistance,
+} from "./traffic.js?v=toy-loadout-1";
 import {
   vehicleBlocked,
   vehicleOverlap,
-} from "./vehicle-collisions.js?v=county-life-1";
-import { initVehicleHealth } from "./vehicle-damage.js?v=county-life-1";
-import { drive } from "./driving.js?v=county-life-1";
-import { POLICE_VEHICLE } from "./vehicles.js?v=county-life-1";
+} from "./vehicle-collisions.js?v=toy-loadout-1";
+import { initVehicleHealth } from "./vehicle-damage.js?v=toy-loadout-1";
+import { drive } from "./driving.js?v=toy-loadout-1";
+import { POLICE_VEHICLE } from "./vehicles.js?v=toy-loadout-1";
 export const FIRST_WANTED_WALK_SPEED = 2.8;
 export function createOfficer(game, position, vehicle) {
   return {
@@ -53,6 +57,7 @@ export function disembarkPatrol(game, car, parked = false, tumble = false) {
     officer.z = position.z;
     officer.y = car.y || 0;
     officer.inVehicle = undefined;
+    animateBoarding(game, officer, car, false, i > 0, i * 0.1);
     if (tumble && Math.hypot(car.vx || 0, car.vz || 0) > 2) {
       const side = car.heading + Math.PI / 2 + (i % 2 ? Math.PI : 0);
       startTumble(

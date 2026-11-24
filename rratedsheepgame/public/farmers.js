@@ -1,19 +1,20 @@
-import { vehicleProfile } from "./vehicles.js?v=county-life-1";
+import { animateBoarding } from "./vehicle-boarding.js?v=toy-loadout-1";
+import { vehicleProfile } from "./vehicles.js?v=toy-loadout-1";
 import {
   FARMS,
   HOME,
   dist,
   routeTarget,
   clearPosition,
-} from "./region.js?v=county-life-1";
+} from "./region.js?v=toy-loadout-1";
 import {
   vehicleBlocked,
   vehicleOverlap,
   circleVehicle,
-} from "./vehicle-collisions.js?v=county-life-1";
-import { initVehicleHealth } from "./vehicle-damage.js?v=county-life-1";
-import { drive } from "./driving.js?v=county-life-1";
-import { startTumble } from "./tumbles.js?v=county-life-1";
+} from "./vehicle-collisions.js?v=toy-loadout-1";
+import { initVehicleHealth } from "./vehicle-damage.js?v=toy-loadout-1";
+import { drive } from "./driving.js?v=toy-loadout-1";
+import { startTumble } from "./tumbles.js?v=toy-loadout-1";
 export function startFarmerChase(game, farmId) {
   if (game.peaceful || game.atHome || game.chasedFarms.has(farmId)) return;
   game.chasedFarms.add(farmId);
@@ -96,6 +97,7 @@ export function ejectFarmer(game, car, tumble = false) {
           ),
       ) || { x: car.x + 3, z: car.z };
     Object.assign(farmer, spot, { inVehicle: undefined, y: car.y || 0 });
+    animateBoarding(game, farmer, car, false);
     if (tumble && Math.hypot(car.vx || 0, car.vz || 0) > 2) {
       startTumble(
         farmer,

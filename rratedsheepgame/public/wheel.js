@@ -1,5 +1,5 @@
-import { WEAPONS } from "./region.js?v=county-life-1";
-import { equipmentIcon } from "./equipment.js?v=county-life-1";
+import { WEAPONS } from "./region.js?v=toy-loadout-1";
+import { equipmentIcon } from "./equipment.js?v=toy-loadout-1";
 export function createWheel(
   game,
   root,
@@ -47,11 +47,7 @@ export function createWheel(
       name: w.name,
       owned: game.owned.includes(id),
       cost: "$" + w.cost + " · buy at home",
-      description:
-        (w.range < 6 ? "Melee" : "Foam projectile") +
-        " · " +
-        w.range +
-        " m range",
+      description: w.detail + " · " + w.range + " m",
     }));
     items.push({
       id: "revive",

@@ -1,4 +1,4 @@
-import { dist, solidPathClear } from "./region.js?v=county-life-1";
+import { dist, solidPathClear } from "./region.js?v=toy-loadout-1";
 export const BULLET_SPEED = 90,
   AIM_SECONDS = 0.28,
   SHOT_RECOVERY = 0.16;
@@ -23,9 +23,11 @@ export function friendlyInLine(game, shooter, target) {
 }
 export function startAim(game, actor, weapon, target, owner) {
   if (actor.aim || (game.peaceful && owner === "enemy")) return;
+  const aimTime =
+    owner === "player" ? (weapon.aimTime ?? AIM_SECONDS) : AIM_SECONDS;
   actor.aim = {
     started: game.time,
-    fireAt: game.time + AIM_SECONDS,
+    fireAt: game.time + aimTime,
     weapon,
     target,
     owner,
@@ -34,7 +36,7 @@ export function startAim(game, actor, weapon, target, owner) {
     started: game.time,
     kind: "aim",
     weapon: weapon.id,
-    duration: AIM_SECONDS,
+    duration: aimTime,
   };
   if (target)
     actor.heading = Math.atan2(target.z - actor.z, target.x - actor.x);
@@ -72,36 +74,50 @@ export function stepAim(game, actor) {
   }
   const angle = actor.heading,
     w = aim.weapon;
+  const special = aim.owner === "player";
+  const throwing = special && w.kind === "stink";
+  const rapid = special && w.kind === "smg";
   actor.attack = {
     started: game.time,
     weapon: w.id,
-    kind: "shoot",
-    duration: 0.32,
+    kind: throwing ? "throw" : "shoot",
+    duration: rapid ? 0.18 : 0.32,
+    recoil: w.recoil ?? 0.55,
   };
-  actor.shotUntil = game.time + SHOT_RECOVERY;
-  game.addWeaponEffect?.(
-    "muzzle",
-    {
-      x: actor.x + Math.cos(angle) * 0.8,
-      z: actor.z + Math.sin(angle) * 0.8,
+  actor.shotUntil = game.time + (rapid ? 0.05 : SHOT_RECOVERY);
+  if (!throwing)
+    game.addWeaponEffect?.(
+      "muzzle",
+      {
+        x: actor.x + Math.cos(angle) * 0.8,
+        z: actor.z + Math.sin(angle) * 0.8,
+        y: (actor.y || 0) + 1.3,
+      },
+      angle,
+      w.id,
+      aim.owner,
+    );
+  const speed = special ? (w.speed ?? BULLET_SPEED) : BULLET_SPEED;
+  const pellets = special ? (w.pellets ?? 1) : 1;
+  for (let i = 0; i < pellets; i++) {
+    const direction =
+      angle + (pellets === 1 ? 0 : ((2 * i) / (pellets - 1) - 1) * w.spread);
+    game.shots.push({
+      weapon: w.id,
+      x: actor.x,
+      z: actor.z,
       y: (actor.y || 0) + 1.3,
-    },
-    angle,
-    w.id,
-    aim.owner,
-  );
-  game.shots.push({
-    weapon: w.id,
-    x: actor.x,
-    z: actor.z,
-    y: (actor.y || 0) + 1.3,
-    vx: Math.cos(angle) * BULLET_SPEED,
-    vz: Math.sin(angle) * BULLET_SPEED,
-    life: w.range / BULLET_SPEED,
-    owner: aim.owner,
-    shooterId: aim.owner === "player" ? "player" : actor.id,
-    power: w.power,
-  });
+      vx: Math.cos(direction) * speed,
+      vz: Math.sin(direction) * speed,
+      life: w.range / speed,
+      duration: w.range / speed,
+      kind: special ? w.kind : null,
+      radius: special ? w.radius : null,
+      owner: aim.owner,
+      shooterId: aim.owner === "player" ? "player" : actor.id,
+      power: w.power,
+    });
+  }
   if (aim.owner === "player") game.crime(0.35);
   return true;
 }

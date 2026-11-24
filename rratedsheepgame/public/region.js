@@ -1,5 +1,5 @@
-import { SpatialGrid } from "./spatial.js?v=county-life-1";
-import { createScenery } from "./scenery.js?v=county-life-1";
+import { SpatialGrid } from "./spatial.js?v=toy-loadout-1";
+import { createScenery } from "./scenery.js?v=toy-loadout-1";
 export const SIZE = 460,
   HOME = { x: 0, z: -190, r: 28 },
   START = { x: 0, z: -135 };
@@ -34,12 +34,12 @@ function houseBlocked(p, r, house = HOUSE) {
   );
 }
 export const FARMS = [
-  ["Sunflower Union", "sheep", 0xe9b344, "Foam bat", 1],
-  ["Rosewood Riders", "pig", 0xcf7797, "Bubble wand", 1.15],
-  ["Bluebell Dairy", "cow", 0x649cbf, "Foam blaster", 0.9],
-  ["Copper Carrot Co.", "rabbit", 0xd78c48, "Pillow launcher", 1.25],
-  ["Mint Meadow", "goat", 0x68ad93, "Bubble wand", 1.05],
-  ["Violet Valley", "alpaca", 0x9a83be, "Foam blaster", 1.4],
+  ["Sunflower Union", "sheep", 0xe9b344, "Foam baseball bat", 1],
+  ["Rosewood Riders", "pig", 0xcf7797, "Foam pistol", 1.15],
+  ["Bluebell Dairy", "cow", 0x649cbf, "Foam SMG", 0.9],
+  ["Copper Carrot Co.", "rabbit", 0xd78c48, "Foam shotgun", 1.25],
+  ["Mint Meadow", "goat", 0x68ad93, "Foam pistol", 1.05],
+  ["Violet Valley", "alpaca", 0x9a83be, "Foam SMG", 1.4],
 ].map(([name, animal, color, weapon, aggression], i) => {
   const angle = ((i * 60 + 15) * Math.PI) / 180;
   return {
@@ -54,13 +54,73 @@ export const FARMS = [
     z: Math.sin(angle) * 330,
   };
 });
+// Existing saves store shop IDs. Keep those IDs stable through the lineup change.
 export const WEAPONS = [
-  { name: "Cushion club", cost: 0, range: 4, cooldown: 0.7, power: 1 },
-  { name: "Foam bat", cost: 35, range: 5.5, cooldown: 0.5, power: 2 },
-  { name: "Bubble wand", cost: 65, range: 22, cooldown: 0.8, power: 1 },
-  { name: "Foam blaster", cost: 110, range: 34, cooldown: 0.38, power: 1 },
-  { name: "Pillow launcher", cost: 160, range: 28, cooldown: 1.1, power: 3 },
-  { name: "Foam pistol", cost: 50, range: 26, cooldown: 0.55, power: 1 },
+  {
+    name: "Foam baseball bat",
+    cost: 0,
+    range: 4,
+    cooldown: 0.58,
+    power: 1,
+    kind: "bat",
+    detail: "Close-range swing",
+  },
+  {
+    name: "Foam rocket launcher",
+    cost: 160,
+    range: 42,
+    cooldown: 1.25,
+    power: 4,
+    kind: "rocket",
+    speed: 31,
+    radius: 6.5,
+    recoil: 1.25,
+    detail: "Large foam burst · strong against cars",
+  },
+  {
+    name: "Foam shotgun",
+    cost: 65,
+    range: 18,
+    cooldown: 0.72,
+    power: 1,
+    kind: "shotgun",
+    pellets: 7,
+    spread: 0.19,
+    recoil: 1,
+    detail: "Seven darts · wide spread",
+  },
+  {
+    name: "Foam SMG",
+    cost: 110,
+    range: 30,
+    cooldown: 0.14,
+    power: 1,
+    kind: "smg",
+    aimTime: 0.08,
+    recoil: 0.42,
+    detail: "Hold to fire rapidly",
+  },
+  {
+    name: "Stink bomb",
+    cost: 85,
+    range: 22,
+    cooldown: 1.1,
+    power: 3,
+    kind: "stink",
+    speed: 16,
+    radius: 7.5,
+    detail: "Lobbed · wide knockout cloud",
+  },
+  {
+    name: "Foam pistol",
+    cost: 50,
+    range: 26,
+    cooldown: 0.42,
+    power: 1,
+    kind: "pistol",
+    recoil: 0.58,
+    detail: "Accurate single dart",
+  },
 ];
 export const OPENING_REWARD = 60;
 export const TOWN = { west: -118, east: 118, north: -106, south: 106 };

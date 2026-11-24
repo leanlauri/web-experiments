@@ -1,3 +1,4 @@
+import { animateBoarding } from "./vehicle-boarding.js?v=toy-loadout-1";
 import {
   clearPosition,
   dist,
@@ -5,15 +6,15 @@ import {
   inTown,
   routeTarget,
   solidPathClear,
-} from "./region.js?v=county-life-1";
-import { startTumble } from "./tumbles.js?v=county-life-1";
-import { circleVehicle } from "./vehicle-collisions.js?v=county-life-1";
+} from "./region.js?v=toy-loadout-1";
+import { startTumble } from "./tumbles.js?v=toy-loadout-1";
+import { circleVehicle } from "./vehicle-collisions.js?v=toy-loadout-1";
 const personalities = ["calm", "timid", "feisty"];
 const clothes = [0xaa6b62, 0x628f7c, 0x78699b, 0xc19655, 0x627eaa];
 
 export function provokeCivilian(game, person) {
   if (!person.civilian || game.peaceful) return;
-  person.provokedUntil = game.time + (person.down || person.ragdoll ? 80 : 18);
+  person.provokedUntil = game.time + (person.down || person.ragdoll ? 110 : 18);
   person.punchAt = null;
 }
 function spawnPedestrians(game) {
@@ -83,6 +84,7 @@ export function ejectDriver(game, car) {
     startTumble(person, velocity, game.time);
     person.down = 6;
   }
+  animateBoarding(game, person, car, false);
   game.civilians.push(person);
   car.occupied = false;
 }
