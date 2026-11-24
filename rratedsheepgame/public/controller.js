@@ -1,6 +1,7 @@
 const pressed = (pad, i) =>
   !!pad.buttons?.[i]?.pressed || pad.buttons?.[i]?.value > 0.5;
 export function stickAxis(value = 0) {
+  if (!Number.isFinite(value)) return 0;
   const magnitude = Math.abs(value);
   return magnitude <= 0.2
     ? 0
@@ -32,16 +33,30 @@ export function createController({
     } catch {
       return empty();
     }
-    const pad = [...pads].find((p) => p?.connected !== false && p);
-    if (!pad) {
-      if (index !== null && wasUsed) disconnect();
+    const connected = Array.from(pads || []).filter(
+      (p) => p && p.connected !== false,
+    );
+    let pad = connected.find((p) => p.index === index);
+    if (!pad && index !== null) {
+      if (wasUsed) disconnect();
       index = null;
       previous = [];
+      repeatDirection = null;
       wasUsed = false;
+      // Keep the game paused before accepting input from a replacement.
       return empty();
     }
-    if (index !== pad.index) {
-      previous = [];
+    if (!pad) {
+      pad = connected.find(
+        (p) =>
+          Array.from(p.buttons || [])
+            .slice(0, 17)
+            .some((button) => button?.pressed || button?.value > 0.5) ||
+          Array.from(p.axes || []).some(
+            (axis, i) => i !== 2 && i < 4 && Math.abs(stickAxis(axis)) > 0.2,
+          ),
+      );
+      if (!pad) return empty();
       index = pad.index;
     }
     const held = Array.from({ length: 17 }, (_, i) => pressed(pad, i)),
@@ -49,8 +64,13 @@ export function createController({
       edge = (i) => held[i] && !last[i],
       released = (i) => !held[i] && last[i];
     const x = stickAxis(pad.axes?.[0]),
-      z = stickAxis(pad.axes?.[1]);
-    if (held.some((h, i) => h && !previous[i]) || Math.hypot(x, z) > 0.2) {
+      z = stickAxis(pad.axes?.[1]),
+      right = stickAxis(pad.axes?.[3]);
+    if (
+      held.some((h, i) => h && !previous[i]) ||
+      Math.hypot(x, z) > 0.2 ||
+      Math.abs(right) > 0.2
+    ) {
       wasUsed = true;
       wake();
     }
@@ -101,7 +121,6 @@ export function createController({
         repeatAt = now + (direction === repeatDirection ? 140 : 360);
       }
       repeatDirection = direction;
-      const right = stickAxis(pad.axes?.[3]);
       if (right) scroll(right * 12);
       if (edge(0)) confirm();
       return empty();
@@ -119,8 +138,8 @@ export function createController({
     if (edge(1)) action("interact");
     if (edge(3)) action("revive");
     return {
-      x,
-      z,
+      x: x || Number(held[15]) - Number(held[14]),
+      z: z || Number(held[13]) - Number(held[12]),
       run: held[5] || held[10],
       brake: held[6],
       attack: held[2] || held[7],

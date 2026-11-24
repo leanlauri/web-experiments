@@ -10,10 +10,11 @@ let pad = {
     axes: [0, 0, 0, 0],
     buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })),
   },
+  idle = null,
   screen = null,
   events = [];
 const controller = createController({
-  getPads: () => (pad ? [pad] : []),
+  getPads: () => [idle, pad],
   menu: () => screen,
   pause: () => {
     events.push("pause");
@@ -95,6 +96,23 @@ assert.equal(
   events.filter((e) => e === "disconnect").length,
   1,
   "disconnect pauses once",
+);
+idle = { index: 0, connected: true, axes: [0, 0], buttons: [] };
+pad = { index: 1, connected: true, axes: [0, 0], buttons: [] };
+assert.equal(controller.poll(640).z, 0);
+button(12, true);
+assert.equal(
+  controller.poll(650).z,
+  -1,
+  "D-pad on a second controller works with the first idle",
+);
+idle.buttons[9] = { pressed: true };
+const pauses = events.filter((e) => e === "pause").length;
+controller.poll(660);
+assert.equal(
+  events.filter((e) => e === "pause").length,
+  pauses,
+  "idle device does not take over",
 );
 console.log(
   "PASS: stick deadzone, Start edges, menu repeat, confirm/back, radial selection/release, gameplay controls and disconnect.",

@@ -1,6 +1,6 @@
 import { frameSteps } from "./quality.js?v=county-life-1";
 import { createMenus } from "./menus.js?v=county-life-1";
-import { createController } from "./controller.js?v=county-life-1";
+import { createController } from "./controller.js?v=gamepad-2";
 import { createWheel } from "./wheel.js?v=county-life-1";
 import { createAudio } from "./audio.js?v=county-life-1";
 import { vehicleProfile } from "./vehicles.js?v=county-life-1";
@@ -336,12 +336,14 @@ function guide(page) {
   const rows =
     page === "controls"
       ? [
-          ["LS / WASD", "Move"],
+          ["LS / D-pad / WASD", "Move"],
           ["A / Space", "Jump"],
-          ["B / E", "Ride / exit"],
-          ["X / F", "Use item"],
+          ["B / E", "Ride / exit / board rocket"],
+          ["X / RT / F", "Use item"],
           ["Y / R", "Revive"],
-          ["LB / Q", "Equipment"],
+          ["Hold LB / Q", "Equipment"],
+          ["RB / L3 / Shift", "Run"],
+          ["View / M", "Map"],
           ["LT / Space", "Brake"],
           ["Start / Esc", "Pause"],
         ]

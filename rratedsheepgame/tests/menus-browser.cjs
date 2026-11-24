@@ -196,6 +196,16 @@ const assert = require("node:assert/strict");
       "gamepad moves the player",
     );
     await page.evaluate(() => {
+      testPad.buttons[15] = { pressed: true, value: 1 };
+    });
+    await page.waitForFunction(
+      (before) => {
+        const player = sheepGame.getState().player;
+        return Math.hypot(player[0] - before[0], player[2] - before[2]) > 1;
+      },
+      after,
+    );
+    await page.evaluate(() => {
       window.testPad = null;
     });
     await screen("menu");
