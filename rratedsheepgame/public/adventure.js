@@ -4,7 +4,7 @@ import { createController } from "./controller.js?v=gamepad-2";
 import { createWheel } from "./wheel.js?v=county-life-1";
 import { createAudio } from "./audio.js?v=county-life-1";
 import { vehicleProfile } from "./vehicles.js?v=county-life-1";
-import { Game } from "./simulation.js?v=county-life-1";
+import { Game } from "./simulation.js?v=brake-reverse-1";
 import {
   HOME,
   SPACEPORT,
@@ -344,7 +344,7 @@ function guide(page) {
           ["Hold LB / Q", "Equipment"],
           ["RB / L3 / Shift", "Run"],
           ["View / M", "Map"],
-          ["LT / Space", "Brake"],
+          ["LT / Space", "Brake · hold to reverse"],
           ["Start / Esc", "Pause"],
         ]
       : page === "heists"

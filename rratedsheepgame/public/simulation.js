@@ -59,7 +59,7 @@ import {
   stepTumble,
   clearTumble,
 } from "./tumbles.js?v=county-life-1";
-import { drive } from "./driving.js?v=county-life-1";
+import { drive } from "./driving.js?v=brake-reverse-1";
 import { recordSkidmarks, SKID_LIFETIME } from "./skidmarks.js?v=county-life-1";
 import {
   HOME,
@@ -520,6 +520,7 @@ export class Game {
       this.tell("Vehicle stolen. Police alerted.");
     }
     v.occupied = false;
+    v.reversing = false;
     this.vehicle = v.id;
     this.player.heading = v.heading;
     this.player.y = this.player.vy = 0;
@@ -802,6 +803,7 @@ export class Game {
             x: inactive ? 0 : dx,
             z: inactive ? 0 : dz,
             brake: inactive || input.brake,
+            allowReverse: !inactive,
           },
           this.level,
         );

@@ -27,11 +27,14 @@ export function drive(v, dt, input = {}, level = 0) {
   let vz = v.vz ?? Math.sin(v.heading) * (v.driveSpeed || 0);
   const start = { x: v.x, z: v.z };
   v.skidding = false;
+  if (!input.brake || !input.allowReverse) v.reversing = false;
   const steps = Math.max(1, Math.ceil(dt * 120));
   for (let i = 0; i < steps; i++) {
     const step = dt / steps,
       speed = Math.hypot(vx, vz),
       paved = road(v);
+    if (input.brake && input.allowReverse && speed === 0) v.reversing = true;
+    const braking = input.brake && !v.reversing;
     const top =
       profile.top *
       (paved ? 1 : 0.55) *
@@ -53,17 +56,23 @@ export function drive(v, dt, input = {}, level = 0) {
       fz = Math.sin(v.heading);
     let forward = vx * fx + vz * fz,
       lateral = -vx * fz + vz * fx;
-    const grip = profile.grip * (paved ? 1 : 0.6) * (input.brake ? 0.45 : 1);
-    if (speed > 6 && (input.brake || Math.abs(lateral) > 2.5))
-      v.skidding = true;
+    const grip = profile.grip * (paved ? 1 : 0.6) * (braking ? 0.45 : 1);
+    if (speed > 6 && (braking || Math.abs(lateral) > 2.5)) v.skidding = true;
     // Grip is a capped lateral force, not an instantaneous velocity rotation.
     lateral = approach(lateral, 0, grip * step);
-    if (!input.brake && strength > 0.05)
+    if (v.reversing) {
+      const reverseTop = Math.min(9, top * 0.26);
+      forward = approach(
+        forward,
+        -reverseTop,
+        profile.acceleration * 0.65 * step,
+      );
+    } else if (!braking && strength > 0.05)
       forward = approach(forward, top * strength, profile.acceleration * step);
     vx = fx * forward - fz * lateral;
     vz = fz * forward + fx * lateral;
     const magnitude = Math.hypot(vx, vz);
-    const drag = input.brake
+    const drag = braking
       ? 27
       : 1.3 + magnitude * 0.065 + (magnitude > top ? 9 : 0);
     const remaining = Math.max(0, magnitude - drag * step);

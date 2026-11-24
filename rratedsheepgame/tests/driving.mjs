@@ -37,6 +37,22 @@ const difference = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
   assert(dist(v, position) > 3, "release coasts");
   step(v, 2, { ...ahead, brake: true });
   assert.equal(v.driveSpeed, 0, "brake overrides directional acceleration");
+  const reversing = car();
+  reversing.driveSpeed = 12;
+  const throttle = { ...ahead, brake: true, allowReverse: true };
+  const along = () => reversing.vx * ahead.x + reversing.vz * ahead.z;
+  step(reversing, 0.2, throttle);
+  assert(along() > 0, "the car brakes while still moving forward");
+  step(reversing, 1, throttle);
+  assert(along() < -1, "one continuous press starts backing up after stopping");
+  step(reversing, 2, throttle);
+  assert(
+    along() < -1 && reversing.driveSpeed <= 9,
+    "reverse stays engaged at a limited speed",
+  );
+  const reverseSpeed = reversing.driveSpeed;
+  step(reversing, 0.2);
+  assert(!reversing.reversing && reversing.driveSpeed < reverseSpeed);
   const heavy = car("bus"),
     light = car("buggy");
   step(heavy, 2, ahead);

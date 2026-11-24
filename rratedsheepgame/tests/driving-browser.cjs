@@ -76,7 +76,13 @@ const assert = require("node:assert/strict");
       brake.y + brake.height / 2,
     );
     await page.mouse.down();
-    await page.waitForFunction(() => sheepGame.getState().vehicle.speed === 0);
+    await page.waitForFunction(() => {
+      const car = sheepGame.getState().vehicle;
+      return (
+        car.speed > 1 &&
+        car.vx * Math.cos(car.heading) + car.vz * Math.sin(car.heading) < -1
+      );
+    });
     await page.mouse.up();
     assert(
       (await page.evaluate(() => sheepGame.getState().skidmarks)) > 0,
@@ -100,7 +106,7 @@ const assert = require("node:assert/strict");
     await page.getByRole("button", { name: "Jump", exact: true }).waitFor();
     assert.deepEqual(errors, []);
     console.log(
-      "PASS: deployed compact HUD, versioned assets, boarding, directional touch driving, hold-to-brake, rendered skid marks, keyboard direction changes and exit.",
+      "PASS: deployed compact HUD, versioned assets, boarding, directional touch driving, hold-to-brake-and-reverse, rendered skid marks, keyboard direction changes and exit.",
     );
   } finally {
     await browser.close();
