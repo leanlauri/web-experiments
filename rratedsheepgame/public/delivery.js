@@ -1,6 +1,6 @@
-import { animateBoarding } from "./vehicle-boarding.js?v=barn-queue-2";
-import { deliveryWaypoint } from "./barn-routing.js?v=barn-queue-2";
-import { HERD_SPACING } from "./herding.js?v=barn-queue-2";
+import { animateBoarding } from "./vehicle-boarding.js?v=animal-credit-1";
+import { deliveryWaypoint } from "./barn-routing.js?v=animal-credit-1";
+import { HERD_SPACING } from "./herding.js?v=animal-credit-1";
 import {
   HOME,
   HOME_BARN,
@@ -8,8 +8,8 @@ import {
   move,
   clearPosition,
   blocked,
-} from "./region.js?v=barn-queue-2";
-import { circleVehicle } from "./vehicle-collisions.js?v=barn-queue-2";
+} from "./region.js?v=animal-credit-1";
+import { circleVehicle } from "./vehicle-collisions.js?v=animal-credit-1";
 export const inBarn = (p) =>
   Math.abs(p.x - HOME_BARN.x) < HOME_BARN.hx - 0.8 &&
   p.z < HOME_BARN.z + HOME_BARN.hz - 1 &&
@@ -31,7 +31,7 @@ export function beginDelivery(game) {
   );
   if (!animals.length && active) return true;
   if (!animals.length) {
-    if (game.phase !== "intro") game.settleDelivery([]);
+    if (game.phase !== "intro") game.settleDelivery();
     return game.phase !== "intro";
   }
   animals.forEach((a, localIndex) => {
@@ -211,17 +211,24 @@ export function finishDelivery(game) {
   const animals = game.delivery.ids
     .map((id) => game.animals.find((a) => a.id === id))
     .filter(Boolean);
+  for (const animal of animals)
+    if (
+      animal.delivering &&
+      animal.barnStored &&
+      animal.barnGateCrossed &&
+      !animal.down &&
+      !animal.ragdoll &&
+      !animal.barnLost &&
+      inBarn(animal)
+    )
+      game.creditBarnAnimal(animal);
+
   if (
     animals.every(
-      (a) => a.down || a.ragdoll || a.barnLost || a.barnStage === 2,
+      (a) =>
+        a.down || a.ragdoll || a.barnLost || (a.barnStored && !a.delivering),
     ) &&
     game.time - game.delivery.started > 1
-  ) {
-    const arrived = animals.filter(
-      (a) =>
-        !a.down && !a.ragdoll && !a.barnLost && a.barnGateCrossed && inBarn(a),
-    );
-    game.delivery = null;
-    game.settleDelivery(arrived);
-  }
+  )
+    game.settleDelivery();
 }

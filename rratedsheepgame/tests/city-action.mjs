@@ -213,7 +213,7 @@ assert(road({ x: 0, z: 0 }), "grid intersection is drivable");
   tick(g, 1.1);
   assert(g.delivery);
   assert.equal(g.delivered, 0, "arrival alone earns no credit");
-  for (let i = 0; i < 1500 && !g.delivered; i++) {
+  for (let i = 0; i < 1500 && g.delivered < 12; i++) {
     g.update(1 / 60);
     for (const a of animals) if (a.barnGateCrossed) crossed.add(a.id);
   }
@@ -305,7 +305,7 @@ assert(road({ x: 0, z: 0 }), "grid intersection is drivable");
     g.animals.every((a) => a.boarded === null),
     "animals unload from a parked vehicle",
   );
-  assert.equal(g.delivered, 0);
+  assert(g.delivered < 12, "the rest of the herd is still entering");
   tick(g, 28);
   assert.equal(
     g.delivered,

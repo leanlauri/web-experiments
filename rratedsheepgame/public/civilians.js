@@ -1,4 +1,4 @@
-import { animateBoarding } from "./vehicle-boarding.js?v=barn-queue-2";
+import { animateBoarding } from "./vehicle-boarding.js?v=animal-credit-1";
 import {
   clearPosition,
   dist,
@@ -6,9 +6,9 @@ import {
   inTown,
   routeTarget,
   solidPathClear,
-} from "./region.js?v=barn-queue-2";
-import { startTumble } from "./tumbles.js?v=barn-queue-2";
-import { circleVehicle } from "./vehicle-collisions.js?v=barn-queue-2";
+} from "./region.js?v=animal-credit-1";
+import { startTumble } from "./tumbles.js?v=animal-credit-1";
+import { circleVehicle } from "./vehicle-collisions.js?v=animal-credit-1";
 const personalities = ["calm", "timid", "feisty"];
 const clothes = [0xaa6b62, 0x628f7c, 0x78699b, 0xc19655, 0x627eaa];
 

@@ -1692,3 +1692,20 @@ body[data-menu]:not([data-menu=""]) > :is(#minimap, #waypoint-guide) {
     top: 144px;
   }
 }
+
+.delivery-credit-layer {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 11;
+}
+.delivery-credit-layer span {
+  position: absolute;
+  color: #fff1ac;
+  font-size: 26px;
+  font-weight: 900;
+  text-shadow:
+    0 2px 3px #263d34,
+    0 0 5px #263d34;
+}

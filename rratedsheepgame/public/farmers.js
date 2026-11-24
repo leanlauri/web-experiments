@@ -1,20 +1,20 @@
-import { animateBoarding } from "./vehicle-boarding.js?v=barn-queue-2";
-import { vehicleProfile } from "./vehicles.js?v=barn-queue-2";
+import { animateBoarding } from "./vehicle-boarding.js?v=animal-credit-1";
+import { vehicleProfile } from "./vehicles.js?v=animal-credit-1";
 import {
   FARMS,
   HOME,
   dist,
   routeTarget,
   clearPosition,
-} from "./region.js?v=barn-queue-2";
+} from "./region.js?v=animal-credit-1";
 import {
   vehicleBlocked,
   vehicleOverlap,
   circleVehicle,
-} from "./vehicle-collisions.js?v=barn-queue-2";
-import { initVehicleHealth } from "./vehicle-damage.js?v=barn-queue-2";
-import { drive } from "./driving.js?v=barn-queue-2";
-import { startTumble } from "./tumbles.js?v=barn-queue-2";
+} from "./vehicle-collisions.js?v=animal-credit-1";
+import { initVehicleHealth } from "./vehicle-damage.js?v=animal-credit-1";
+import { drive } from "./driving.js?v=animal-credit-1";
+import { startTumble } from "./tumbles.js?v=animal-credit-1";
 export function startFarmerChase(game, farmId) {
   if (game.peaceful || game.atHome || game.chasedFarms.has(farmId)) return;
   game.chasedFarms.add(farmId);

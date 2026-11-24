@@ -1,4 +1,4 @@
-import { dist, solidPathClear } from "./region.js?v=barn-queue-2";
+import { dist, solidPathClear } from "./region.js?v=animal-credit-1";
 export const BULLET_SPEED = 90,
   AIM_SECONDS = 0.28,
   SHOT_RECOVERY = 0.16;

@@ -4,7 +4,7 @@ import {
   move,
   blocked,
   routeTarget,
-} from "./region.js?v=barn-queue-2";
+} from "./region.js?v=animal-credit-1";
 export const HERD_SPACING = {
   sheep: 2.5,
   cow: 3.2,

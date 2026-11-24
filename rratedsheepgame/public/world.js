@@ -1,9 +1,12 @@
-import { boardingPose } from "./vehicle-boarding.js?v=barn-queue-2";
-import { createQuality } from "./quality.js?v=barn-queue-2";
-import { createEquipment } from "./equipment.js?v=barn-queue-2";
-import { vehicleProfile } from "./vehicles.js?v=barn-queue-2";
+import { boardingPose } from "./vehicle-boarding.js?v=animal-credit-1";
+import { createQuality } from "./quality.js?v=animal-credit-1";
+import { createEquipment } from "./equipment.js?v=animal-credit-1";
+import { vehicleProfile } from "./vehicles.js?v=animal-credit-1";
 import * as T from "./vendor/three.module.js";
-import { MAX_SKID_SEGMENTS, skidOpacity } from "./skidmarks.js?v=barn-queue-2";
+import {
+  MAX_SKID_SEGMENTS,
+  skidOpacity,
+} from "./skidmarks.js?v=animal-credit-1";
 import {
   SIZE,
   HOME,
@@ -22,7 +25,7 @@ import {
   TOWN_LOTS,
   RIVER_START,
   dist,
-} from "./region.js?v=barn-queue-2";
+} from "./region.js?v=animal-credit-1";
 const materials = new Map();
 const material = (c) => {
   if (!materials.has(c))
@@ -1763,6 +1766,46 @@ export function createWorld(canvas) {
   world.traverse((node) => {
     if (node.isSprite) placeLabels.push(node);
   });
+  const creditLayer = document.createElement("div");
+  creditLayer.className = "delivery-credit-layer";
+  creditLayer.setAttribute("aria-hidden", "true");
+  canvas.after(creditLayer);
+  const creditLabels = new Map();
+  const creditPoint = new T.Vector3();
+  function renderDeliveryCredits(game) {
+    for (const [credit, label] of creditLabels) {
+      if (
+        game.time - credit.born >= 1.25 ||
+        !game.deliveryCredits?.includes(credit)
+      ) {
+        label.remove();
+        creditLabels.delete(credit);
+      }
+    }
+    for (const credit of game.deliveryCredits || []) {
+      const age = game.time - credit.born;
+      if (age >= 1.25) continue;
+      let label = creditLabels.get(credit);
+      if (!label) {
+        label = document.createElement("span");
+        label.textContent = "+1";
+        creditLayer.append(label);
+        creditLabels.set(credit, label);
+      }
+      creditPoint
+        .set(credit.x, groundHeight(credit) + 3.2, credit.z)
+        .project(camera);
+      const onScreen =
+        Math.abs(creditPoint.x) < 0.88 &&
+        Math.abs(creditPoint.y) < 0.82 &&
+        creditPoint.z > -1 &&
+        creditPoint.z < 1;
+      label.style.left = `${onScreen ? (1 + creditPoint.x) * 50 : 50}%`;
+      label.style.top = `${onScreen ? (1 - creditPoint.y) * 50 : 23}%`;
+      label.style.transform = `translate(-50%, ${-age * 34}px)`;
+      label.style.opacity = String(Math.min(1, (1.25 - age) * 4));
+    }
+  }
   function render(game) {
     currentTime = game.time;
     rocketBoarded = !!game.rocketBoarded;
@@ -1979,6 +2022,7 @@ export function createWorld(canvas) {
       camera.lookAt(target);
     }
     renderer.render(scene, camera);
+    renderDeliveryCredits(game);
   }
   function resize() {
     renderer.setSize(innerWidth, innerHeight, false);

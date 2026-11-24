@@ -23,14 +23,13 @@ const add = (g, count, z) => {
   }
 };
 const verifyPayments = (g) => {
-  const settle = g.settleDelivery.bind(g);
-  g.settleDelivery = (animals) => {
-    for (const a of animals)
-      assert(
-        a.barnGateCrossed && a.barnStored && inBarn(a),
-        "payment requires walking into the barn",
-      );
-    settle(animals);
+  const credit = g.creditBarnAnimal.bind(g);
+  g.creditBarnAnimal = (animal) => {
+    assert(
+      animal.barnGateCrossed && animal.barnStored && inBarn(animal),
+      "payment requires walking into the barn",
+    );
+    credit(animal);
   };
 };
 const until = (g, count, seconds = 90) => {
@@ -224,6 +223,31 @@ for (const [side, type] of [
     96,
     "the herd uses the open side of a partially blocked gate",
   );
+}
+{
+  const g = create();
+  verifyPayments(g);
+  add(g, 2, HOME.z + 55);
+  Object.assign(g.animals[0], {
+    x: HOME_BARN.x,
+    z: HOME_BARN.z + HOME_BARN.hz + 2,
+  });
+  until(g, 1, 10);
+  assert(
+    g.delivery && g.herd.length === 1,
+    "first credit comes while the other cow is still on its way",
+  );
+  assert.equal(g.money, 8);
+  assert.equal(g.deliveryCredits.length, 1);
+  const restored = new Game(g.lastSaved);
+  assert.equal(restored.delivered, 1, "partial credit is saved immediately");
+  assert.equal(restored.money, 8);
+
+  until(g, 2);
+  assert.equal(g.money, 16);
+  assert.equal(g.heists, 1, "individual credit still counts as one trip");
+  assert.equal(g.deliveryLog[0].count, 2);
+  assert.equal(g.deliveryCredits.length, 2);
 }
 console.log(
   "PASS: trailing herds, 36-cow intake, repeated full deliveries, mixed vehicle passengers/overflow, parked-vehicle detours, partially blocked entrances and blocked-gate recovery without early payment.",

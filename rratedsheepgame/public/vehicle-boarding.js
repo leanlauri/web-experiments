@@ -1,4 +1,4 @@
-import { vehicleProfile } from "./vehicles.js?v=barn-queue-2";
+import { vehicleProfile } from "./vehicles.js?v=animal-credit-1";
 
 function doorPoint(car, side, rear, outside) {
   const { width, length } = vehicleProfile(car);

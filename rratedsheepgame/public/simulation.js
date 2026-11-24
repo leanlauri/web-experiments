@@ -1,30 +1,30 @@
-import { animateBoarding } from "./vehicle-boarding.js?v=barn-queue-2";
-import { SpatialGrid } from "./spatial.js?v=barn-queue-2";
+import { animateBoarding } from "./vehicle-boarding.js?v=animal-credit-1";
+import { SpatialGrid } from "./spatial.js?v=animal-credit-1";
 import {
   beginDelivery,
   stepBarnAnimal,
   prepareBarnQueue,
   finishDelivery,
   inBarn,
-} from "./delivery.js?v=barn-queue-2";
+} from "./delivery.js?v=animal-credit-1";
 import {
   startFarmerChase,
   stepFarmer,
   ejectFarmer,
   endFarmerChases,
-} from "./farmers.js?v=barn-queue-2";
+} from "./farmers.js?v=animal-credit-1";
 import {
   startAim,
   stepAim,
   friendlyInLine,
   AIM_SECONDS,
-} from "./combat.js?v=barn-queue-2";
+} from "./combat.js?v=animal-credit-1";
 import {
   ejectDriver,
   stepCivilians,
   provokeCivilian,
-} from "./civilians.js?v=barn-queue-2";
-import { followAnimal, separateHerd } from "./herding.js?v=barn-queue-2";
+} from "./civilians.js?v=animal-credit-1";
+import { followAnimal, separateHerd } from "./herding.js?v=animal-credit-1";
 import {
   FIRST_WANTED_WALK_SPEED,
   createOfficer,
@@ -32,37 +32,40 @@ import {
   patrolStep,
   disembarkPatrol,
   updatePoliceDispatch,
-} from "./police.js?v=barn-queue-2";
-import { freeVehicle } from "./vehicle-motion.js?v=barn-queue-2";
+} from "./police.js?v=animal-credit-1";
+import { freeVehicle } from "./vehicle-motion.js?v=animal-credit-1";
 import {
   initVehicleHealth,
   damageVehicle,
   FIRE_SECONDS,
   BLAST_RADIUS,
-} from "./vehicle-damage.js?v=barn-queue-2";
+} from "./vehicle-damage.js?v=animal-credit-1";
 import {
   trafficPose,
   nearestTrafficDistance,
-} from "./traffic.js?v=barn-queue-2";
-import { vehicleProfile } from "./vehicles.js?v=barn-queue-2";
+} from "./traffic.js?v=animal-credit-1";
+import { vehicleProfile } from "./vehicles.js?v=animal-credit-1";
 import {
   createTraffic,
   stepTraffic,
   stepDistantTraffic,
-} from "./traffic.js?v=barn-queue-2";
+} from "./traffic.js?v=animal-credit-1";
 import {
   resolveVehicleCollisions,
   vehiclePersonContact,
   circleVehicle,
   vehicleBlocked,
-} from "./vehicle-collisions.js?v=barn-queue-2";
+} from "./vehicle-collisions.js?v=animal-credit-1";
 import {
   startTumble,
   stepTumble,
   clearTumble,
-} from "./tumbles.js?v=barn-queue-2";
-import { drive } from "./driving.js?v=barn-queue-2";
-import { recordSkidmarks, SKID_LIFETIME } from "./skidmarks.js?v=barn-queue-2";
+} from "./tumbles.js?v=animal-credit-1";
+import { drive } from "./driving.js?v=animal-credit-1";
+import {
+  recordSkidmarks,
+  SKID_LIFETIME,
+} from "./skidmarks.js?v=animal-credit-1";
 import {
   HOME,
   SPACEPORT,
@@ -79,7 +82,7 @@ import {
   routeTarget,
   solidBlocked,
   solidPathClear,
-} from "./region.js?v=barn-queue-2";
+} from "./region.js?v=animal-credit-1";
 export const NPC_KNOCKOUT_SECONDS = 90,
   EXIT_ROLL_SPEED = 8;
 export class Game {
@@ -135,6 +138,7 @@ export class Game {
     this.animals = [];
     this.vehicles = [];
     this.deliveryLog = [];
+    this.deliveryCredits = [];
     this.delivery = null;
     this.chasedFarms = new Set();
     this.seed = 8221;
@@ -317,16 +321,36 @@ export class Game {
     if (this.phase === "intro") this.revives = Math.max(3, this.revives);
     return beginDelivery(this);
   }
-  settleDelivery(delivered) {
+  creditBarnAnimal(animal) {
+    if (!this.delivery || !animal.delivering) return;
+    animal.delivering = false;
+    animal.following = false;
+    this.deliveryCredits.push({ x: animal.x, z: animal.z, born: this.time });
+    if (this.deliveryCredits.length > 12) this.deliveryCredits.shift();
+    if (this.phase === "intro") {
+      animal.delivered = true;
+      this.introDelivered++;
+      return;
+    }
+
+    this.delivered++;
+    this.money += 8;
+    let receipt = this.delivery.receipt;
+    if (!receipt) {
+      this.heists++;
+      receipt = { count: 0, type: animal.type, reward: 0 };
+      this.delivery.receipt = receipt;
+      this.deliveryLog.unshift(receipt);
+    }
+    receipt.count++;
+    receipt.reward += 8;
+    this.checkpoint();
+  }
+  settleDelivery() {
+    const receipt = this.delivery?.receipt;
+    this.delivery = null;
     if (this.phase === "intro") {
       this.revives = Math.max(3, this.revives);
-      for (const a of delivered) {
-        a.delivering = false;
-        a.delivered = true;
-        a.following = false;
-        a.boarded = null;
-        this.introDelivered++;
-      }
       if (this.introDelivered === 12) {
         this.phase = "heist";
         this.money = OPENING_REWARD;
@@ -336,17 +360,8 @@ export class Game {
       }
       return;
     }
-    if (delivered.length) {
-      const count = delivered.length;
-      this.delivered += count;
-      this.money += count * 8;
-      this.heists++;
-      this.deliveryLog.unshift({
-        count,
-        type: delivered[0].type,
-        reward: count * 8,
-      });
-      this.tell(`${count} delivered · +$${count * 8}`);
+    if (receipt) {
+      this.tell(`${receipt.count} delivered · +$${receipt.reward}`);
       this.refreshGuards();
     }
     // A visit resolves the whole trip, including animals left unconscious or behind.
@@ -949,7 +964,7 @@ export class Game {
     const herdType = this.herd[0]?.type;
     let recruited = false;
     for (const a of this.animals) {
-      if (a.delivered) continue;
+      if (a.delivered || a.barnStored) continue;
       if (a.delivering && a.boarded !== null) stepBarnAnimal(this, a, dt);
       if (a.boarded !== null) {
         const v = this.vehicles[a.boarded];
