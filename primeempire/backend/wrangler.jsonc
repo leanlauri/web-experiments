@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "prime-empire-online",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-30",
+  "workers_dev": true,
+  "assets": {"directory": "../public", "binding": "ASSETS", "run_worker_first": ["/api/*", "/connect/*", "/health"]},
+  "durable_objects": {"bindings": [
+    {"name": "ROOMS", "class_name": "GameRoom"},
+    {"name": "MATCHMAKER", "class_name": "Matchmaker"}
+  ]},
+  "migrations": [{"tag": "v1", "new_sqlite_classes": ["GameRoom", "Matchmaker"]}],
+  "observability": {"enabled": true}
+}

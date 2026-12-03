@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <meta name="theme-color" content="#101529"><title>Prime Empire · Ninja & Nitro</title>
+  <link rel="stylesheet" href="./style.css"><script src="./online-config.js" defer></script><script src="./game.js" defer></script><script type="module" src="./multiplayer.js"></script>
+</head>
+<body>
+  <header><a class="brand" href="../">PE<span>PRIME EMPIRE<small>NINJA & NITRO</small></span></a><div class="wallet"><span>◆</span> <b id="coins">0</b> coins</div></header>
+  <main>
+    <div class="heading"><div><p class="eyebrow">YOUR NEXT ADVENTURE</p><h1>Small ninja. Big empire.</h1></div><p class="tag">Foam blasters. Fast cars. Fresh moves.</p></div>
+    <section class="game-shell" aria-label="Prime Empire game">
+      <div class="game-top"><span id="mode">NINJA HIDEOUT</span><span id="status" aria-live="polite">Ready for adventure</span><div class="screen-actions"><button id="home" hidden>Exit to garage</button><button id="fullscreen" type="button" aria-pressed="false">Fullscreen</button></div></div>
+      <canvas id="game" width="1000" height="580" tabindex="0" aria-label="Game arena. Use arrow keys or WASD to move, hold Space to fire, boost, or dance; Shift to dash. In dance mode steer left/right to balance, and hold up/down to choose moves."></canvas>
+      <p id="screen-message" class="screen-message" role="status" hidden></p>
+      <div id="overlay" class="overlay"></div>
+      <div id="touch" class="touch" hidden><div id="thumbstick" class="thumbstick" role="group" aria-label="Movement thumbstick: drag to move or steer"><span class="stick-guide" aria-hidden="true">✥</span><span id="stick-knob" class="stick-knob" aria-hidden="true"></span></div><div><button data-key="Shift">DASH</button><button data-key="Space" class="fire">FIRE</button></div></div>
+    </section>
+    <div class="under"><span><b>MOVE</b> Thumbstick / WASD / Arrows <b>FIRE / BOOST / DANCE</b> Space <b>DASH</b> Shift</span><span>All pretend. All play. No blood, no real purchases.</span></div>
+    <section class="cards"><article><span>01 / THE ARENA</span><h2>Outsmart the Red Vizers.</h2><p>Dodge their foam shots. Pop their shields and tag the whole squad to win coins.</p></article><article><span>02 / THE WORKSHOP</span><h2>Build your getaway.</h2><p>Race your free starter car, then build a faster ride with a chassis, wheels and engine.</p></article><article><span>03 / THE CIRCUIT</span><h2>Leave them in the dust.</h2><p>Steer around cones, collect boost stars and beat the Red Vizers to the finish.</p></article><article><span>04 / THE DANCE FLOOR</span><h2>Find your freestyle.</h2><p>Spin, moonwalk and strike a crane pose. Keep your balance for 30 seconds and win coin prizes.</p></article></section>
+  </main><footer>PRIME EMPIRE <span>Made for little legends.</span></footer>
+</body></html>

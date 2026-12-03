@@ -1,0 +1,13 @@
+{
+  "name": "prime-empire-online",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 8787",
+    "deploy": "wrangler deploy",
+    "test": "node --test ../tests/multiplayer.test.mjs",
+    "test:browser": "node ../tests/browser.integration.mjs",
+    "test:online": "node ../tests/online.integration.mjs"
+  },
+  "devDependencies": {"wrangler": "^4.0.0", "ws": "^8.18.0", "playwright": "^1.50.0"}
+}
