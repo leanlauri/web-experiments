@@ -38,7 +38,7 @@ jobs:
 
           for project_path in */; do
             project="${project_path%/}"
-            if [[ ! -f "$project/package.json" ]]; then
+            if [[ ! -f "$project/package.json" ]] || ! node -e 'const pkg = require(process.argv[1]); process.exit(typeof pkg.scripts?.build === "string" ? 0 : 1)' "./$project/package.json"; then
               continue
             fi
 
@@ -64,7 +64,7 @@ jobs:
             project="${project_path%/}"
             destination="$site/$project"
 
-            if [[ -f "$project/package.json" ]]; then
+            if [[ -f "$project/package.json" ]] && node -e 'const pkg = require(process.argv[1]); process.exit(typeof pkg.scripts?.build === "string" ? 0 : 1)' "./$project/package.json"; then
               if [[ ! -d "$project/dist" ]]; then
                 echo "Missing build output for $project" >&2
                 exit 1
