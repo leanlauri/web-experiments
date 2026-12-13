@@ -1,9 +1,11 @@
-const cloudflare = "https://axolotl-olivia.lauri-5de.workers.dev";
-const localWorker = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) && location.port === "8788";
-const origin = localWorker || location.hostname.endsWith(".workers.dev") ? location.origin : cloudflare;
+const cloudflare = new URL("https://webexperiments.createdinformed.com/axolotl-olivia/");
+const source = new URL(import.meta.url);
+const localWorker = ["localhost", "127.0.0.1", "[::1]"].includes(source.hostname) && source.port === "8788";
+const base = localWorker || source.hostname.endsWith(".workers.dev") || source.origin === cloudflare.origin
+  ? source : cloudflare;
 
 export function connectToCove({ input, onWelcome, onState, onClose }) {
-  const url = new URL("/api/quick-join", origin);
+  const url = new URL("api/quick-join", base);
   url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
   const socket = new WebSocket(url);
   const started = performance.now();

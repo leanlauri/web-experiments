@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
 import test from "node:test";
 
-const origin = process.env.GAME_URL ?? "http://localhost:8788";
-const endpoint = new URL("/api/quick-join", origin);
+const game = new URL(process.env.GAME_URL ?? "http://localhost:8788");
+if (!game.pathname.endsWith("/")) game.pathname += "/";
+const quickJoin = new URL("api/quick-join", game);
+const endpoint = new URL(quickJoin);
 endpoint.protocol = endpoint.protocol === "https:" ? "wss:" : "ws:";
 
 function player(t) {
@@ -61,7 +63,7 @@ function player(t) {
 }
 
 test("Quick Join pairs swimmers and keeps other coves separate", async t => {
-  const response = await fetch(origin + "/api/quick-join", { headers: { Connection: "close" } });
+  const response = await fetch(quickJoin, { headers: { Connection: "close" } });
   assert.equal(response.status, 426);
   await response.body.cancel();
 

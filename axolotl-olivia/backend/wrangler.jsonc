@@ -4,10 +4,14 @@
   "main": "worker.js",
   "compatibility_date": "2026-12-13",
   "workers_dev": true,
+  "routes": [
+    { "pattern": "webexperiments.createdinformed.com/axolotl-olivia", "zone_name": "createdinformed.com" },
+    { "pattern": "webexperiments.createdinformed.com/axolotl-olivia/*", "zone_name": "createdinformed.com" }
+  ],
   "assets": {
     "directory": "../public",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/axolotl-olivia", "/axolotl-olivia/*"]
   },
   "durable_objects": {
     "bindings": [{ "name": "COVES", "class_name": "Coves" }]

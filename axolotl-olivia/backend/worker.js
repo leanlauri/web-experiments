@@ -3,23 +3,30 @@ import { buildUpgrade, collect, createCove, createSwimmer, palette, swim, upgrad
 
 const TICK_MS = 50;
 const INPUT_TIMEOUT_MS = 800;
+const GAME_PATH = "/axolotl-olivia";
 const idle = { turn: 0, forward: 0 };
 const now = () => Date.now() / 1000;
 const axis = (value) => Number.isFinite(value) ? Math.max(-1, Math.min(1, value)) : 0;
 
 export default {
   fetch(request, env) {
-    const { pathname } = new URL(request.url);
-    if (pathname === "/api/health") {
+    const url = new URL(request.url);
+    if (url.pathname === GAME_PATH || url.pathname === `${GAME_PATH}/index.html`) {
+      url.pathname = `${GAME_PATH}/`;
+      return Response.redirect(url, 308);
+    }
+    const mounted = url.pathname.startsWith(`${GAME_PATH}/`);
+    if (mounted) url.pathname = url.pathname.slice(GAME_PATH.length);
+    if (url.pathname === "/api/health") {
       return Response.json({ service: "axolotl-olivia" });
     }
-    if (pathname === "/api/quick-join") {
+    if (url.pathname === "/api/quick-join") {
       if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
         return new Response("Expected a WebSocket connection", { status: 426 });
       }
       return env.COVES.getByName("quick-join").fetch(request);
     }
-    return env.ASSETS.fetch(request);
+    return env.ASSETS.fetch(mounted ? new Request(url, request) : request);
   },
 };
 
