@@ -12,13 +12,13 @@
 <div class="shell">
   <header class="masthead">
     <div class="brand"><span class="brand-icon" aria-hidden="true">✿</span><div><h1>Axolotl Olivia</h1><p>Pearl Cove</p></div></div>
-    <div class="actions"><button id="help" class="secondary" type="button">How to play</button><button id="coop" type="button">Add player 2</button></div>
+    <div class="actions"><button id="customize" class="secondary" type="button">Characters</button><button id="help" class="secondary" type="button">How to play</button><button id="coop" type="button">Add player 2</button></div>
   </header>
 
   <main>
     <section class="game" aria-label="Pearl Cove game">
       <div class="stage">
-        <canvas id="ocean" width="1440" height="810" aria-label="Underwater playfield. Use WASD or the arrow keys to swim."></canvas>
+        <canvas id="ocean" width="1440" height="810" aria-label="First-person underwater playfield. Use W and S to swim and A and D to turn."></canvas>
         <div class="overlay">
           <div class="cove-label"><span></span> PEARL COVE</div>
           <div class="pouches" id="pouches"></div>
@@ -44,8 +44,22 @@
 </div>
 <dialog id="instructions" aria-labelledby="help-heading"><form method="dialog"><h2 id="help-heading">Welcome to Pearl Cove!</h2><ol>
   <li>Swim through pearls, coral, and seaweed to collect them.</li>
-  <li>Return to the den on the left. Your treasures go into the shared stash automatically.</li>
+  <li>Follow the den marker to return home. Your treasures go into the shared stash automatically.</li>
   <li>Spend the stash on den upgrades and see them appear in the cove.</li>
-</ol><p>For two-player mode, share a keyboard. Olivia uses WASD and her friend Pip uses the arrow keys. Olivia can also swim by dragging the thumbstick or tapping the water.</p><button autofocus>Let’s swim</button></form></dialog>
+</ol><p>Use W and S to swim forward and back, and A and D to turn. In co-op, player 2 uses the arrow keys. Move the thumbstick up or down to swim, or side to side to turn. Open Characters to choose your name and colour.</p><button autofocus>Let’s swim</button></form></dialog>
+<dialog id="characters" aria-labelledby="characters-heading">
+  <h2 id="characters-heading">Characters</h2>
+  <form id="character-form">
+    <fieldset><legend>Player 1</legend>
+      <label>Name <input id="player-1-name" maxlength="18" required></label>
+      <label>Colour <select id="player-1-colour"></select></label>
+    </fieldset>
+    <fieldset><legend>Player 2</legend>
+      <label>Name <input id="player-2-name" maxlength="18" required></label>
+      <label>Colour <select id="player-2-colour"></select></label>
+    </fieldset>
+    <div class="actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Cancel</button><button>Save characters</button></div>
+  </form>
+</dialog>
 </body>
 </html>

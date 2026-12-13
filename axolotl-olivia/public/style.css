@@ -123,3 +123,34 @@ dialog p { color: #c3dfe4; margin: 14px 0; }
   .thumbstick { grid-area: 2 / 1; margin: 0 0 8px 6px; }
   .game .control-bar { justify-content: flex-start; padding: 0 6px 8px; }
 }
+
+.pouch-counts { display: inline-flex; gap: 6px; }
+#character-form fieldset {
+  min-width: 0;
+  margin: 12px 0;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+#character-form label { display: grid; gap: 3px; min-width: 0; }
+#character-form input, #character-form select {
+  min-width: 0;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid #527c8a;
+  background: #0b2232;
+  color: inherit;
+  font: inherit;
+}
+#character-form select { border-left: 8px solid var(--character-colour, #ffc6de); }
+#character-form .actions { justify-content: flex-end; }
+@media (max-width: 490px) {
+  .masthead { flex-wrap: wrap; }
+  .pouch { flex-direction: column; align-items: flex-start; gap: 1px; }
+  .pouch-counts { gap: 3px; }
+}
