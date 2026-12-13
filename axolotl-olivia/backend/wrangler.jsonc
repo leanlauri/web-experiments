@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "axolotl-olivia",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-13",
+  "workers_dev": true,
+  "assets": {
+    "directory": "../public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "COVES", "class_name": "Coves" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Coves"] }]
+}

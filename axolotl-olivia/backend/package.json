@@ -1,0 +1,13 @@
+{
+  "name": "axolotl-olivia",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 8788",
+    "deploy": "wrangler deploy",
+    "test": "node --test multiplayer.test.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "4.173.1"
+  }
+}

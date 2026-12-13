@@ -19,6 +19,11 @@ h1, h2, h3, p { margin: 0; }
 h1 { font-size: clamp(1.28rem, 3vw, 1.8rem); letter-spacing: -.055em; line-height: 1; }
 .brand p { color: var(--muted); font-size: .82rem; margin-top: 5px; }
 .actions { gap: 8px; }
+.masthead .actions { flex-wrap: wrap; justify-content: flex-end; }
+.masthead button { white-space: nowrap; }
+.masthead button:disabled { opacity: .5; }
+.online-status { margin: 0 0 10px; color: var(--muted); font-size: .87rem; }
+.online-status:empty { display: none; }
 button { border: 1px solid transparent; border-radius: 12px; padding: 9px 15px; background: var(--pink); color: #442139; font: inherit; font-size: .88rem; font-weight: 800; cursor: pointer; min-height: 40px; }
 button:hover:not(:disabled) { filter: brightness(1.12); }
 button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
@@ -151,6 +156,7 @@ dialog p { color: #c3dfe4; margin: 14px 0; }
 #character-form .actions { justify-content: flex-end; }
 @media (max-width: 490px) {
   .masthead { flex-wrap: wrap; }
+  .masthead .actions { justify-content: flex-start; }
   .pouch { flex-direction: column; align-items: flex-start; gap: 1px; }
   .pouch-counts { gap: 3px; }
 }

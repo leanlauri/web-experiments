@@ -1,60 +1,36 @@
-"use strict";
+import {
+  WIDTH, HEIGHT, DEN, resources, types, total, upgrades, palette,
+  createCove, createSwimmer, treasureY, swim, collect, canBuild, buildUpgrade,
+} from "./cove.js";
+import { connectToCove } from "./online.js";
 
-const WIDTH = 1440;
-const HEIGHT = 810;
-const DEN = { x: 220, y: 587 };
 const SAVE_KEY = "axolotl-olivia-den-v1";
 const canvas = document.querySelector("#ocean");
 const ctx = canvas.getContext("2d");
 const $ = (selector) => document.querySelector(selector);
 
-const resources = {
-  pearl: { label: "pearls", color: "#f6d7ff" },
-  coral: { label: "coral", color: "#ff987f" },
-  weed: { label: "seaweed", color: "#83eac6" },
-};
-const types = Object.keys(resources);
-const emptyBag = () => ({ pearl: 0, coral: 0, weed: 0 });
-const total = (bag) => types.reduce((count, type) => count + bag[type], 0);
-const upgrades = [
-  { id: "lamp", title: "Pearl lanterns", art: "pearl", cost: { pearl: 4 } },
-  { id: "garden", title: "Coral garden", art: "coral", cost: { coral: 4, pearl: 1 } },
-  { id: "canopy", title: "Seaweed canopy", art: "weed", cost: { weed: 4, coral: 1 } },
-];
-
-const stash = emptyBag();
-let built = [];
+const local = createCove();
+const profiles = [createSwimmer(0), createSwimmer(1)];
+local.players.push(profiles[0]);
 try {
   const save = JSON.parse(localStorage.getItem(SAVE_KEY));
   for (const type of types) {
-    if (Number.isSafeInteger(save?.stash?.[type]) && save.stash[type] >= 0) stash[type] = save.stash[type];
+    if (Number.isSafeInteger(save?.stash?.[type]) && save.stash[type] >= 0) local.stash[type] = save.stash[type];
   }
-  if (Array.isArray(save?.built)) built = upgrades.map(({ id }) => id).filter(id => save.built.includes(id));
+  if (Array.isArray(save?.built)) local.built = upgrades.map(({ id }) => id).filter(id => save.built.includes(id));
 } catch {
   // The game remains playable when browser storage is unavailable.
 }
 
 const PROFILE_KEY = "axolotl-olivia-characters-v1";
-const palette = {
-  pink: { label: "Pink", color: "#ffc6de", shade: "#ef8cb9", gill: "#ed69a5" },
-  mint: { label: "Mint", color: "#b0ffe0", shade: "#67d9bd", gill: "#47c3bb" },
-  blue: { label: "Blue", color: "#b4dfff", shade: "#75b5ed", gill: "#548de0" },
-  purple: { label: "Purple", color: "#e8c8ff", shade: "#c697e9", gill: "#a86ed6" },
-  gold: { label: "Gold", color: "#ffe49d", shade: "#eebd69", gill: "#de974d" },
-  peach: { label: "Peach", color: "#ffd1ad", shade: "#f5a67f", gill: "#e67d69" },
-};
-const players = [
-  { name: "Olivia", hue: "pink", x: 385, y: 570, heading: -.30, dir: 1, bag: emptyBag() },
-  { name: "Pip", hue: "mint", x: 353, y: 626, heading: -.50, dir: 1, bag: emptyBag() },
-];
 try {
   const profiles = JSON.parse(localStorage.getItem(PROFILE_KEY));
-  const hues = players.map((player, index) => {
+  const hues = profiles.map((player, index) => {
     const profile = profiles?.[index];
     if (typeof profile?.name === "string" && profile.name.trim()) player.name = profile.name.trim().slice(0, 18);
     return Object.hasOwn(palette, profile?.hue) ? profile.hue : player.hue;
   });
-  if (hues[0] !== hues[1]) players.forEach((player, index) => { player.hue = hues[index]; });
+  if (hues[0] !== hues[1]) profiles.forEach((player, index) => { player.hue = hues[index]; });
 } catch {
   // Default characters are available without browser storage.
 }
@@ -66,18 +42,14 @@ const stick = { pointer: undefined, x: 0, y: 0 };
 let coop = false;
 let waterInput;
 let noticeTimer;
-let deposits = 0;
+const quickJoin = $("#quick-join");
+const status = $("#online-status");
+let online;
+let pointer;
 
-const pattern = [
-  [455, 540, "pearl"], [552, 605, "coral"], [640, 495, "weed"], [766, 537, "pearl"],
-  [879, 620, "weed"], [1005, 560, "coral"], [1130, 610, "pearl"], [1245, 518, "weed"],
-  [1340, 565, "coral"], [1060, 395, "pearl"], [1210, 332, "coral"], [1320, 255, "pearl"],
-  [970, 278, "weed"], [825, 390, "coral"], [694, 319, "pearl"], [515, 380, "weed"],
-  [310, 337, "coral"], [201, 247, "pearl"], [428, 220, "weed"], [599, 175, "pearl"],
-  [764, 212, "coral"], [1104, 164, "weed"], [1315, 704, "pearl"], [727, 685, "coral"],
-  [428, 680, "weed"], [142, 384, "pearl"], [919, 471, "pearl"],
-];
-const treasures = pattern.map(([x, y, type], index) => ({ x, y, type, phase: index * 2.3, ready: 0 }));
+function currentCove() {
+  return online?.receivedAt === undefined ? local : online.cove;
+}
 
 function random(seed) {
   return () => {
@@ -142,7 +114,7 @@ function sparkle(g, x, y, radius, color) {
   path(g, `M${x} ${y - radius} q2 ${radius - 2} ${radius} ${radius} q${2 - radius} 2 ${-radius} ${radius} q-2 ${2 - radius} ${-radius} ${-radius} q${radius - 2} -2 ${radius} ${-radius}Z`, color);
 }
 
-function paintDen(time) {
+function paintDen(time, built) {
   const g = ctx;
   g.save();
   g.translate(DEN.x, DEN.y);
@@ -285,9 +257,12 @@ function resourceMarkup(type, value) {
 }
 
 function updateHUD() {
-  $("#pouches").replaceChildren(...players.slice(0, coop ? 2 : 1).map((player) => {
+  const cove = currentCove();
+  const { players, stash, built, deposits } = cove;
+  $("#pouches").replaceChildren(...players.map(player => {
     const pouch = document.createElement("div");
     pouch.className = "pouch";
+    pouch.dataset.slot = player.slot;
     const name = document.createElement("strong");
     name.style.color = palette[player.hue].color;
     name.textContent = player.name;
@@ -302,7 +277,7 @@ function updateHUD() {
   for (const upgrade of upgrades) {
     const button = document.querySelector(`[data-upgrade="${upgrade.id}"]`);
     const finished = built.includes(upgrade.id);
-    button.disabled = finished || !canBuild(upgrade);
+    button.disabled = Boolean(online && online.receivedAt === undefined) || !canBuild(cove, upgrade);
     button.textContent = finished ? "Built ✓" : "Build";
   }
   const allBuilt = built.length === upgrades.length;
@@ -320,23 +295,23 @@ function announce(message) {
 
 function saveDen() {
   try {
+    const { stash, built } = local;
     localStorage.setItem(SAVE_KEY, JSON.stringify({ stash, built }));
   } catch {
     // Storage may be blocked for this browser session.
   }
 }
 
-function canBuild(upgrade) {
-  return Object.entries(upgrade.cost).every(([type, amount]) => stash[type] >= amount);
-}
-
 function build(upgrade) {
-  if (built.includes(upgrade.id) || !canBuild(upgrade)) return;
-  for (const [type, amount] of Object.entries(upgrade.cost)) stash[type] -= amount;
-  built.push(upgrade.id);
+  if (online) {
+    online.connection.build(upgrade.id);
+    return;
+  }
+  const notice = buildUpgrade(local, upgrade);
+  if (!notice) return;
   saveDen();
   updateHUD();
-  announce(built.length === upgrades.length ? "Your den is complete!" : `${upgrade.title} added to your den!`);
+  announce(notice);
 }
 
 for (const upgrade of upgrades) {
@@ -349,32 +324,103 @@ for (const upgrade of upgrades) {
   $("#upgrades").append(card);
 }
 
-$("#help").addEventListener("click", () => {
+function clearControls() {
   held.clear();
   resetThumbstick();
   waterInput = undefined;
+  if (pointer !== undefined && canvas.hasPointerCapture(pointer)) canvas.releasePointerCapture(pointer);
+  pointer = undefined;
+  online?.connection.sendInput();
+}
+
+$("#help").addEventListener("click", () => {
   help.showModal();
+  clearControls();
 });
+
 function updateControls() {
-  const controls = $("#controls");
-  controls.textContent = coop
-    ? `${players[0].name}: WASD or thumbstick · ${players[1].name}: arrow keys`
-    : "WASD, arrow keys, or thumbstick to swim";
-  $("#thumbstick").setAttribute("aria-label", `${players[0].name}’s thumbstick`);
+  const me = currentCove().players.find(player => player.slot === online?.slot) ?? profiles[0];
+  $("#controls").textContent = coop && !online
+    ? `${profiles[0].name}: WASD or thumbstick · ${profiles[1].name}: arrow keys`
+    : "W/S or ↑/↓ to swim · A/D or ←/→ to turn · thumbstick or hold the water";
+  thumbstick.setAttribute("aria-label", `${me.name}’s thumbstick`);
+  $("#coop").disabled = Boolean(online);
+  $("#coop").textContent = coop ? "Switch to solo" : "Add player 2";
 }
 
 $("#coop").addEventListener("click", () => {
+  if (online) return;
   coop = !coop;
-  held.clear();
-  waterInput = undefined;
-  resetThumbstick();
-  $("#coop").textContent = coop ? "Switch to solo" : "Add player 2";
+  if (coop) local.players.push(profiles[1]);
+  else local.players.pop();
+  clearControls();
   updateControls();
   updateHUD();
-  announce(coop ? `${players[1].name} joined the cove!` : `${players[0].name} is swimming solo`);
+  announce(coop ? `${profiles[1].name} joined the cove!` : `${profiles[0].name} is swimming solo`);
 });
 
-const editors = players.map((player, index) => ({
+function showOnlineStatus(message) {
+  if (status.textContent !== message) status.textContent = message;
+}
+
+quickJoin.addEventListener("click", () => {
+  if (online) {
+    online.connection.close();
+    return;
+  }
+  clearControls();
+  announce("");
+  online = { cove: createCove(), poses: new Map() };
+  online.connection = connectToCove({
+    input: () => document.hidden || help.open || settings.open ? { turn: 0, forward: 0 } : readInput(true),
+    onWelcome: slot => {
+      online.slot = slot;
+      online.connection.setProfile(profiles[slot]);
+    },
+    onState: (state, receivedAt) => {
+      const { players, stash, built, deposits, ready, time, notice } = state;
+      const { cove, poses, slot } = online;
+      const hud = JSON.stringify([players.map(player => [player.slot, player.name, player.hue, player.bag]), stash, built, deposits]);
+      Object.assign(online, { time, receivedAt });
+      Object.assign(cove, { players, stash, built, deposits });
+      cove.treasures.forEach((item, index) => { item.ready = ready[index]; });
+      for (const key of poses.keys()) {
+        if (!players.some(player => player.slot === key)) poses.delete(key);
+      }
+      const me = players.find(player => player.slot === slot);
+      showOnlineStatus(players.length === 2
+        ? `Online · Playing as ${me.name}`
+        : `Online · Playing as ${me.name}. Waiting for another player…`);
+      if (hud !== online.hud) {
+        online.hud = hud;
+        quickJoin.textContent = "Leave online game";
+        updateControls();
+        updateHUD();
+      }
+      if (notice) announce(notice);
+    },
+    onClose: message => {
+      online = undefined;
+      clearControls();
+      quickJoin.textContent = "Quick Join";
+      updateControls();
+      updateHUD();
+      announce("");
+      showOnlineStatus(message);
+    },
+  });
+  quickJoin.textContent = "Cancel Quick Join";
+  showOnlineStatus("Finding an online cove…");
+  updateControls();
+  updateHUD();
+});
+
+window.addEventListener("pagehide", () => online?.connection.close());
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) clearControls();
+});
+
+const editors = profiles.map((_, index) => ({
   name: $(`#player-${index + 1}-name`),
   hue: $(`#player-${index + 1}-colour`),
 }));
@@ -390,29 +436,28 @@ for (const editor of editors) {
   editor.hue.addEventListener("change", refreshColours);
 }
 $("#customize").addEventListener("click", () => {
-  held.clear();
-  resetThumbstick();
-  waterInput = undefined;
   for (const [index, editor] of editors.entries()) {
-    editor.name.value = players[index].name;
-    editor.hue.value = players[index].hue;
+    editor.name.value = profiles[index].name;
+    editor.hue.value = profiles[index].hue;
   }
   refreshColours();
   settings.showModal();
+  clearControls();
 });
 $("#character-form").addEventListener("submit", event => {
   event.preventDefault();
   if (editors[0].hue.value === editors[1].hue.value) return;
   for (const [index, editor] of editors.entries()) {
-    players[index].name = editor.name.value.trim() || players[index].name;
-    players[index].hue = editor.hue.value;
+    profiles[index].name = editor.name.value.trim().slice(0, 18) || profiles[index].name;
+    profiles[index].hue = editor.hue.value;
   }
   try {
-    localStorage.setItem(PROFILE_KEY, JSON.stringify(players.map(({ name, hue }) => ({ name, hue }))));
+    localStorage.setItem(PROFILE_KEY, JSON.stringify(profiles.map(({ name, hue }) => ({ name, hue }))));
   } catch {
     // Settings still apply for this play session.
   }
   settings.close();
+  if (online?.slot !== undefined) online.connection.setProfile(profiles[online.slot]);
   updateControls();
   updateHUD();
 });
@@ -424,26 +469,25 @@ window.addEventListener("keydown", (event) => {
   if (!wasd.includes(event.code) && !arrows.includes(event.code)) return;
   event.preventDefault();
   held.add(event.code);
+  online?.connection.sendInput();
 });
-window.addEventListener("keyup", event => held.delete(event.code));
-window.addEventListener("blur", () => {
-  held.clear();
-  resetThumbstick();
-  waterInput = undefined;
+window.addEventListener("keyup", event => {
+  if (held.delete(event.code)) online?.connection.sendInput();
 });
+window.addEventListener("blur", clearControls);
 
-let pointer;
 function steerWater(event) {
   const rect = canvas.getBoundingClientRect();
-  const fraction = (event.clientX - rect.left) / (coop ? rect.width / 2 : rect.width);
+  const fraction = (event.clientX - rect.left) / (coop && !online ? rect.width / 2 : rect.width);
   waterInput = Math.max(-1, Math.min(1, (fraction - .5) * 2));
 }
 canvas.addEventListener("pointerdown", event => {
   if (!event.isPrimary || event.button !== 0 || stick.pointer !== undefined) return;
-  if (coop && event.clientX > canvas.getBoundingClientRect().left + canvas.clientWidth / 2) return;
+  if (coop && !online && event.clientX > canvas.getBoundingClientRect().left + canvas.clientWidth / 2) return;
   pointer = event.pointerId;
   canvas.setPointerCapture(pointer);
   steerWater(event);
+  online?.connection.sendInput();
 });
 canvas.addEventListener("pointermove", event => {
   if (event.pointerId === pointer && waterInput !== undefined) steerWater(event);
@@ -453,6 +497,7 @@ for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
     if (event.pointerId !== pointer) return;
     pointer = undefined;
     waterInput = undefined;
+    online?.connection.sendInput();
   });
 }
 
@@ -500,48 +545,27 @@ for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
   });
 }
 
-function move(player, primary, dt) {
-  const pressed = (direction) =>
-    Number((primary && held.has(wasd[direction])) || ((!primary || !coop) && held.has(arrows[direction])));
-  let turn = pressed(1) - pressed(0);
-  let forward = pressed(2) - pressed(3);
-  if (primary && stick.pointer !== undefined) {
-    turn = stick.x;
-    forward = -stick.y;
-  } else if (primary && waterInput !== undefined) {
-    turn = waterInput;
-    forward = 1;
-  }
-  player.heading = (player.heading + turn * 2.4 * dt) % (Math.PI * 2);
-  player.swimming = forward !== 0;
-  const step = forward * (forward < 0 ? 125 : 220) * dt;
-  player.x = Math.max(36, Math.min(WIDTH - 36, player.x + Math.cos(player.heading) * step));
-  player.y = Math.max(92, Math.min(HEIGHT - 52, player.y + Math.sin(player.heading) * step));
+function readInput(primary) {
+  const pressed = direction =>
+    Number((primary && held.has(wasd[direction])) || ((!primary || online || !coop) && held.has(arrows[direction])));
+  if (primary && stick.pointer !== undefined) return { turn: stick.x, forward: -stick.y };
+  if (primary && waterInput !== undefined) return { turn: waterInput, forward: 1 };
+  return { turn: pressed(1) - pressed(0), forward: pressed(2) - pressed(3) };
 }
 
-function collect(player, time) {
-  let changed = false;
-  for (const item of treasures) {
-    const y = item.y + Math.sin(time * 2 + item.phase) * 5;
-    if (item.ready > time || Math.hypot(item.x - player.x, y - player.y) > 39) continue;
-    item.ready = time + 22;
-    player.bag[item.type]++;
-    changed = true;
-  }
-  const count = total(player.bag);
-  if (count && Math.hypot(player.x - DEN.x, player.y - DEN.y) < 92) {
-    for (const type of types) stash[type] += player.bag[type];
-    player.bag = emptyBag();
-    deposits++;
-    saveDen();
-    announce(`${player.name} brought home ${count} ${count === 1 ? "treasure" : "treasures"}!`);
-    changed = true;
-  }
-  if (changed) updateHUD();
+function smoothSwimmer(player, dt) {
+  const pose = online.poses.get(player.slot) ?? { x: player.x, y: player.y, heading: player.heading };
+  const blend = 1 - Math.exp(-24 * dt);
+  pose.x += (player.x - pose.x) * blend;
+  pose.y += (player.y - pose.y) * blend;
+  const angle = player.heading - pose.heading;
+  pose.heading += Math.atan2(Math.sin(angle), Math.cos(angle)) * blend;
+  online.poses.set(player.slot, pose);
+  return { ...player, ...pose };
 }
 
 // Project the flat cove into each player's forward-facing view.
-function paintView(player, friend, left, width, time) {
+function paintView(player, friend, left, width, time, cove, treasureTime) {
   const focal = width * .67;
   const horizon = HEIGHT * .44;
   const cos = Math.cos(player.heading);
@@ -599,11 +623,11 @@ function paintView(player, friend, left, width, time) {
   project(DEN, 0, () => {
     ctx.scale(.70, .70);
     ctx.translate(-DEN.x, -DEN.y - 80);
-    paintDen(time);
+    paintDen(time, cove.built);
   });
-  for (const item of treasures) {
-    if (item.ready <= time) {
-      project(item, 50 + Math.sin(time * 2 + item.phase) * 5, () => {
+  for (const item of cove.treasures) {
+    if (item.ready <= treasureTime) {
+      project(item, 50 + treasureY(item, treasureTime) - item.y, () => {
         ctx.scale(.57, .57);
         paintTreasure(item.type);
       });
@@ -680,20 +704,34 @@ function frame(now) {
   const time = now / 1000;
   const dt = last === undefined ? 0 : Math.min(.05, (now - last) / 1000);
   last = now;
-  const active = players.slice(0, coop ? 2 : 1);
-  if (!help.open && !settings.open) {
-    for (const [i, player] of active.entries()) {
-      move(player, i === 0, dt);
-      collect(player, time);
+  const cove = currentCove();
+  if (!online && !help.open && !settings.open) {
+    for (const player of local.players) {
+      swim(player, readInput(player.slot === 0), dt);
+      const pickup = collect(local, player, time);
+      if (!pickup) continue;
+      if (pickup.notice) {
+        saveDen();
+        announce(pickup.notice);
+      }
+      updateHUD();
     }
   }
 
-  for (const [index, player] of active.entries()) {
-    paintView(player, active[1 - index], index * WIDTH / active.length, WIDTH / active.length, time);
-  }
-  if (coop) {
-    ctx.fillStyle = "#082538";
-    ctx.fillRect(WIDTH / 2 - 3, 0, 6, HEIGHT);
+  if (cove !== local) {
+    const players = cove.players.map(player => smoothSwimmer(player, dt));
+    const me = players.find(player => player.slot === online.slot);
+    const friend = players.find(player => player.slot !== online.slot);
+    paintView(me, friend, 0, WIDTH, time, cove, online.time + (now - online.receivedAt) / 1000);
+  } else {
+    const { players } = local;
+    for (const [index, player] of players.entries()) {
+      paintView(player, players[1 - index], index * WIDTH / players.length, WIDTH / players.length, time, local, time);
+    }
+    if (coop) {
+      ctx.fillStyle = "#082538";
+      ctx.fillRect(WIDTH / 2 - 3, 0, 6, HEIGHT);
+    }
   }
   requestAnimationFrame(frame);
 }

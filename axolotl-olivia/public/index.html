@@ -6,16 +6,22 @@
 <meta name="description" content="Explore Pearl Cove with Olivia, collect treasures, and build a cozy underwater den.">
 <title>Axolotl Olivia · Pearl Cove</title>
 <link rel="stylesheet" href="style.css">
-<script src="game.js" defer></script>
+<script src="game.js" type="module"></script>
 </head>
 <body>
 <div class="shell">
   <header class="masthead">
     <div class="brand"><span class="brand-icon" aria-hidden="true">✿</span><div><h1>Axolotl Olivia</h1><p>Pearl Cove</p></div></div>
-    <div class="actions"><button id="customize" class="secondary" type="button">Characters</button><button id="help" class="secondary" type="button">How to play</button><button id="coop" type="button">Add player 2</button></div>
+    <nav class="actions" aria-label="Main menu">
+      <button id="customize" class="secondary" type="button">Characters</button>
+      <button id="help" class="secondary" type="button">How to play</button>
+      <button id="coop" class="secondary" type="button">Add player 2</button>
+      <button id="quick-join" type="button">Quick Join</button>
+    </nav>
   </header>
 
   <main>
+    <p id="online-status" class="online-status" role="status"></p>
     <section class="game" aria-label="Pearl Cove game">
       <div class="stage">
         <canvas id="ocean" width="1440" height="810" aria-label="First-person underwater playfield. Use W and S to swim and A and D to turn."></canvas>
@@ -46,7 +52,7 @@
   <li>Swim through pearls, coral, and seaweed to collect them.</li>
   <li>Follow the den marker to return home. Your treasures go into the shared stash automatically.</li>
   <li>Spend the stash on den upgrades and see them appear in the cove.</li>
-</ol><p>Use W and S to swim forward and back, and A and D to turn. In co-op, player 2 uses the arrow keys. Move the thumbstick up or down to swim, or side to side to turn. Open Characters to choose your name and colour.</p><button autofocus>Let’s swim</button></form></dialog>
+</ol><p>Use W and S to swim forward and back, and A and D to turn. Move the thumbstick up or down to swim, or side to side to turn. Open Characters to choose your name and colour.</p><p>Choose Quick Join to share a cove online. Each player can use WASD, the arrow keys, or touch controls. To share one keyboard instead, choose Add player 2. Player 2 uses the arrow keys.</p><button autofocus>Let’s swim</button></form></dialog>
 <dialog id="characters" aria-labelledby="characters-heading">
   <h2 id="characters-heading">Characters</h2>
   <form id="character-form">
