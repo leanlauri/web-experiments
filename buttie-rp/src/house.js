@@ -58,11 +58,13 @@ export function interaction(p) {
   return nearest
 }
 
-export function useHome(p, shortcut, time) {
+export function useHome(p, shortcut, time, cooldown) {
   const door = doors[p.id - 1]
   const target = shortcut ? (p.inside ? exit : { action: 'door' }) : interaction(p)
   if (!target) return
+  // Debounce repeated taps on the same target, never a newly available prompt.
   const { action } = target
+  if (p.until[action] > time) return
   if (action === 'enter' || action === 'door' || action === 'exit') {
     p.inside = action === 'enter'
     const spawn = p.inside ? { x: 0, z: 2.85, angle: 0 } : door
@@ -76,6 +78,7 @@ export function useHome(p, shortcut, time) {
     if (action === 'taco') p.stink = Math.min(100, p.stink + 35)
     if (action === 'wash' || action === 'flush') p.stink = 0
   }
+  p.until[action] = time + cooldown
   return action
 }
 

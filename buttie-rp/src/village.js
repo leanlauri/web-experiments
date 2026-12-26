@@ -10,7 +10,7 @@ export const friends = [
 ]
 export const limit = houses.length
 export const smelly = 60
-export const cooldowns = { fart: 1.2, poop: 3, jump: 0.7, hat: 0.35, use: 0.45, home: 0.5 }
+export const cooldowns = { fart: 1.2, poop: 3, jump: 0.7, hat: 0.35, use: 0.15, home: 0.15 }
 export const step = 1 / 30
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 
@@ -85,17 +85,20 @@ export class Game {
     player.turn = input.turn
     player.dx = dx
     player.dz = dz
-    if (!action || player.until[action] > this.time) return
-    player.until[action] = this.time + cooldowns[action]
+    if (!action) return
     if (action === 'use' || action === 'home') {
-      action = useHome(player, action === 'home', this.time)
+      action = useHome(player, action === 'home', this.time, cooldowns[action])
       if (!action) return
-    } else if (action === 'jump') {
+    } else {
+      if (player.until[action] > this.time) return
+      player.until[action] = this.time + cooldowns[action]
+    }
+    if (action === 'jump') {
       player.activity = ''
       if (player.y === 0) player.vy = 6.6
     } else if (action === 'hat') {
       player.hat = !player.hat
-    } else {
+    } else if (action === 'fart' || action === 'poop') {
       player.stink = action === 'poop' ? 0 : Math.max(0, player.stink - 55)
       player.activity = ''
       if (!player.inside)
