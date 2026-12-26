@@ -11,6 +11,10 @@ const errors = []
 async function open() {
   const page = await browser.newPage({ viewport: { width: 960, height: 620 } })
   page.setDefaultTimeout(15000)
+  // Keep physical controllers from moving the keyboard player during the test.
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [] }),
+  )
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('console', (message) => {
     if (message.text().includes('Shader Error')) errors.push(message.text())
@@ -225,6 +229,34 @@ try {
   await b.fill('input', code.toLowerCase())
   await b.click('form button')
   await Promise.all([online(a, 2), online(b, 2)])
+  // Wait on the real worker clock so the two clients exercise the same sunset and dawn.
+  await a.waitForFunction(
+    () => {
+      const clock = document.querySelector('#clock.night')
+      return clock && Number(clock.textContent.match(/\d+/)[0]) >= 15
+    },
+    null,
+    { timeout: 105000 },
+  )
+  await b.waitForSelector('#clock.night')
+  await a.locator('#use', { hasText: 'Enter home' }).click()
+  await a.locator('#use', { hasText: 'Sleep until morning' }).click()
+  await a.locator('#use', { hasText: 'Wake up' }).waitFor()
+  await a.keyboard.press('r')
+  await a.locator('#use', { hasText: 'Sleep until morning' }).waitFor()
+  await a.keyboard.press('r')
+  await a.locator('#use', { hasText: 'Wake up' }).waitFor()
+  await b.click('#trail')
+  await b.click('[data-trail="3"]')
+  await b.waitForSelector('#trailMap')
+  await b.keyboard.down('w')
+  await b.locator('#place', { hasText: 'Blossom Glade' }).waitFor()
+  await b.keyboard.up('w')
+  await a.locator('#use', { hasText: 'Wake up' }).waitFor()
+  await a.locator('#use', { hasText: 'Take a nap' }).waitFor({ timeout: 50000 })
+  await b.waitForSelector('#clock:not(.night)')
+  await online(a, 2)
+  console.log('Nighttime sleep, early wake-up, shared dawn and an uninterrupted forest walk passed')
   await leave(b)
   await online(a, 1)
   const first = await joinQuick(b)

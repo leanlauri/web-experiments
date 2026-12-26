@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
 import { loadToys, playerToy, villager, swirl, ball, dress } from './toys.js'
+import { nightSky } from './night.js'
 import { forest } from './forest.js'
 import { woodland } from './woodland.js'
 import { houses, smelly } from './village.js'
@@ -11,13 +12,25 @@ import { homeLabel } from './profile.js'
 import { icon } from './icons.js'
 
 function light(scene) {
-  scene.add(new T.HemisphereLight(0xfffaff, 0xffd0c4, 1.47))
+  const fill = new T.HemisphereLight(0xfffaff, 0xffd0c4, 1.47)
   const sun = new T.DirectionalLight(0xfff1ca, 2.29)
   sun.position.set(-6, 7, 3)
   const rim = new T.DirectionalLight(0xfffbea, 2.08)
   rim.position.set(3, 3, -7)
-  scene.add(sun, rim)
-  return sun
+  scene.add(fill, sun, rim)
+  const blue = new T.Color(0x889dff),
+    violet = new T.Color(0xbfabff),
+    indigo = new T.Color(0x735f9e)
+  function dim(k) {
+    fill.color.setHex(0xfffaff).lerp(violet, k)
+    fill.groundColor.setHex(0xffd0c4).lerp(indigo, k)
+    fill.intensity = 1.47 - 0.43 * k
+    sun.color.setHex(0xfff1ca).lerp(blue, k)
+    sun.intensity = 2.29 - 1.08 * k
+    rim.color.setHex(0xfffbea).lerp(violet, k)
+    rim.intensity = 2.08 - 0.55 * k
+  }
+  return { sun, dim }
 }
 
 export async function fittingRoom(canvas, outfit, rotationInput) {
@@ -158,7 +171,8 @@ export async function buildView(canvas) {
   scene.background = new T.Color(0x89e4ff)
   scene.fog = new T.Fog(0xfff6d5, 11, 45)
   // Only the scenery casts into this cached map. Moving toys have soft contact shadows.
-  const sun = light(scene)
+  const { sun, dim: moonlight } = light(scene)
+  const sky = nightSky(scene)
   sun.position.multiplyScalar(8)
   sun.castShadow = true
   Object.assign(sun.shadow.camera, { left: -51, right: 51, top: 51, bottom: -51, near: 1, far: 160 })
@@ -171,11 +185,11 @@ export async function buildView(canvas) {
   renderer.shadowMap.needsUpdate = true
   const camera = new T.PerspectiveCamera(49, 1, 0.09, 72)
   const photo = lens(renderer, camera)
-  const buildings = forest(scene)
+  const { buildings, dusk } = forest(scene)
   const animateWoods = woodland(scene)
   const indoors = new T.Scene()
   const roomCamera = new T.OrthographicCamera(-10, 10, 7, -7, 0.1, 80)
-  const roomSun = light(indoors)
+  const { sun: roomSun, dim: roomLight } = light(indoors)
   roomSun.position.set(-5, 14, 7)
   roomSun.castShadow = true
   Object.assign(roomSun.shadow.camera, { left: -12, right: 12, top: 11, bottom: -11, near: 1, far: 36 })
@@ -326,7 +340,10 @@ export async function buildView(canvas) {
       model.userData.eyes.awake.visible = !sleeping && !quiet
       model.userData.eyes.asleep.visible = sleeping || quiet
     }
-    if (sleeping) model.position.z += blend * 0.85
+    if (sleeping) {
+      model.position.z += blend * 0.58
+      model.position.y += blend * 0.04 * Math.sin(t * 2.35)
+    }
     const stretch = 0.016 * Math.sin(t * 3.1) + bounce * 0.24 - 0.14 * Math.sin(actor.squash * 14.6)
     model.scale.set(1 - stretch * 0.5, 1 + stretch, 1 - stretch * 0.5)
     if (model.userData.hat) {
@@ -373,7 +390,8 @@ export async function buildView(canvas) {
         'px) translate(-50%,-50%)'
     }
   }
-  function render(frame, id, yaw, pitch, dt, t) {
+  let bedside = 0
+  function render(frame, id, yaw, pitch, dt, t, darkness) {
     const p = frame.players.find((v) => v.id === id)
     if (!p) return
     if (canvas.clientWidth !== renderer.widthCSS || canvas.clientHeight !== renderer.heightCSS) {
@@ -391,6 +409,7 @@ export async function buildView(canvas) {
       playroom.home.visible = inPlayroom
       interior.home.visible = !inPlayroom
       inside = p.inside
+      bedside = 0
       const space = inside ? indoors : scene
       space.add(me.model, me.shadow)
       me.fresh = true
@@ -412,6 +431,9 @@ export async function buildView(canvas) {
       camera.position.set(x + Math.sin(yaw) * dist, height, z + Math.cos(yaw) * dist)
       camera.lookAt(x, 1.46 + p.y * 0.38, z)
       camera.updateMatrixWorld()
+      moonlight(darkness)
+      dusk(darkness)
+      sky(darkness, camera)
       buildings.forEach((building, i) => {
         const [hx, hz, r] = houses[i]
         const along = (hx - x) * Math.sin(yaw) + (hz - z) * Math.cos(yaw)
@@ -501,7 +523,11 @@ export async function buildView(canvas) {
     if (inside) {
       // A front cutaway keeps every room readable. Follow closer on narrow screens.
       const together = inPlayroom && (p.activity === 'catch' || p.activity === 'quiet')
-      const halfHeight = inPlayroom
+      roomLight(darkness * 0.92)
+      indoors.backgroundIntensity = 1 - 0.8 * darkness
+      const sleeping = p.activity === 'sleep'
+      bedside += ((sleeping ? 1 : 0) - bedside) * (1 - Math.exp(-dt * 5.8))
+      const wideHeight = inPlayroom
         ? together
           ? Math.max(
               p.activity === 'quiet' ? 3.57 : 4.63,
@@ -509,16 +535,19 @@ export async function buildView(canvas) {
             )
           : Math.max(6.63, Math.min(8.27, 8.48 / camera.aspect))
         : Math.max(7.85, Math.min(9.4, 9.65 / camera.aspect))
+      const halfHeight = T.MathUtils.lerp(wideHeight, Math.max(3.35, 2.23 / camera.aspect), bedside)
       const halfWidth = halfHeight * camera.aspect
       Object.assign(roomCamera, { left: -halfWidth, right: halfWidth, top: halfHeight, bottom: -halfHeight })
       roomCamera.updateProjectionMatrix()
-      const pan = together
+      const follow = together
         ? 0
         : T.MathUtils.clamp(x * 1.12, Math.min(0, halfWidth - 8.8), Math.max(0, 8.8 - halfWidth))
-      roomCamera.position.set(pan, together ? 9.8 : 17.26, 18.3)
-      roomCamera.lookAt(pan, together ? 1.19 : 0.76, 0.5)
-      if (inPlayroom) playroom.animate(p, frame.time, hello)
-      else interior.animate(p, frame.time)
+      const pan = T.MathUtils.lerp(follow, furniture[0].x + 0.22, bedside)
+      const centreZ = T.MathUtils.lerp(0.5, furniture[0].z + 0.46, bedside)
+      roomCamera.position.set(pan, together ? 9.8 : 17.26, centreZ + 17.8 - bedside * 5.25)
+      roomCamera.lookAt(pan, together ? 1.19 : 0.76 + 0.75 * bedside, centreZ)
+      if (inPlayroom) playroom.animate(p, frame.time, hello, darkness)
+      else interior.animate(p, frame.time, darkness)
       renderer.render(indoors, roomCamera)
       return
     }
@@ -531,7 +560,7 @@ export async function buildView(canvas) {
         stink ? 0.66 + ((i * 0.31 + t) % 1) * 1.57 : 1 + (i % 13) * 0.45 + 0.32 * Math.sin(i + t),
         Math.sin(i * 2.4 + t * 0.23) * r,
       )
-      transform.scale.setScalar(stink ? 1.9 : 0.42 + 0.28 * Math.sin(i + t * 2))
+      transform.scale.setScalar(stink ? 1.9 : (0.42 + 0.28 * Math.sin(i + t * 2)) * (1 + darkness * 1.2))
       motes.setColorAt(i, new T.Color(stink ? 0x9efd65 : 0xfff7a3))
       transform.updateMatrix()
       motes.setMatrixAt(i, transform.matrix)

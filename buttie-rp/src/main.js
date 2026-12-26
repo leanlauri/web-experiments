@@ -1,4 +1,5 @@
 import './style.css'
+import { daylight } from './daylight.js'
 import { trails, outside } from './trails.js'
 import { drawMap } from './trailMap.js'
 import { controls, readController, controllerHelp, usingController, focusMenu } from './controller.js'
@@ -110,6 +111,7 @@ function help() {
     <p>Fart to let off some stink. Pooping leaves the meter just where it was! Watch for hearts when friends come back.</p>
     <p>Follow a path between cottages or pick a Forest walk. The loop connects all four clearings. White dots are other players.</p>
     <p>Tap My door to find your cottage. Pick a snack at the table, or take a bath to freshen up.</p>
+    <p>At night, go inside your cottage and choose Sleep until morning. Move or press Wake up to get up early. By day, take a short nap beside the bed.</p>
     <p>Meet Butko outside or in your playroom. Pass the ball back or sit quietly together. Move to finish.</p>
     <p>Open Characters to change your name, hat and accessories.</p>
     <div id="guide">${
@@ -455,7 +457,7 @@ function act(action) {
   if (action === 'use') {
     const p = session.frame.players.find((p) => p.id === session.id)
     const target = interaction(p, session.frame.villagers[0], session.frame.time)
-    if (!target || (p.activity && !p.playroom)) return
+    if (!target) return
     if (target.action === 'food') return foodMenu()
     if (target.action === 'twin') return twinMenu(p.playroom)
     if (['pass', 'finish'].includes(target.action)) action = target.action
@@ -590,6 +592,23 @@ function loop(s, now) {
     if (p.inside) yaw = pitch = 0
     clearInput()
   }
+  const clock = daylight(frame.time)
+  if (s.night !== clock.night || s.seconds !== clock.seconds) {
+    const timer = $('#clock')
+    timer.classList.toggle('night', clock.night)
+    timer.innerHTML =
+      icon(clock.night ? 'moon' : 'sun') +
+      (clock.night ? 'Night · Dawn in ' : 'Day · Night in ') +
+      clock.seconds +
+      's'
+    if (s.night !== undefined && s.night !== clock.night)
+      tip(
+        clock.night ? 'Bedtime! You can sleep in your cottage.' : 'Good morning, ' + p.displayName + '!',
+        3500,
+      )
+    s.night = clock.night
+    s.seconds = clock.seconds
+  }
   const action = interaction(p, frame.villagers[0], frame.time)
   $('#trail').hidden = p.inside
   $('#trail span').textContent = outside(p) ? 'Back to village' : 'Forest walk'
@@ -598,7 +617,7 @@ function loop(s, now) {
   s.atDoor = action?.action === 'enter'
   $('#doorway span').textContent =
     homeLabel(p) + (p.inside ? ' · Go outside' : s.atDoor ? ' · Enter home' : ' · My door')
-  $('#use').hidden = !action || (!!p.activity && !p.playroom)
+  $('#use').hidden = !action
   $('#use span').textContent = action?.label || ''
   const stinky = p.stink >= smelly
   if (stinky && !s.stinky) tip('Phew! Try a fart or a bubble bath!')
@@ -632,7 +651,8 @@ function loop(s, now) {
       berry: 'Sweet strawberry!',
       pancakes: 'Mmm, pancakes!',
       cupcake: 'Sprinkles! ♥',
-      sleep: 'Zzz…',
+      sleep: clock.night ? 'Sweet dreams, ' + p.displayName + '!' : 'Time for a nap…',
+      wake: 'Wide awake!',
       sit: 'So cosy!',
       taco: 'Crunch! Taco time!',
       wash: 'Squeaky clean!',
@@ -666,5 +686,5 @@ function loop(s, now) {
     }
   }
   drawMap(p, frame.players, yaw)
-  view.render(frame, s.id, yaw, pitch, dt, now / 1000)
+  view.render(frame, s.id, yaw, pitch, dt, now / 1000, clock.darkness)
 }

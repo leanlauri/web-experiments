@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { bedtime, nightWindow } from './night.js'
 import { pieces } from './toys.js'
 import { furniture } from './house.js'
 
@@ -133,8 +134,10 @@ export function makeInterior() {
       )
     }
   }
+  const panes = []
   function windowAt(x, y, w) {
     const z = -5.85
+    panes.push(nightWindow(home, x, y, z + 0.242, w, 2.24))
     soft(wood, x, y, z, w + 0.31, 2.52, 0.26)
     box(0x7ad4fa, x, y, z + 0.13, w, 2.24, 0.088)
     ball(0xffed75, x + w * 0.25, y + 0.53, z + 0.19, 0.34, 0.34, 0.046)
@@ -237,7 +240,27 @@ export function makeInterior() {
   ball(vanilla, -2.91, 0.61, -4.37, 0.094)
   disc(rose, -2.91, 1.13, -5.11, 0.34, 0.12, 0.34)
   disc(honey, -2.91, 1.47, -5.11, 0.064, 0.63, 0.064)
-  put('tub', 0xffcd48, -2.91, 1.91, -5.11, 0.51, 0.73, 0.51, Math.PI)
+  const sleep = bedtime(home, bed)
+  const quilt = new T.Group()
+  const cover = roomBuilder(quilt)
+  cover.put('cushion', 0xaf80de, 0, 0.49, 0, 3.4, 1.04, 1.94)
+  cover.put('cushion', 0xffd4ee, 0, 0.94, -0.74, 3.46, 0.33, 0.51)
+  for (let i = 0; i < 5; i++)
+    for (let j = 0; j < 2; j++)
+      cover.put(
+        'cheek',
+        (i + j) % 2 ? pink : vanilla,
+        (i - 2) * 0.54,
+        1.014,
+        -0.15 + j * 0.58,
+        2.4,
+        2.4,
+        1,
+        -Math.PI / 2,
+      )
+  cover.finish()
+  quilt.position.set(bed.x, 1.17, -2.52)
+  home.add(quilt)
   ball(vanilla, -2.91, 2.26, -5.11, 0.106)
   box(wood, -1.69, 2.81, -5.74, 2.27, 0.14, 0.53)
   for (let i = 0; i < 5; i++)
@@ -355,7 +378,11 @@ export function makeInterior() {
     foam = new T.MeshStandardMaterial({ color: 0xbcefff, roughness: 0.26, transparent: true, opacity: 0.66 })
   for (let i = 0; i < 16; i++) bubbles.add(new T.Mesh(pieces.bead, foam))
   home.add(bubbles)
-  function animate(player, t) {
+  function animate(player, t, darkness) {
+    quilt.visible = player.activity === 'sleep'
+    quilt.scale.y = 1 + 0.025 * Math.sin(t * 2.35)
+    sleep(quilt.visible, t, darkness)
+    for (const pane of panes) pane.material.opacity = darkness
     const snack = menu[player.activity]
     for (const food of Object.values(menu)) food.visible = snack === food
     if (snack) {

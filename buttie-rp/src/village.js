@@ -181,7 +181,10 @@ export class Game {
     this.time += dt
     for (const p of this.players.values()) {
       if (p.inside) {
-        if (p.dx || p.dz || (p.finish && this.time >= p.finish)) p.activity = ''
+        if (p.dx || p.dz || (p.finish && this.time + 0.0005 >= p.finish)) {
+          p.activity = ''
+          delete p.finish
+        }
         moveInside(p, dt)
       } else move(p, p.dx * 5, p.dz * 5, dt, 0.72)
       if (p.turn && !p.dx && !p.dz && !p.activity) p.angle = (p.angle + p.turn * 2.35 * dt) % (2 * Math.PI)

@@ -1,3 +1,5 @@
+import { daylight } from './daylight.js'
+
 // Home coordinates are private to each player. Both modes use these same door,
 // furniture and interaction positions. The client never chooses whose door opens.
 export const homes = [
@@ -65,6 +67,8 @@ export function interaction(p, twin, time = 0) {
     if (Math.abs(p.x) < 1.9 && p.z > 3.32) return { action: 'back', label: 'Back to house' }
     return twinPrompt
   }
+  if (p.activity === 'sleep') return { action: 'wake', label: 'Wake up' }
+  if (p.activity) return null
   if (Math.abs(p.x) < 1.05 && p.z < 0.24 && p.z > -2.25) return { action: 'playroom', label: 'Playroom' }
   if (Math.abs(p.x) < 1.9 && p.z > 4.75) return exit
   let nearest = null,
@@ -75,6 +79,11 @@ export function interaction(p, twin, time = 0) {
       nearest = item
       range = distance
     }
+  }
+  // At bedtime the open floor also offers a shortcut. Nearby furniture keeps its own prompt.
+  if (!nearest || nearest.action === 'sleep') {
+    const clock = daylight(time)
+    if (clock.night) return { action: 'sleep', label: 'Sleep until morning', until: clock.next }
   }
   return nearest
 }
@@ -139,7 +148,11 @@ export function useHome(p, shortcut, time, cooldown, choice) {
   if (action === 'playroom' || action === 'back') return visitTwin(p, 'playroom', time)
   if (action === 'finish' || action === 'pass') return visitTwin(p, action, time)
   if (p.until[action] > time) return
-  if (action === 'enter' || action === 'door' || action === 'exit') {
+  if (action === 'wake') {
+    delete p.until.sleep
+    p.activity = ''
+    delete p.finish
+  } else if (action === 'enter' || action === 'door' || action === 'exit') {
     p.playroom = false
     p.inside = action === 'enter'
     const spawn = p.inside ? { x: 0, z: 2.85, angle: 0 } : door
@@ -147,7 +160,12 @@ export function useHome(p, shortcut, time, cooldown, choice) {
   } else {
     if (p.activity) return
     p.activity = action
-    p.finish = time + target.duration
+    p.finish = target.until ?? time + target.duration
+    if (action === 'sleep' && target.until) {
+      // The bedtime shortcut leaves the player beside the bed on waking.
+      const bed = furniture[0]
+      Object.assign(p, { x: bed.x + bed.w / 2 + 0.68, z: bed.z + 0.35, dx: 0, dz: 0, speed: 0 })
+    }
     p.angle = 0
     p.vy = p.y = 0
     if (action === 'wash' || action === 'flush') p.stink = 0

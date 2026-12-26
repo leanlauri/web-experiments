@@ -348,6 +348,27 @@ kbd {
   justify-content: space-between;
   align-items: center;
 }
+#clock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.32em;
+  font-size: 0.83em;
+  margin: 0.36em -0.32em -0.31em;
+  padding: 0.13em 0.2em;
+  border-radius: 1em;
+  background: #ffe9b0;
+  white-space: nowrap;
+}
+#clock.night {
+  color: #fff1c8;
+  background: #514783;
+}
+#clock svg {
+  width: 1.28em;
+  height: 1.28em;
+  stroke-linecap: round;
+}
 #pals {
   color: #d54d89;
   font-size: 0.87em;

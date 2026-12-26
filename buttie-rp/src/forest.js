@@ -139,7 +139,7 @@ function lawn(rng) {
   return grass
 }
 
-function cottage(x, z, r, color) {
+function cottage(x, z, r, color, glass) {
   const home = new T.Group()
   home.position.set(x, 0, z)
   home.rotation.y = Math.atan2(-x, -z)
@@ -147,8 +147,7 @@ function cottage(x, z, r, color) {
   const { put, sphere, cube, ring, trunk, finish } = garden(home)
   const cream = 0xffe7b0,
     wood = 0x884433,
-    trim = 0xc36d37,
-    light = 0xffcf59
+    trim = 0xc36d37
   const profile = (points) =>
     new T.LatheGeometry(
       points.map(([a, b]) => new T.Vector2(a, b)),
@@ -223,7 +222,11 @@ function cottage(x, z, r, color) {
     const px = Math.sin(a) * d,
       pz = Math.cos(a) * d
     put(ring, wood, px, y, pz, size, size, size, 0, a)
-    put(sphere, light, px, y, pz, size, size, 0.046, 0, a)
+    const window = new T.Mesh(sphere, glass)
+    window.position.set(px, y, pz)
+    window.rotation.y = a
+    window.scale.set(size, size, 0.046)
+    home.add(window)
     for (const vertical of [true, false]) {
       put(
         cube,
@@ -275,7 +278,8 @@ export function forest(scene) {
   const rng = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
   const pick = (arr) => arr[Math.floor(rng() * arr.length)]
   const { put, sphere, bud, trunk, finish } = garden(scene)
-  scene.add(lawn(rng))
+  const grass = lawn(rng)
+  scene.add(grass)
   const shadows = new T.Mesh(
     new T.PlaneGeometry(105, 105),
     new T.ShadowMaterial({
@@ -288,7 +292,8 @@ export function forest(scene) {
   shadows.position.y = 0.006
   shadows.receiveShadow = true
   scene.add(shadows)
-  const cottages = houses.map((args) => cottage(...args))
+  const glass = new T.MeshLambertMaterial({ color: 0xffcf59, emissive: 0xff9f37, emissiveIntensity: 0 })
+  const cottages = houses.map((args) => cottage(...args, glass))
   scene.add(...cottages)
   const leaves = [0x81bf46, 0x459962, 0x70b74c, 0x60b365, 0xb6d849]
   const petals = [0xff79ad, 0xfffcdd, 0xffe542, 0xffb5c7, 0xfef1ff, 0xd7acff]
@@ -457,5 +462,10 @@ export function forest(scene) {
       scene.add(pennant)
     }
   }
-  return cottages
+  const moonlight = new T.Color(0x667dcc)
+  function dusk(amount) {
+    grass.material.color.setHex(0xffffff).lerp(moonlight, amount)
+    glass.emissiveIntensity = amount * 1.5
+  }
+  return { buildings: cottages, dusk }
 }

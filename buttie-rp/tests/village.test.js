@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { daylight } from '../src/daylight.js'
 import { trails, worldRadius, villageRadius, loopRadius, outside, trees } from '../src/trails.js'
 import assert from 'node:assert/strict'
 import { doors, furniture, interaction } from '../src/house.js'
@@ -445,4 +446,80 @@ test('Trail shortcuts preserve players and stink, reject invalid routes and stay
   walk(0)
   assert.ok(p.inside)
   assert.equal(distance(p, pos), 0)
+})
+
+test('Sunset and dawn follow the shared room clock on every cycle', () => {
+  const game = new Game()
+  assert.deepEqual(daylight(0), { night: false, seconds: 45, next: 45, darkness: 0 })
+  tick(game, 45 * 30)
+  assert.deepEqual(daylight(game.time), { night: true, seconds: 40, next: 85, darkness: 0.5 })
+  assert.equal(daylight(51).darkness, 1)
+  assert.equal(daylight(84.9).night, true)
+  assert.equal(daylight(85).night, false)
+  assert.equal(daylight(85).seconds, 80)
+  assert.equal(daylight(165).night, true)
+  assert.equal(daylight(205).night, false)
+})
+
+test('Nighttime sleep lasts until dawn while another player can roam outside', () => {
+  const game = new Game(),
+    sleeper = game.addPlayer(),
+    walker = game.addPlayer()
+  use(game, sleeper, 'home')
+  use(game, sleeper)
+  assert.equal(interaction(sleeper), null)
+  game.frame() // Flush the public walk to the door before testing indoor privacy.
+  game.time = 58
+  const prompt = () => interaction(sleeper, undefined, game.time)?.label
+  assert.equal(prompt(), 'Sleep until morning')
+  use(game, sleeper, 'stink')
+  use(game, sleeper)
+  assert.equal(prompt(), 'Wake up')
+  assert.equal(sleeper.finish, 85)
+  assert.equal(sleeper.stink, 100)
+  assert.equal(game.time, 58)
+  const frame = privateFrame(game.frame(), walker.id)
+  assert.equal(frame.players[0].activity, undefined)
+  assert.ok(frame.events.every((e) => e.id !== sleeper.id))
+  const { ux, uz } = trails[0]
+  game.input(walker.id, { dx: ux, dz: uz, action: 'trail', trail: 0 })
+  game.input(walker.id, { dx: ux, dz: uz })
+  tick(game, 27 * 30 - 1)
+  assert.ok(outside(walker) && Math.hypot(walker.x, walker.z) > 35)
+  assert.equal(sleeper.activity, 'sleep')
+  game.tick()
+  assert.equal(sleeper.activity, '')
+  assert.equal(prompt(), 'Take a nap')
+  assert.equal(sleeper.stink, 100)
+  use(game, sleeper)
+  tick(game, 119)
+  assert.equal(sleeper.activity, 'sleep')
+  game.tick()
+  assert.equal(sleeper.activity, '')
+})
+
+test('Sleep is optional, respects nearby furniture, and can end by prompt or movement', () => {
+  const game = new Game(),
+    p = game.addPlayer()
+  game.time = 60
+  use(game, p, 'home')
+  assert.equal(interaction(p, undefined, game.time).action, 'enter')
+  use(game, p)
+  p.x = 3
+  assert.equal(interaction(p, undefined, game.time).action, 'food')
+  p.x = 0
+  use(game, p)
+  use(game, p)
+  assert.equal(p.activity, '')
+  assert.equal(game.frame().events.at(-1).action, 'wake')
+  tick(game, 6)
+  use(game, p)
+  assert.equal(p.activity, 'sleep')
+  game.input(p.id, { dx: 1, dz: 0 })
+  game.tick()
+  assert.equal(p.activity, '')
+  assert.equal(p.finish, undefined)
+  assert.equal(daylight(game.time).night, true)
+  use(game, p, 'playroom')
+  assert.equal(interaction(p, undefined, game.time).action, 'twin')
 })

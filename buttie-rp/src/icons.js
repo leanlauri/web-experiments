@@ -1,4 +1,6 @@
 const shapes = {
+  moon: '<path fill="#ffe998" d="M22 25A13 13 0 0 1 11 3a13.6 13.6 0 1 0 18 19 13 13 0 0 1-7 3Z"/><path fill="#fff5c3" d="m22 3 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/>',
+  sun: '<path stroke="#d97d36" stroke-width="3" d="M16 2v3m0 22v3M2 16h3m22 0h3M6 6l2 2m16 16 2 2M6 26l2-2M24 8l2-2"/><circle cx="16" cy="16" r="8" fill="#ffd648" stroke="#dd762e" stroke-width="2"/>',
   trees:
     '<path fill="#b46b47" d="M7 14h5v15H7zM20 14h5v15h-5z"/><path fill="#b4e56b" d="M9 5 1 17h3l-3 6h17l-4-6h3Z"/><path fill="#57cc8a" d="M22 2 14 15h3l-4 7h18l-4-7h3Z"/>',
   pond: '<ellipse cx="16" cy="23" rx="14" ry="6" fill="#6ee9fc"/><path d="M4 13h8v5H4z" fill="#ff8035"/><path d="M18 15a6 6 0 1 0-9 1q-3 9 9 8 9 0 10-11-6 4-10 2" fill="#ffdb42"/><circle cx="12" cy="11" r="1"/>',

@@ -22,6 +22,12 @@ Your Butty number matches the sign on your mushroom cottage. It stays yours unti
 
 Walk up to the bed to nap or sit on the sofa in the living room. At the kitchen table, choose a taco, pancakes, a strawberry or a cupcake. None of the snacks make you stinky. The toilet and bubble bath both clear the meter. Move to finish an activity early. Walk to the mat or tap **Go outside** to return to the village.
 
+## Bedtime
+
+The village clock counts down to night and dawn. A new village starts with 45 seconds of daylight. After that, each night lasts 40 seconds and each day lasts 80 seconds.
+
+At night enter your cottage and choose **Sleep until morning** at the entrance or beside the bed. Press **R**, use the right face button on your controller or tap the prompt. Your plush wakes up at dawn. Choose **Wake up** or move to get up early. In multiplayer, everyone shares the clock and friends can keep playing while you sleep. During daylight the bed still offers a four-second nap.
+
 ## Play with Butko
 
 Use the star mat in the hall or tap **Playroom** inside your cottage. Choose **Meet Butko** to say hello, play catch or have a quiet moment. You can also walk up to Butko outside to say hello or go to your playroom together.

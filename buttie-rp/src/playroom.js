@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { nightWindow } from './night.js'
 import { roomBuilder } from './interior.js'
 import { ball, rainbow, villager } from './toys.js'
 import { catchX, flight } from './house.js'
@@ -70,6 +71,7 @@ export function makePlayroom(disk) {
       put('pennant', paints[(i + (s + 1) * 2) % 5], x, y - 0.259, -4.43, 0.55, 0.66, 1)
     }
   }
+  const pane = nightWindow(home, 0, 2.88, -4.335, 2.4, 2.4, true)
   orb(sky, 0, 2.88, -4.565, 1.33, 1.33, 0.087)
   ring(ivory, 0, 2.88, -4.469, 1.45, 0.99, 1.45, Math.PI / 2)
   orb(butter, 0.43, 3.24, -4.418, 0.357, 0.357, 0.061)
@@ -175,7 +177,8 @@ export function makePlayroom(disk) {
   }
   home.add(twin, shadow, toy)
   let greeting = -10
-  function animate(player, t, hello) {
+  function animate(player, t, hello, darkness) {
+    pane.material.opacity = darkness
     if (hello) greeting = t
     const quiet = player.activity === 'quiet',
       playing = player.activity === 'catch'
