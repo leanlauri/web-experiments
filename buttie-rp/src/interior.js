@@ -368,7 +368,9 @@ export function makeInterior() {
     plate.position.set(x, 1.37, table.z)
     plate.scale.setScalar(0.81)
     plate.rotation.y = -0.28
-    home.add(plate, food)
+    const second = food.clone()
+    food.userData.second = second
+    home.add(plate, food, second)
   })
   // The mat marks the way back out.
   soft(aqua, 0, 0.035, 5.44, 2.95, 0.11, 1.03)
@@ -384,11 +386,14 @@ export function makeInterior() {
     sleep(quilt.visible, t, darkness)
     for (const pane of panes) pane.material.opacity = darkness
     const snack = menu[player.activity]
-    for (const food of Object.values(menu)) food.visible = snack === food
+    for (const food of Object.values(menu)) food.userData.second.visible = food.visible = snack === food
     if (snack) {
       snack.position.set(player.x, 0.99 + 0.13 * Math.cos(t * 14), player.z + 0.84)
-      snack.rotation.z = 0.14 * Math.sin(t * 14)
+      const second = snack.userData.second
+      second.position.set(player.twin.x, snack.position.y, player.twin.z + 0.84)
+      second.rotation.z = snack.rotation.z = 0.14 * Math.sin(t * 14)
       snack.scale.setScalar(Math.min(1.34, Math.max(0, player.finish - t) * 1.8))
+      second.scale.copy(snack.scale)
     }
     bubbles.visible = player.activity === 'wash' || player.activity === 'flush'
     if (bubbles.visible) {

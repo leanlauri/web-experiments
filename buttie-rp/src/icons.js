@@ -1,4 +1,16 @@
 const shapes = {
+  expand: '<path d="M5 13V5h8m6 0h8v8m0 6v8h-8m-6 0H5v-8" stroke-width="3" fill="none"/>',
+  shrink: '<path d="M5 13h8V5m6 0v8h8m0 6h-8v8m-6 0v-8H5" stroke-width="3" fill="none"/>',
+  butterfly:
+    '<path d="M16 14C8-3-5 5 6 17c-6 10 5 14 10 4 5 10 16 6 10-4C37 5 24-3 16 14Z" fill="#b690fa"/><path d="M16 23V12l-4-5m4 5 4-5"/><g fill="#ffdd70" stroke="none"><circle cx="9" cy="12" r="3"/><circle cx="23" cy="12" r="3"/></g>',
+  star: '<path d="m16 2 4 9 10 1-7.5 7 2 10L16 24l-9 5 2-10-7-7 10-1Z" fill="#ffce47"/>',
+  blocks:
+    '<rect x="2" y="16" width="14" height="13" rx="2" fill="#ff83ad"/><rect x="16" y="16" width="14" height="13" rx="2" fill="#77decb"/><rect x="9" y="3" width="14" height="13" rx="2" fill="#ffd94b"/><path d="M7 23h3m12 0h3m-10-13h2"/>',
+  train:
+    '<path d="M3 22V6h12v8h5V8h5v6q5 1 4 8Z" fill="#ff7896"/><path d="M1 6h16M8 11h2"/><g fill="#ffd755"><circle cx="9" cy="24" r="5"/><circle cx="23" cy="24" r="4"/></g>',
+  tent: '<path d="m16 6 14 21H2Z" fill="#ffa1bb"/><path d="m16 15 6 12H10Z" fill="#754277"/><path d="m13 2 4 6m2-6-4 6"/>',
+  book: '<path d="M16 8Q10 4 2 6v19q8-2 14 2 6-4 14-2V6Q22 4 16 8Z" fill="#fff6dc"/><path d="M16 8v18M6 12h6m-6 5h4m10-5h6m-6 5h4"/>',
+  box: '<rect x="4" y="10" width="24" height="18" rx="3" fill="#f2bc64"/><rect x="2" y="5" width="28" height="8" rx="2" fill="#ffdf91"/><path d="M13 18h6"/>',
   moon: '<path fill="#ffe998" d="M22 25A13 13 0 0 1 11 3a13.6 13.6 0 1 0 18 19 13 13 0 0 1-7 3Z"/><path fill="#fff5c3" d="m22 3 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/>',
   sun: '<path stroke="#d97d36" stroke-width="3" d="M16 2v3m0 22v3M2 16h3m22 0h3M6 6l2 2m16 16 2 2M6 26l2-2M24 8l2-2"/><circle cx="16" cy="16" r="8" fill="#ffd648" stroke="#dd762e" stroke-width="2"/>',
   trees:

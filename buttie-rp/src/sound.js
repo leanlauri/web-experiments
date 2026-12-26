@@ -25,7 +25,17 @@ export function play(name) {
     tone.stop(t + length + 0.02)
   }
   if (name === 'quiet' || name === 'finish') return
-  if (name === 'opening' || name === 'ending') {
+  if (name === 'train' || name === 'whistle') {
+    for (const delay of [0, 0.24]) {
+      note(593, 704, 0.38, 'sine', delay)
+      note(742, 880, 0.38, 'sine', delay, 0.055)
+    }
+  } else if (name === 'tumble') {
+    for (let i = 0; i < 6; i++) note(450 - i * 39, 110, 0.14, 'triangle', 0.085 * i)
+  } else if (name === 'stack') note(400, 787, 0.21, 'triangle')
+  else if (['made', 'think', 'hang'].includes(name)) {
+    for (const [i, pitch] of [523, 659, 784, 1047].entries()) note(pitch, pitch, 0.47, 'sine', 0.105 * i)
+  } else if (name === 'opening' || name === 'ending') {
     const notes = name === 'opening' ? [392, 523, 659, 784, 1047] : [784, 659, 587, 523]
     notes.forEach((hz, i) => note(hz, hz, i === notes.length - 1 ? 0.64 : 0.3, 'sine', i * 0.15, 0.075))
   } else if (name === 'pass' || name === 'catch') {

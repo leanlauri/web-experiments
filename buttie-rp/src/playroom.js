@@ -1,7 +1,9 @@
 import * as T from 'three'
 import { nightWindow } from './night.js'
 import { roomBuilder } from './interior.js'
-import { ball, rainbow, villager } from './toys.js'
+import { workshop, blockSet } from './workshop.js'
+import { trainAngle } from './play.js'
+import { ball, villager } from './toys.js'
 import { catchX, flight } from './house.js'
 
 const ivory = 0xfff8de,
@@ -16,7 +18,7 @@ const ivory = 0xfff8de,
   pink = 0xffbed7
 const paints = [rose, butter, teal, purple, sky]
 
-export function makePlayroom(disk) {
+export function makePlayroom() {
   const home = new T.Group()
   const { put, finish } = roomBuilder(home)
   const soft = (...args) => put('cushion', ...args)
@@ -111,30 +113,12 @@ export function makePlayroom(disk) {
     soft(ivory, shelf, 0.222 + i * 1.178, -3.962, 3.83, 0.19, 1.28)
     soft(0xf39f61, shelf + (i - 1) * 1.764, 1.359, -3.975, 0.163, 2.442, 1.21)
   }
-  for (let i = 0; i < 2; i++) {
-    for (let j = 0; j < 4; j++) {
-      const x = shelf + (i === 0 ? -1.49 : 0.312) + j * 0.34,
-        y = i === 0 ? 0.31 : 1.48
-      const h = 0.64 + ((j + i) % 3) * 0.13
-      box(paints[(j + i) % 5], x, y + h / 2, -3.784, 0.31, h, 0.731)
-      box(ivory, x, y + 0.167, -3.405, 0.26, 0.071, 0.04)
-    }
-  }
-  for (let i = 0; i < 2; i++) {
-    soft(i ? rose : butter, shelf + (i ? -0.87 : 0.87), i ? 1.856 : 0.68, -3.795, 1.39, 0.693, 0.935)
-    soft(ivory, shelf + (i ? -0.87 : 0.87), i ? 1.92 : 0.73, -3.313, 0.46, 0.127, 0.087)
-  }
+  const animateWorkshop = workshop(home)
+  const animateBlocks = blockSet(home)
   for (let i = 0; i < 5; i++) {
     const x = 3.23 + i * 0.65
     soft(paints[i], x, 2.964, -3.929, 0.603, 0.61, 0.61)
     star(x, 2.993, -3.61, 0.38, ivory)
-  }
-  for (let i = 0; i < 6; i++) {
-    const row = i < 3 ? 0 : i < 5 ? 1 : 2
-    const x = -5.87 + [0, 1, 2, 0.5, 1.5, 1][i] * 0.81
-    soft(paints[(i + 2) % 5], x, 0.407 + row * 0.797, 2.56, 0.79, 0.79, 0.79)
-    if (i % 2) star(x, 0.427 + row * 0.797, 2.969, 0.47, ivory)
-    else put('cheek', ivory, x, 0.427 + row * 0.797, 2.969, 4.4)
   }
   // An oval railway with three carriages that follow the tangent of the track.
   const train = []
@@ -154,14 +138,15 @@ export function makePlayroom(disk) {
       part('panel', butter, -0.151, 0.592, 0, 0.305, 0.363, 0.39)
       part('panel', navy, -0.151, 0.796, 0, 0.39, 0.08, 0.494)
       part('disc', navy, 0.174, 0.515, 0, 0.075, 0.217, 0.075)
-    } else part('bead', i === 1 ? butter : sky, 0, 0.45, 0, 0.193)
+    }
     complete()
     home.add(car)
     train.push(car)
   }
   finish()
-  const twin = rainbow(1, true),
-    shadow = disk.clone()
+  const steam = new T.Group()
+  for (let i = 0; i < 4; i++) ball(steam, ivory, 0, 0, 0, 0.12)
+  train[0].add(steam)
   const toy = new T.Group()
   ball(toy, rose, 0, 0, 0, 0.363)
   for (const s of [-1, 1]) ball(toy, butter, 0, s * 0.144, 0, 0.356, 0.116, 0.356)
@@ -175,7 +160,7 @@ export function makePlayroom(disk) {
     hearts.push(puff)
     home.add(puff)
   }
-  home.add(twin, shadow, toy)
+  home.add(toy)
   let greeting = -10
   function animate(player, t, hello, darkness) {
     pane.material.opacity = darkness
@@ -183,35 +168,87 @@ export function makePlayroom(disk) {
     const quiet = player.activity === 'quiet',
       playing = player.activity === 'catch'
     const wave = t - greeting < 2.1
-    const x = quiet ? 0.91 : playing ? catchX : 1.57
-    const z = playing || quiet ? 0.65 : 0.02
-    const hop = wave ? Math.abs(Math.sin((t - greeting) * 8)) * 0.45 : 0
-    twin.position.set(x, 0.133 + hop, z)
-    shadow.position.set(x, 0.137, z)
-    twin.rotation.y = quiet ? 0 : playing ? -0.76 : Math.atan2(player.x - x, player.z - z)
-    twin.rotation.z = quiet ? 0.148 : 0.053 * Math.sin(t * 3)
-    twin.scale.y = 1 + Math.sin(t * (quiet ? 1.78 : 3.2)) * 0.026
-    twin.userData.eyes.awake.visible = !quiet
-    twin.userData.eyes.asleep.visible = quiet
+    const { x, z } = player.twin
+    const inTent = player.activity === 'tent'
+    bear.visible = !inTent
+    animateWorkshop(player, t)
+    animateBlocks(player, t)
     toy.visible = playing
     if (playing) {
       const f = Math.max(0, Math.min(2, (player.ballAt - t) / flight))
       const u = 1 - Math.abs(1 - f)
       toy.position.set((2 * u - 1) * (catchX - 0.837), 1.177 + 6.6 * u * (1 - u), 1.157)
       toy.rotation.z = 4.8 * f
-      twin.position.y += 0.245 * Math.max(0, 1 - Math.abs(f - 1) * 5)
     }
     hearts.forEach((heart, i) => {
       const u = (t * 0.342 + i * 0.25) % 1
-      heart.visible = quiet || wave
+      heart.visible = quiet || wave || inTent
       heart.position.set((quiet ? 0 : x) + 0.48 * Math.sin(i * 2.35 + t * 1.52), 2.174 + 1.851 * u, z)
-      heart.scale.setScalar(Math.sin(Math.PI * u))
+      if (inTent) heart.position.set(tent + 0.29 * Math.sin(t * 1.52 + i * 2.35), 1.5 + 0.9 * u, -1)
+      heart.scale.setScalar(Math.sin(Math.PI * u) * (inTent ? 0.65 : 1))
+    })
+    steam.visible = player.toys?.speed !== 0
+    steam.children.forEach((puff, i) => {
+      const u = (t * 1.35 + i / 4) % 1
+      puff.position.set(0.17 - 0.42 * u, 0.64 + u * 0.68, 0)
+      puff.scale.setScalar(0.092 * Math.sin(Math.PI * u))
     })
     train.forEach((car, i) => {
-      const a = t * 0.807 - i * 0.731
+      const a = trainAngle(player.toys, t) - i * 0.731
       car.position.set(4.68 + 1.38 * Math.sin(a), 0.091, 2.27 + 0.987 * Math.cos(a))
       car.rotation.y = Math.atan2(0.987 * Math.sin(a), 1.38 * Math.cos(a))
     })
   }
   return { home, animate }
+}
+
+// Miniature poses stay separate from the player's walkable dismount point.
+export function playPose(p, t, twin) {
+  if (p.activity === 'tent') {
+    return { x: -4.62 + (twin ? 0.51 : -0.51), y: 0.51, z: -1.6, angle: twin ? -0.16 : 0.16, scale: 0.54 }
+  }
+  if (p.activity === 'train') {
+    const a = trainAngle(p.toys, t) - (twin ? 2 : 1) * 0.731
+    return {
+      x: 4.68 + 1.38 * Math.sin(a),
+      z: 2.27 + 0.987 * Math.cos(a),
+      angle: 0.72 * Math.cos(a),
+      y: 0.51,
+      scale: 0.33,
+    }
+  }
+}
+
+// Frame each toy at its own height. Portrait views pan across the room with the pair.
+export function playCamera(p, aspect, time) {
+  const shot = (x, y, z, vertical, horizontal, rise) => ({
+    x,
+    y,
+    z,
+    h: Math.max(vertical, horizontal / aspect),
+    rise,
+  })
+  switch (p.activity) {
+    case 'tent':
+      return shot(-4.62, 1.32, -1.52, 2.3, 1.9, 4.2)
+    case 'train':
+      return shot(4.68, 0.34, 2.27, 2.16, 2.17, 13.3)
+    case 'blocks':
+      return shot(-3.52, 1.83, 2.56, 3.8, 3.15, 7.6)
+    case 'craft':
+    case 'box':
+    case 'book':
+      return shot(0, 0.76, 0.62, 2.86, 2.79, 11)
+    case 'quiet':
+      return shot(0, 1.14, 0.65, 2.89, 2.47, 8.8)
+    case 'catch':
+      return shot(0, 1.13, 0.65, 3.55, 3.8, 9.8)
+    default: {
+      if (p.toys?.hungUntil > time && !p.speed) return shot(0, 1.47, -2.44, 3.95, 3.72, 6.5)
+      const cam = shot(0, 0.59, p.z * 0.5, 4.36, 3.08, 14)
+      const reach = Math.max(0, 7.38 - cam.h * aspect)
+      cam.x = T.MathUtils.clamp((p.x + p.twin.x) / 2, -reach, reach)
+      return cam
+    }
+  }
 }

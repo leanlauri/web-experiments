@@ -133,6 +133,39 @@ try {
   await a.click('#use')
   await a.click('[data-twin=quiet]')
   await a.locator('#use', { hasText: 'Get up' }).click()
+  await a.locator('#use', { hasText: 'Meet Butko' }).click()
+  await a.click('[data-twin=think]')
+  await a.waitForFunction(
+    () => document.querySelectorAll('.thought[data-idea=butterfly]:not([hidden])').length === 2,
+  )
+  for (const label of ['Make a paper butterfly', 'Fold the wings', 'Add spots', 'Hang it up']) {
+    await a.locator('#use', { hasText: label }).click()
+    await a.waitForTimeout(280)
+  }
+  await a.locator('#tip', { hasText: 'Up on our wall' }).waitFor()
+  const pickToy = async (name) => {
+    await a.click('#toys')
+    await a.click('[data-play=' + name + ']')
+  }
+  await pickToy('cupboard')
+  await a.click('[data-play=book][data-choice="1"]')
+  await a.locator('#tip', { hasText: 'moon in the pond' }).waitFor()
+  await a.locator('#use', { hasText: 'Turn the page' }).click()
+  await a.locator('#tip', { hasText: 'Both moons' }).waitFor()
+  await pickToy('cupboard')
+  await a.click('[data-play=box][data-choice="1"]')
+  await a.locator('#use', { hasText: 'Make a star wand' }).click()
+  await a.locator('#use', { hasText: 'Glue on a star' }).waitFor()
+  await pickToy('blocks')
+  await a.locator('#use', { hasText: 'Stack block 1' }).click()
+  await a.locator('#use', { hasText: 'Stack block 2' }).waitFor()
+  await pickToy('train')
+  await a.locator('#use', { hasText: 'Go faster' }).click()
+  await a.locator('#use', { hasText: 'Stop train' }).waitFor()
+  await pickToy('tent')
+  await a.locator('#use', { hasText: 'Leave tent' }).click()
+  await a.locator('#use', { hasText: 'Go in the tent' }).waitFor()
+  console.log('Matching thoughts, crafts, cupboard books and boxes, blocks, train and tent passed')
   await a.click('#playroom')
   await a.locator('#playroom', { hasText: 'Playroom' }).waitFor()
   await a.keyboard.down('s')
@@ -202,7 +235,14 @@ try {
   await b.locator('#tip', { hasText: 'Plop' }).waitFor()
   assert.equal(await b.locator('#bar').evaluate((el) => el.style.width), '100%')
   const seenWalking = (await hostSocket).waitForEvent('framereceived', ({ payload }) =>
-    JSON.parse(payload).players?.some((p) => p.id === 2 && p.stink === 100 && Math.hypot(p.x, p.z) > 25),
+    JSON.parse(payload).players?.some(
+      (p) =>
+        p.id === 2 &&
+        p.stink === 100 &&
+        Math.hypot(p.x, p.z) > 25 &&
+        p.twin &&
+        Math.hypot(p.x - p.twin.x, p.z - p.twin.z) < 3,
+    ),
   )
   await b.click('#trail')
   await b.click('[data-trail="1"]')
@@ -223,6 +263,9 @@ try {
   await a.locator('#use', { hasText: 'Meet Butko' }).click()
   await a.click('[data-twin=quiet]')
   await a.locator('#use', { hasText: 'Get up' }).waitFor()
+  await pickToy('train')
+  await a.locator('#use', { hasText: 'Go faster' }).click()
+  await a.locator('#use', { hasText: 'Stop train' }).waitFor()
   await eatTaco(b)
   assert.equal(await a.locator('#bar').evaluate((el) => el.style.width), '0%')
   assert.equal(await b.locator('#bar').evaluate((el) => el.style.width), '100%')

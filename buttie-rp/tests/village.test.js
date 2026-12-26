@@ -359,11 +359,8 @@ test('The playroom is reachable on foot, catch waits for a pass and quiet time i
 test('Butko responds nearby in the village and can join a private playroom', () => {
   const game = new Game(),
     p = game.addPlayer(),
-    twin = game.villagers[0]
-  use(game, p, 'catch')
-  assert.equal(p.inside, false)
-  p.x = twin.x + 2
-  p.z = twin.z
+    twin = p.twin
+  assert.ok(distance(p, twin) < 3.6)
   assert.equal(interaction(p, twin).action, 'twin')
   use(game, p, 'hello')
   assert.equal(twin.happy, 3)

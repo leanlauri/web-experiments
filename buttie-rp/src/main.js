@@ -4,6 +4,7 @@ import { trails, outside } from './trails.js'
 import { drawMap } from './trailMap.js'
 import { controls, readController, controllerHelp, usingController, focusMenu } from './controller.js'
 import { accessories, hats, nickname, defaultName, homeLabel } from './profile.js'
+import { stories, boxes, projects } from './play.js'
 import { doors, interaction, foods } from './house.js'
 import { addIcons, icon } from './icons.js'
 import { play, muted, toggleMute } from './sound.js'
@@ -113,7 +114,8 @@ function help() {
     <p>Follow a path between cottages or pick a Forest walk. The loop connects all four clearings. White dots are other players.</p>
     <p>Tap My door to find your cottage. Pick a snack at the table, or take a bath to freshen up.</p>
     <p>At night, go inside your cottage and choose Sleep until morning. Move or press Wake up to get up early. By day, take a short nap beside the bed.</p>
-    <p>Meet Butko outside or in your playroom. Pass the ball back or sit quietly together. Move to finish.</p>
+    <p>Butko follows you and copies you! Meet Butko to think of a craft, pass a ball or sit quietly.</p>
+    <p>In the playroom, walk to a toy or pick Toys &amp; crafts. Use the gold button to keep playing. Move to get up. You can also find the toys and Full screen in the game menu.</p>
     <p>Open Characters to change your name, hat and accessories.</p>
     <div id="guide">${
       controllerHelp() ||
@@ -275,15 +277,84 @@ function twinMenu(inRoom) {
     `
     <p>${inRoom ? 'What shall we do together?' : 'Say hello here or head home together to the playroom.'}</p>
     <button class="gold" data-twin="hello" data-icon="plush">Say hello</button>
+    <button class="cream" data-twin="think" data-icon="star">Think together</button>
+    <button class="green" id="projects" data-icon="butterfly">Arts &amp; crafts</button>
+    ${inRoom ? '<button class="cream" id="pickToy" data-icon="blocks">Toys &amp; books</button>' : ''}
     <button class="blue" data-twin="catch" data-icon="ball">Play catch</button>
     <button class="pink" data-twin="quiet" data-icon="heart">Quiet moment</button>`,
   )
+  $('#projects').onclick = craftMenu
+  if (inRoom) $('#pickToy').onclick = toyMenu
   for (const button of content.querySelectorAll('[data-twin]'))
     button.onclick = () => {
       close()
       send(button.dataset.twin)
     }
 }
+function choices(title, entries) {
+  modal(
+    title,
+    entries
+      .map(
+        ([label, image, action, choice], i) =>
+          `<button class="${['gold', 'pink', 'blue', 'green', 'cream'][i % 5]}" data-icon="${image}" data-play="${action}" data-choice="${choice ?? ''}">${label}</button>`,
+      )
+      .join(''),
+  )
+  for (const button of content.querySelectorAll('[data-play]'))
+    button.onclick = () => {
+      const { play, choice } = button.dataset
+      if (play === 'craftMenu') return craftMenu()
+      if (play === 'cupboard') return cupboard()
+      close()
+      send(play, choice === '' ? {} : { choice: Number(choice) })
+    }
+}
+function craftMenu() {
+  choices(
+    'Arts & crafts',
+    projects.map(({ title, icon }, i) => [title, icon, 'craft', i]),
+  )
+}
+function cupboard() {
+  choices('The cupboard', [
+    ...boxes.map((name, i) => [name, 'box', 'box', i]),
+    ...stories.map(([title, image], i) => [title, image, 'book', i]),
+    ['Put everything back', 'house', 'tidy'],
+  ])
+}
+function toyMenu() {
+  choices('Toys & crafts', [
+    ['Open cupboard', 'book', 'cupboard'],
+    ['Arts & crafts', 'butterfly', 'craftMenu'],
+    ['Ride the train', 'train', 'train'],
+    ['Play with blocks', 'blocks', 'blocks'],
+    ['Go in the tent', 'tent', 'tent'],
+    ['Put everything back', 'box', 'tidy'],
+  ])
+}
+function fullScreen() {
+  return document.fullscreenElement || document.webkitFullscreenElement
+}
+function syncScreen() {
+  const b = $('#fullscreen')
+  b.innerHTML = icon(fullScreen() ? 'shrink' : 'expand')
+  b.setAttribute('aria-label', fullScreen() ? 'Exit full screen' : 'Full screen')
+}
+async function toggleScreen() {
+  if (dialog.open) close()
+  const root = document.documentElement
+  try {
+    if (fullScreen()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document)
+    else await (root.requestFullscreen || root.webkitRequestFullscreen).call(root)
+  } catch {
+    tip('Full screen isn’t available in this browser.')
+  }
+}
+document.addEventListener('fullscreenchange', syncScreen)
+document.addEventListener('webkitfullscreenchange', syncScreen)
+$('#fullscreen').onclick = toggleScreen
+$('#toys').onclick = toyMenu
 function saveHat(on) {
   outfit.hat = on
   localStorage.setItem('buttie-hat', on ? 'yes' : 'no')
@@ -331,12 +402,16 @@ function menu() {
     <button class="cream" id="changeCharacter" data-icon="plush">Change character</button>
     <button class="blue" id="guideBtn">How to play</button>
     <button class="cream" id="changeName">Change name</button>
+    ${session.playroom ? '<button class="blue" id="menuToys" data-icon="blocks">Toys &amp; crafts</button>' : ''}
+    <button class="green" id="menuScreen" data-icon="${fullScreen() ? 'shrink' : 'expand'}">${fullScreen() ? 'Exit full screen' : 'Full screen'}</button>
     <button class="pink" id="exit">Leave village</button>`,
   )
   $('#resume').onclick = close
   $('#changeCharacter').onclick = () => chooseCharacter()
   $('#changeName').onclick = () => rename()
   $('#guideBtn').onclick = help
+  $('#menuScreen').onclick = toggleScreen
+  if ($('#menuToys')) $('#menuToys').onclick = toyMenu
   $('#exit').onclick = () => leave(true)
 }
 $('#menu').onclick = menu
@@ -350,6 +425,7 @@ $('#code').onclick = async () => {
 }
 function leave(showCredit = false) {
   const current = session
+  $('#fullscreen').hidden = true
   session = null
   if (current) {
     clearTimeout(current.timeout)
@@ -433,6 +509,7 @@ function enter(s) {
 function startTitles(ending) {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches
   sequence = { ending, still, start: null }
+  $('#fullscreen').hidden = true
   $('#home').hidden = hud.hidden = $('#menu').hidden = $('#help').hidden = true
   world.hidden = titles.hidden = false
   titles.dataset.scene = ending ? 'ending' : 'opening'
@@ -476,7 +553,7 @@ titles.onclick = finishTitles
 function send(action, appearance) {
   const s = session
   if (!s) return
-  const input = { dx: s.dx, dz: s.dz, turn: s.turn, action, ...appearance }
+  const input = { dx: s.dx, dz: s.dz, turn: s.turn, yaw, action, ...appearance }
   if (s.local) s.game.input(s.id, input)
   else if (s.socket?.readyState === WebSocket.OPEN) s.socket.send(JSON.stringify(input))
 }
@@ -490,8 +567,10 @@ function act(action) {
   }
   if (action === 'use') {
     const p = session.frame.players.find((p) => p.id === session.id)
-    const target = interaction(p, session.frame.villagers[0], session.frame.time)
+    const target = interaction(p, p.twin, session.frame.time)
     if (!target) return
+    if (target.action === 'cupboard') return cupboard()
+    if (target.action === 'twin' && p.thinking > session.frame.time) return send('craft', { choice: p.idea })
     if (target.action === 'food') return foodMenu()
     if (target.action === 'twin') return twinMenu(p.playroom)
     if (['pass', 'finish'].includes(target.action)) action = target.action
@@ -629,6 +708,8 @@ function loop(s, now) {
     return
   }
   if (p.inside !== s.inside || p.playroom !== s.playroom) {
+    $('#fullscreen').hidden = $('#toys').hidden = !p.playroom
+    hud.classList.toggle('playing', p.playroom)
     s.playroom = p.playroom
     s.inside = p.inside
     if (p.inside) yaw = pitch = 0
@@ -651,7 +732,7 @@ function loop(s, now) {
     s.night = clock.night
     s.seconds = clock.seconds
   }
-  const action = interaction(p, frame.villagers[0], frame.time)
+  const action = interaction(p, p.twin, frame.time)
   $('#trail').hidden = p.inside
   $('#trail span').textContent = outside(p) ? 'Back to village' : 'Forest walk'
   $('#playroom').hidden = !p.inside
@@ -660,7 +741,10 @@ function loop(s, now) {
   $('#doorway span').textContent =
     homeLabel(p) + (p.inside ? ' · Go outside' : s.atDoor ? ' · Enter home' : ' · My door')
   $('#use').hidden = !action
-  $('#use span').textContent = action?.label || ''
+  $('#use span').textContent =
+    action?.action === 'twin' && p.thinking > frame.time
+      ? 'Make a ' + projects[p.idea].title.toLowerCase()
+      : action?.label || ''
   const stinky = p.stink >= smelly
   if (stinky && !s.stinky) tip('Phew! Try a fart or a bubble bath!')
   s.stinky = stinky
@@ -681,9 +765,22 @@ function loop(s, now) {
       clearInput()
       tip(event.action === 'door' ? 'Your front door' : 'Back in the village!', 1600)
     }
+    const toys = p.toys
     const message = {
       enter: 'Welcome home, ' + p.displayName + '!',
-      playroom: 'Butko is here!',
+      playroom: 'Pick a toy or walk up to it!',
+      train: 'All aboard! Move to hop off.',
+      blocks: 'Let’s build a tower!',
+      tumble: 'Crash! One more time?',
+      tent: 'Our secret hideout ♥',
+      tidy: 'All tidied up!',
+      box: toys?.box === 0 ? 'Paper and paints!' : 'Stars and ribbons!',
+      craft: projects[p.idea]?.title,
+      made: 'Look what we made!',
+      hang: 'Up on our wall!',
+      think: 'Same idea! A ' + projects[p.idea]?.title.toLowerCase() + '!',
+      book: stories[toys?.book]?.[2],
+      page: stories[toys?.book]?.[3],
       back: 'Back in the house',
       hello: 'Hi, ' + p.displayName + '! ♥',
       catch: 'Pass the ball back to Butko!',
@@ -700,7 +797,8 @@ function loop(s, now) {
       wash: 'Squeaky clean!',
       flush: 'Whoosh! All fresh ♥',
     }[event.action]
-    if (message) tip(message, 1950)
+    if (message) tip(message, ['book', 'page', 'think'].includes(event.action) ? 6000 : 1950)
+    if (['shelve', 'leaveTent'].includes(event.action)) tip('', 0)
     if (event.action === 'hat') {
       saveHat(p.hat)
       tip(p.hat ? p.hatStyle + '!' : 'Hat off!', 1400)
@@ -712,7 +810,7 @@ function loop(s, now) {
   $('#bar').style.background = stinky ? '#a1cf36' : '#55dace'
   $('#stinkTitle').textContent = stinky ? 'Stinky!' : 'Stink'
   $('#pals').textContent =
-    '♥ ' + frame.villagers.filter((v) => !v.scared).length + ' / ' + frame.villagers.length
+    '♥ ' + (1 + frame.villagers.filter((v) => !v.scared).length) + ' / ' + (1 + frame.villagers.length)
   $('#mode').textContent = s.local
     ? 'Local Practise'
     : (s.code ? 'Private Match' : 'Quick Play') + ' · ' + frame.players.length + ' online'

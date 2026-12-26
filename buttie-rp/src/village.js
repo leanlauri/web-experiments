@@ -1,23 +1,24 @@
 // The same simulation runs in local practise and in a Cloudflare room.
-import { homes as houses, moveInside, useHome, visitTwin, foods } from './house.js'
+import { homes as houses, moveInside, useHome, visitTwin, foods, openFloor } from './house.js'
+import { playActions, playWith } from './play.js'
 import { accessories, hats, nickname, defaultName } from './profile.js'
 import { villageRadius, worldRadius, trails, obstacles, outside } from './trails.js'
 const outdoorObstacles = [...houses, ...obstacles]
 export { houses }
 export const friends = [
-  ['Butko', -3.75, 0.2],
   ['Zip', 6.25, -2.9],
   ['Snorlax', -2.95, -4.7],
   ['William', 3.5, 0.45],
   ['Ferendina', 2.48, -5.4],
 ]
-export const characters = ['Main Character', ...friends.map(([name]) => name)]
+export const characters = ['Main Character', 'Butko', ...friends.map(([name]) => name)]
 export const limit = houses.length
 export const roomAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 export const smelly = 60
 const twinActions = { playroom: 0.22, hello: 1, quiet: 0.35, catch: 0.35, pass: 0.2, finish: 0.2 }
 export const cooldowns = {
   ...twinActions,
+  ...playActions,
   stink: 1.2,
   fart: 1.2,
   poop: 3,
@@ -55,6 +56,57 @@ function move(body, dx, dz, dt, radius) {
   if (dx || dz) body.angle = Math.atan2(dx, dz)
 }
 
+// Keep a personal twin at the player's shoulder. Indoors the camera is fixed,
+// so prefer left/right on the screen. Try the other shoulder and then nearby
+// gaps at corners. A room change snaps both plushies to their new floor.
+function follow(p, dt) {
+  const b = p.twin
+  b.happy = Math.max(0, b.happy - dt)
+  b.angle = p.angle
+  const heading = p.inside ? 0 : p.yaw
+  const side = Math.cos(heading) * (b.x - p.x) - Math.sin(heading) * (b.z - p.z) < 0 ? -1 : 1
+  const clear = (x, z) =>
+    p.inside
+      ? openFloor(x, z, p.playroom)
+      : Math.hypot(x, z) <= worldRadius &&
+        !outdoorObstacles.some(
+          ([cx, cz, r]) => Math.abs(x - cx) < r + 0.65 && Math.hypot(x - cx, z - cz) < r + 0.65,
+        )
+  let x = p.x,
+    z = p.z
+  for (const a of [1.81, -1.81, 2.52, -2.52, 1.05, -1.05, 3.14, 0, 0.5, -0.5]) {
+    const angle = heading + a * side
+    const tx = p.x + Math.sin(angle) * 2
+    const tz = p.z + Math.cos(angle) * 2
+    if (clear(tx, tz)) {
+      x = tx
+      z = tz
+      break
+    }
+  }
+  if (p.playroom) {
+    if (p.activity === 'catch' || p.activity === 'quiet') {
+      x = -p.x
+      z = p.z
+      b.angle = -p.angle
+    } else if (['book', 'box', 'craft'].includes(p.activity)) {
+      x = 1.21
+      z = p.z
+      b.angle = -0.26
+    } else if (p.activity === 'blocks') {
+      x = -1.05
+      z = p.z
+    }
+  }
+  const f = dt ? 1 - Math.exp(-dt * 7.5) : 1
+  const nx = b.x + (x - b.x) * f,
+    nz = b.z + (z - b.z) * f
+  const snap = !dt || !clear(nx, nz) || Math.hypot(nx - p.x, nz - p.z) < 1.17
+  b.speed = snap ? 0 : Math.min(7, Math.hypot(nx - b.x, nz - b.z) / dt)
+  b.x = snap ? x : nx
+  b.z = snap ? z : nz
+}
+
 export function readInput(data) {
   if (!Number.isFinite(data?.dx) || !Number.isFinite(data.dz)) return
   const factor = Math.max(1, Math.hypot(data.dx, data.dz))
@@ -62,6 +114,8 @@ export function readInput(data) {
     dx: data.dx / factor,
     dz: data.dz / factor,
     turn: Number.isFinite(data.turn) ? Math.min(1, Math.max(-1, data.turn)) : 0,
+    yaw: Number.isFinite(data.yaw) ? data.yaw % (2 * Math.PI) : 0,
+    choice: Number.isInteger(data.choice) ? data.choice : undefined,
     trail: Number.isInteger(data.trail) && trails[data.trail] ? data.trail : undefined,
     character: characters.includes(data.character) ? data.character : undefined,
     hatStyle: hats.includes(data.hatStyle) ? data.hatStyle : undefined,
@@ -75,6 +129,9 @@ export function readInput(data) {
 
 export class Game {
   players = new Map()
+  // Keep the gallery for this visit, even after a walk. A new player who
+  // reuses a departed player's slot gets a fresh wall.
+  gallery = new WeakMap()
   villagers = friends.map(([name, x, z]) => ({ name, x, z, speed: 0, angle: 0, scared: false, happy: 0 }))
   events = []
   time = 0
@@ -85,8 +142,10 @@ export class Game {
     while (this.players.has(id)) id++
     const player = {
       id,
-      x: (id % 2 ? 1 : -1) * Math.floor(id / 2) * 1.8,
-      z: 4,
+      // Leave space for both plushies in each pair.
+      x: [0, -4.2, 4.2][(id - 1) % 3],
+      z: [4, 7, 1][Math.floor((id - 1) / 3)],
+      yaw: 0,
       y: 0,
       vy: 0,
       speed: 0,
@@ -104,6 +163,8 @@ export class Game {
       dz: 0,
       until: {},
     }
+    player.twin = { x: player.x, z: player.z, happy: 0 }
+    follow(player, 0)
     this.players.set(id, player)
     return player
   }
@@ -119,20 +180,34 @@ export class Game {
     if (input.hatStyle) player.hatStyle = input.hatStyle
     if (input.accessory) player.accessory = input.accessory
     if (input.hat !== undefined) player.hat = input.hat
+    player.yaw = input.yaw
     player.turn = input.turn
     player.dx = dx
     player.dz = dz
     if (!action) return
+    const oldX = player.x,
+      oldZ = player.z,
+      oldRoom = player.playroom,
+      wasInside = player.inside
     if (action === 'use' || action === 'home') {
       action = useHome(player, action === 'home', this.time, cooldowns[action], input.food)
       if (!action) return
       if (action === 'exit') {
         // Leave the playroom score and indoor activity timers in the cottage.
+        if (player.toys?.gallery) this.gallery.set(player, player.toys.gallery)
+        delete player.toys
+        delete player.thinking
+        delete player.idea
         delete player.ballAt
         delete player.passes
         delete player.finish
         for (const key of Object.keys(player.until)) {
-          if (Object.hasOwn(twinActions, key) || !Object.hasOwn(cooldowns, key)) delete player.until[key]
+          if (
+            Object.hasOwn(twinActions, key) ||
+            Object.hasOwn(playActions, key) ||
+            !Object.hasOwn(cooldowns, key)
+          )
+            delete player.until[key]
         }
       }
     } else {
@@ -148,13 +223,18 @@ export class Game {
         } else return
         Object.assign(player, { dx: 0, dz: 0, turn: 0, y: 0, vy: 0, speed: 0, activity: '' })
         player.until[action] = this.time + cooldowns[action]
-      } else if (Object.hasOwn(twinActions, action)) {
-        const result = visitTwin(player, action, this.time, this.villagers[0])
+      } else if (Object.hasOwn(twinActions, action) || Object.hasOwn(playActions, action)) {
+        const result = Object.hasOwn(playActions, action)
+          ? playWith(player, action, input.choice, this.time)
+          : visitTwin(player, action, this.time, player.twin)
         if (!result) return
         player.until[action] = this.time + cooldowns[action]
         action = result
       } else player.until[action] = this.time + cooldowns[action]
     }
+    if (['door', 'exit'].includes(action)) player.yaw = player.angle
+    if (action === 'trail') player.yaw = player.angle + Math.PI
+    if (action === 'village') player.yaw = 0
     if (action === 'jump') {
       player.activity = ''
       if (player.y === 0) player.vy = 6.6
@@ -173,6 +253,12 @@ export class Game {
           if (distance(friend, player) < 11) friend.happy = 3
         }
     }
+    if (!wasInside && player.inside && this.gallery.has(player)) {
+      player.toys ??= {}
+      player.toys.gallery = this.gallery.get(player)
+    }
+    if (oldX !== player.x || oldZ !== player.z || oldRoom !== player.playroom || wasInside !== player.inside)
+      follow(player, 0)
     const { x, y, z, angle } = player
     this.events.push({ id, action, x, y, z, angle, inside: player.inside })
   }
@@ -191,6 +277,7 @@ export class Game {
       p.vy -= 19 * dt
       p.y = Math.max(0, p.y + p.vy * dt)
       if (!p.y) p.vy = 0
+      follow(p, dt)
     }
 
     this.villagers.forEach((v, i) => {

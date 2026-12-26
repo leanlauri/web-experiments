@@ -6,9 +6,10 @@ import { nightSky } from './night.js'
 import { forest } from './forest.js'
 import { woodland } from './woodland.js'
 import { houses, smelly } from './village.js'
-import { doors, furniture } from './house.js'
+import { doors, furniture, flight } from './house.js'
 import { makeInterior, playroomBackdrop } from './interior.js'
-import { makePlayroom } from './playroom.js'
+import { projects } from './play.js'
+import { makePlayroom, playPose, playCamera } from './playroom.js'
 import { homeLabel } from './profile.js'
 import { icon } from './icons.js'
 
@@ -205,7 +206,7 @@ export async function buildView(canvas) {
     inPlayroom = false
   const disk = softDisk()
   const titles = makeTitles(scene, disk)
-  const playroom = makePlayroom(disk)
+  const playroom = makePlayroom()
   indoors.add(playroom.home)
   playroom.home.visible = false
   const shade = disk.clone()
@@ -216,6 +217,34 @@ export async function buildView(canvas) {
   const cast = new Map(),
     particles = []
   const labels = document.querySelector('#labels')
+  const thoughts = [0, 1].map(() => {
+    const bubble = document.createElement('span')
+    bubble.className = 'thought'
+    bubble.hidden = true
+    labels.append(bubble)
+    return bubble
+  })
+  function showThoughts(p, cam, time) {
+    const food = ['taco', 'pancakes', 'berry', 'cupcake'].includes(p.activity)
+    const idea =
+      p.thinking > time ? projects[p.idea].icon : food ? p.activity : p.twin.happy > 0 ? 'heart' : null
+    thoughts.forEach((bubble, i) => {
+      const actor = cast.get(i ? -p.id : p.id)
+      bubble.hidden = true
+      if (!idea || !actor.model.visible) return
+      spot.copy(actor.model.position)
+      spot.y += (actor.model.userData.hat.position.y + (p.hat ? 0.98 : 0.42)) * actor.model.scale.y
+      spot.project(cam)
+      if (Math.abs(spot.x) > 1 || Math.abs(spot.y) > 1 || spot.z > 1) return
+      actor.label.hidden = true
+      bubble.hidden = false
+      if (bubble.dataset.idea !== idea) {
+        bubble.innerHTML = icon(idea)
+        bubble.dataset.idea = idea
+      }
+      bubble.style.transform = `translate(${((spot.x + 1) * innerWidth) / 2}px,${((1 - spot.y) * innerHeight) / 2}px) translate(-50%,-100%)`
+    })
+  }
   const signs = houses.map((_, i) => {
     const plaque = document.createElement('span')
     plaque.className = 'plaque'
@@ -258,6 +287,19 @@ export async function buildView(canvas) {
     return actor
   }
 
+  function twinActor(p, own) {
+    return cast.get(-p.id) || addActor(-p.id, playerToy('Butko', own))
+  }
+  function drawTwin(p, dt, t, own, time) {
+    drawActor(
+      { ...p, ...p.twin, character: 'Butko', displayName: 'Butko', id: -p.id },
+      twinActor(p, own),
+      dt,
+      t,
+      own && inside,
+      time,
+    )
+  }
   function remove(key) {
     const { model, shadow, label } = cast.get(key)
     label.remove()
@@ -314,7 +356,7 @@ export async function buildView(canvas) {
     }
   }
   const tags = []
-  function drawActor(data, actor, dt, t, self) {
+  function drawActor(data, actor, dt, t, self, time) {
     const { model, shadow, label } = actor
     const blend = actor.fresh ? 1 : 1 - Math.exp(-dt * 17)
     actor.phase += dt * (data.speed * 3.2)
@@ -322,20 +364,28 @@ export async function buildView(canvas) {
     const hop = data.happy && !data.scared ? 0.15 * Math.abs(Math.sin(t * 7)) : 0
     const bounce = Math.abs(Math.sin(actor.phase)) * Math.min(0.22, data.speed * 0.07) + hop
     const hover = (data.name || data.character) === 'William' ? 0.42 + 0.13 * Math.cos(t * 3) : 0
+    const twin = data.id < 0
+    const pose = data.playroom && playPose(data, time, twin)
     const seat = data.activity && furniture.find((item) => item.action === data.activity && item.y)
-    if (seat) spot.set(seat.x, seat.y, seat.z)
+    const together = seat && data.activity !== 'flush'
+    const size = pose ? pose.scale : together ? (data.activity === 'sit' ? 0.96 : 0.77) : 1
+    if (pose) spot.set(pose.x, pose.y, pose.z)
+    else if (together) spot.set(seat.x + (twin ? 1 : -1) * size, seat.y, seat.z)
+    else if (seat && !twin) spot.set(seat.x, seat.y, seat.z)
     else
       spot.set(
         data.x,
         (data.y || 0) + bounce + (data.activity === 'quiet' ? 0 : hover) + (data.playroom ? 0.133 : 0),
         data.z,
       )
-    model.position.lerp(spot, blend)
-    const turn = data.angle - model.rotation.y
+    if (twin && data.activity === 'catch')
+      spot.y += 0.245 * Math.max(0, 1 - Math.abs(data.ballAt - time - flight) * 5)
+    model.position.lerp(spot, pose ? 1 : blend)
+    const turn = (pose ? pose.angle : data.angle) - model.rotation.y
     model.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * blend
     model.rotation.z = 0.025 * Math.sin(t * 2.7) + Math.sin(actor.phase) * Math.min(0.155, data.speed * 0.04)
     const quiet = data.activity === 'quiet'
-    if (quiet) model.rotation.z = -0.148
+    if (quiet) model.rotation.z = twin ? 0.148 : -0.148
     const sleeping = data.activity === 'sleep'
     model.rotation.x += ((sleeping ? -1.28 : 0) - model.rotation.x) * blend
     if (self && model.userData.eyes) {
@@ -347,7 +397,7 @@ export async function buildView(canvas) {
       model.position.y += blend * 0.04 * Math.sin(t * 2.35)
     }
     const stretch = 0.016 * Math.sin(t * 3.1) + bounce * 0.24 - 0.14 * Math.sin(actor.squash * 14.6)
-    model.scale.set(1 - stretch * 0.5, 1 + stretch, 1 - stretch * 0.5)
+    model.scale.set(1 - stretch * 0.5, 1 + stretch, 1 - stretch * 0.5).multiplyScalar(size)
     if (model.userData.hat) {
       if (data.id) dress(model, data)
       model.userData.hat.rotation.z = -0.13 + 0.15 * Math.sin(t * 5 + actor.phase)
@@ -358,7 +408,8 @@ export async function buildView(canvas) {
     actor.fresh = false
     if (self) {
       label.hidden = true
-      shadow.visible = !seat
+      model.visible = true
+      shadow.visible = !seat && !pose
       return
     }
     const tall = ['Ferendina', 'Snorlax'].includes(data.name || data.character)
@@ -392,7 +443,8 @@ export async function buildView(canvas) {
         'px) translate(-50%,-50%)'
     }
   }
-  let bedside = 0
+  let bedside = 0,
+    roomShot
   function resize() {
     if (canvas.clientWidth !== renderer.widthCSS || canvas.clientHeight !== renderer.heightCSS) {
       renderer.widthCSS = canvas.clientWidth
@@ -435,7 +487,10 @@ export async function buildView(canvas) {
       inside = p.inside
       bedside = 0
       const space = inside ? indoors : scene
-      space.add(me.model, me.shadow)
+      const buddy = twinActor(p, true)
+      space.add(me.model, me.shadow, buddy.model, buddy.shadow)
+      buddy.fresh = true
+      roomShot = null
       me.fresh = true
       renderer.shadowMap.needsUpdate = true
       for (const { obj } of particles) obj.removeFromParent()
@@ -444,16 +499,24 @@ export async function buildView(canvas) {
       for (const sign of signs) sign.hidden = true
     }
     for (const e of frame.events) {
-      if (['door', 'trail', 'village'].includes(e.action) && cast.has(e.id)) cast.get(e.id).fresh = true
+      if (['door', 'trail', 'village'].includes(e.action) && cast.has(e.id)) {
+        cast.get(e.id).fresh = true
+        if (cast.has(-e.id)) cast.get(-e.id).fresh = true
+      }
     }
-    drawActor(p, me, dt, t, true)
+    drawActor(p, me, dt, t, true, frame.time)
+    if (inside) drawTwin(p, dt, t, true, frame.time)
     const { x, z } = me.model.position
-    const dist = camera.aspect < 0.82 ? 6.35 : 5.86
+    const dist = camera.aspect < 0.82 ? Math.min(9, Math.max(6.35, 3.8 / camera.aspect)) : 5.86
     if (!inside) {
       animateWoods(t, x, z, yaw, dist)
       const height = 1.14 + pitch + p.y * 0.38 + 1.05 * T.MathUtils.smoothstep(Math.hypot(x, z), 14, 20)
-      camera.position.set(x + Math.sin(yaw) * dist, height, z + Math.cos(yaw) * dist)
-      camera.lookAt(x, 1.46 + p.y * 0.38, z)
+      const offset = camera.aspect < 0.82 ? 0.47 : 0
+      const partner = cast.get(-id).model.position
+      const cx = T.MathUtils.lerp(x, partner.x, offset),
+        cz = T.MathUtils.lerp(z, partner.z, offset)
+      camera.position.set(cx + Math.sin(yaw) * dist, height, cz + Math.cos(yaw) * dist)
+      camera.lookAt(cx, 1.46 + p.y * 0.38, cz)
       camera.updateMatrixWorld()
       moonlight(darkness)
       dusk(darkness)
@@ -493,11 +556,15 @@ export async function buildView(canvas) {
         }
       })
       for (const key of cast.keys())
-        if (typeof key === 'number' && !frame.players.some((player) => player.id === key && !player.inside))
+        if (
+          typeof key === 'number' &&
+          !frame.players.some((player) => player.id === Math.abs(key) && !player.inside)
+        )
           remove(key)
       for (const player of frame.players) {
-        if (player.id === id || player.inside) continue
-        drawActor(player, playerActor(player, false), dt, t, false)
+        if (player.inside) continue
+        drawTwin(player, dt, t, player.id === id, frame.time)
+        if (player.id !== id) drawActor(player, playerActor(player, false), dt, t, false)
       }
       for (const v of frame.villagers) {
         drawActor(v, cast.get(v.name) || addActor(v.name, villager(v.name)), dt, t, false)
@@ -521,7 +588,11 @@ export async function buildView(canvas) {
       tags.length = 0
     }
     const hello = inPlayroom && frame.events.some((e) => e.id === id && e.action === 'hello')
-    for (const e of frame.events) effect(e)
+    for (const e of frame.events) {
+      effect(e)
+      const twin = frame.players.find((pl) => pl.id === e.id)?.twin
+      if (twin) effect({ ...e, ...twin, id: -e.id })
+    }
     frame.events.length = 0
     for (let i = particles.length - 1; i >= 0; i--) {
       const particle = particles[i],
@@ -545,36 +616,42 @@ export async function buildView(canvas) {
       }
     }
     if (inside) {
-      // A front cutaway keeps every room readable. Follow closer on narrow screens.
-      const together = inPlayroom && (p.activity === 'catch' || p.activity === 'quiet')
       roomLight(darkness * 0.92)
       indoors.backgroundIntensity = 1 - 0.8 * darkness
-      const sleeping = p.activity === 'sleep'
-      bedside += ((sleeping ? 1 : 0) - bedside) * (1 - Math.exp(-dt * 5.8))
-      const wideHeight = inPlayroom
-        ? together
-          ? Math.max(
-              p.activity === 'quiet' ? 3.57 : 4.63,
-              (p.activity === 'quiet' ? 2.54 : 3.85) / camera.aspect,
-            )
-          : Math.max(6.63, Math.min(8.27, 8.48 / camera.aspect))
-        : Math.max(7.85, Math.min(9.4, 9.65 / camera.aspect))
-      const halfHeight = T.MathUtils.lerp(wideHeight, Math.max(3.35, 2.23 / camera.aspect), bedside)
-      const halfWidth = halfHeight * camera.aspect
-      Object.assign(roomCamera, { left: -halfWidth, right: halfWidth, top: halfHeight, bottom: -halfHeight })
+      if (inPlayroom) {
+        const shot = playCamera(p, camera.aspect, frame.time)
+        if (!roomShot) roomShot = shot
+        const f = 1 - Math.exp(-dt * 8.6)
+        for (const key of Object.keys(shot)) roomShot[key] += (shot[key] - roomShot[key]) * f
+        playroom.animate(p, frame.time, hello, darkness)
+      } else {
+        const sleeping = p.activity === 'sleep'
+        bedside += ((sleeping ? 1 : 0) - bedside) * (1 - Math.exp(-dt * 5.8))
+        const wideHeight = Math.max(7.85, Math.min(9.4, 9.65 / camera.aspect))
+        const h = T.MathUtils.lerp(wideHeight, Math.max(3.35, 2.23 / camera.aspect), bedside)
+        const reach = Math.max(0, 8.8 - h * camera.aspect)
+        const follow = T.MathUtils.clamp(x * 1.12, -reach, reach)
+        roomShot = {
+          x: T.MathUtils.lerp(follow, furniture[0].x + 0.22, bedside),
+          y: 0.76 + 0.75 * bedside,
+          z: T.MathUtils.lerp(0.5, furniture[0].z + 0.46, bedside),
+          h,
+          rise: ((17.26 - 0.76 - 0.75 * bedside) * 17.8) / (17.8 - bedside * 5.25),
+        }
+        interior.animate(p, frame.time, darkness)
+      }
+      const { x: pan, y: height, z: centreZ, h, rise } = roomShot
+      const w = h * camera.aspect
+      Object.assign(roomCamera, { left: -w, right: w, top: h, bottom: -h })
       roomCamera.updateProjectionMatrix()
-      const follow = together
-        ? 0
-        : T.MathUtils.clamp(x * 1.12, Math.min(0, halfWidth - 8.8), Math.max(0, 8.8 - halfWidth))
-      const pan = T.MathUtils.lerp(follow, furniture[0].x + 0.22, bedside)
-      const centreZ = T.MathUtils.lerp(0.5, furniture[0].z + 0.46, bedside)
-      roomCamera.position.set(pan, together ? 9.8 : 17.26, centreZ + 17.8 - bedside * 5.25)
-      roomCamera.lookAt(pan, together ? 1.19 : 0.76 + 0.75 * bedside, centreZ)
-      if (inPlayroom) playroom.animate(p, frame.time, hello, darkness)
-      else interior.animate(p, frame.time, darkness)
+      roomCamera.position.set(pan, height + rise, centreZ + 17.8)
+      roomCamera.lookAt(pan, height, centreZ)
+      roomCamera.updateMatrixWorld()
+      showThoughts(p, roomCamera, frame.time)
       renderer.render(indoors, roomCamera)
       return
     }
+    showThoughts(p, camera, frame.time)
     motes.position.set(x, 0, z)
     for (let i = 0; i < motes.count; i++) {
       const stink = p.stink >= smelly && i < 10
@@ -596,6 +673,7 @@ export async function buildView(canvas) {
   function reset() {
     titles.stage.visible = false
     for (const sign of signs) sign.hidden = true
+    for (const thought of thoughts) thought.hidden = true
     for (const key of cast.keys()) remove(key)
     for (const { obj } of particles) obj.removeFromParent()
     particles.length = 0

@@ -1,3 +1,4 @@
+import { stations, playPrompt, playWith, playActions } from './play.js'
 import { daylight } from './daylight.js'
 
 // Home coordinates are private to each player. Both modes use these same door,
@@ -36,13 +37,6 @@ const obstacles = [
 
   ...[-1, 1].map((side) => ({ x: side * 5.45, z: 0, w: 5.1, d: 0.24 })),
 ]
-const playroomObstacles = [
-  { x: -5.05, z: 2.56, w: 2.43, d: 0.79 },
-  { x: 1.57, z: 0.02, w: 1.32, d: 1.1 },
-  { x: -4.6, z: -2.5, w: 3.45, d: 2.9 },
-  { x: 4.7, z: -3.86, w: 3.5, d: 1.55 },
-  { x: 4.65, z: 2.26, w: 3.08, d: 2.31 },
-]
 const exit = { action: 'exit', label: 'Go outside' }
 const enter = { action: 'enter', label: 'Enter home' }
 const clamp = (v, min, max) => Math.max(min, Math.min(v, max))
@@ -65,7 +59,10 @@ export function interaction(p, twin, time = 0) {
     if (p.activity === 'catch')
       return time >= p.ballAt ? { action: 'pass', label: 'Pass back · ' + p.passes } : null
     if (Math.abs(p.x) < 1.9 && p.z > 3.32) return { action: 'back', label: 'Back to house' }
-    return twinPrompt
+    const label = playPrompt(p)
+    if (label) return { action: 'next', label }
+    const station = stations.find((item) => edgeDistance(p, item) <= 1.45)
+    return station || twinPrompt
   }
   if (p.activity === 'sleep') return { action: 'wake', label: 'Wake up' }
   if (p.activity) return null
@@ -113,7 +110,7 @@ export function visitTwin(p, action, time, twin) {
   }
   if (!p.playroom && (p.inside || Math.hypot(p.x - twin.x, p.z - twin.z) > 5)) return
   if (action === 'hello') {
-    if (!p.playroom) twin.happy = 3
+    twin.happy = 3
     return action
   }
   if (action === 'quiet' || action === 'catch') {
@@ -144,7 +141,13 @@ export function useHome(p, shortcut, time, cooldown, choice) {
   // Debounce repeated taps on the same target, never a newly available prompt.
   if (choice && target.action !== 'food') return
   const action = target.action === 'food' ? choice || 'taco' : target.action
-  if (action === 'twin') return
+  if (action === 'twin' || action === 'cupboard') return
+  if (Object.hasOwn(playActions, action)) {
+    if (p.until[action] > time) return
+    const event = playWith(p, action, undefined, time)
+    if (event) p.until[action] = time + playActions[action]
+    return event
+  }
   if (action === 'playroom' || action === 'back') return visitTwin(p, 'playroom', time)
   if (action === 'finish' || action === 'pass') return visitTwin(p, action, time)
   if (p.until[action] > time) return
@@ -174,6 +177,14 @@ export function useHome(p, shortcut, time, cooldown, choice) {
   return action
 }
 
+export function openFloor(x, z, playroom) {
+  return (
+    Math.abs(x) <= (playroom ? 5.95 : 7.26) &&
+    Math.abs(z) <= (playroom ? 4.12 : 5.32) &&
+    !(playroom ? stations : obstacles).some((item) => edgeDistance({ x, z }, item) < 0.59)
+  )
+}
+
 // Resolve each axis separately so the plush slides around a piece of furniture.
 export function moveInside(p, dt) {
   const x = p.x,
@@ -184,8 +195,7 @@ export function moveInside(p, dt) {
     const previous = p[axis]
     const bound = p.playroom ? (axis === 'x' ? 5.95 : 4.12) : axis === 'x' ? 7.26 : 5.32
     p[axis] = clamp(p[axis] + delta, -bound, bound)
-    if ((p.playroom ? playroomObstacles : obstacles).some((item) => edgeDistance(p, item) < 0.59))
-      p[axis] = previous
+    if (!openFloor(p.x, p.z, p.playroom)) p[axis] = previous
   }
   p.speed = Math.hypot(p.x - x, p.z - z) / dt
   if (p.dx || p.dz) p.angle = Math.atan2(p.dx, p.dz)

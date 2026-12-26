@@ -32,9 +32,23 @@ At night enter your cottage and choose **Sleep until morning** at the entrance o
 
 ## Play with Butko
 
-Use the star mat in the hall or tap **Playroom** inside your cottage. Choose **Meet Butko** to say hello, play catch or have a quiet moment. You can also walk up to Butko outside to say hello or go to your playroom together.
+Each player has their own Butko. Your twin follows you around the village, down the forest paths and through your cottage. Butko copies your jumps, your outfit and your silly tricks, shares your snacks and curls up with you at bedtime.
+
+Choose **Meet Butko** outside or in the playroom. **Think together** gives both twins the same idea. Press the gold prompt while the thought bubbles are up to make it together. **Arts & crafts** lets you choose any of the three projects.
 
 In catch, wait for the ball and use **Pass back**. Butko always waits for you. The counter shows how many times you have returned the ball. Move to finish playing. Quiet time lasts until you move or choose **Get up**. Use **Back to house** or the front mat to return to the hallway.
+
+## Toys and crafts
+
+Use the star mat in the hall or tap **Playroom** inside your cottage. Walk up to a toy or open **Toys & crafts**. Press **R**, the right controller face button or the gold prompt to take the next step. Move to stop an activity.
+
+- Open the cupboard to take out one of eight little stories or either craft box. Turn the page and put the book back, or use the supplies to make something.
+- Make a paper butterfly, a star wand or a heart card. Hang it on your wall and it will still be there after a walk, until you leave the village.
+- Ride the train with Butko. Speed up, stop and start again.
+- Build a six-block tower and knock it down, or snuggle up together in the tent.
+- Choose **Put everything back** to tidy up. The pictures stay on the wall.
+
+The camera follows you in the playroom and moves closer to each activity. The four-corners button toggles full screen on supported browsers. You can also find **Full screen** in the game menu and **Toys & crafts** there while in the playroom.
 
 ## Run locally
 

@@ -1056,3 +1056,75 @@ kbd {
     transform: translateY(0) scale(1);
   }
 }
+#toys {
+  padding: 0.38em 0.85em;
+  font-size: 0.92em;
+  border-width: 2px;
+  gap: 0.43em;
+}
+.thought {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 2.86em;
+  height: 2.43em;
+  background: #fffaf0;
+  border: 0.14em solid;
+  border-radius: 55%;
+  box-shadow: 0 3px #613b6755;
+}
+.thought::before,
+.thought::after {
+  content: '';
+  position: absolute;
+  top: 98%;
+  left: 26%;
+  width: 0.42em;
+  height: 0.42em;
+  background: #fffaf0;
+  border: 0.1em solid;
+  border-radius: 50%;
+}
+.thought::after {
+  top: 130%;
+  left: 18%;
+  width: 0.21em;
+  height: 0.21em;
+}
+.thought svg {
+  width: 1.75em;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+#content:has([data-play='book']) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+#content [data-play='book'],
+#content [data-play='box'] {
+  font-size: clamp(15px, 3.8vw, 19px);
+  gap: 0.24em;
+  padding: 0 5px;
+}
+#content:has([data-play='book']) [data-play='tidy'] {
+  grid-column: span 2;
+}
+#hud.playing .meter,
+#hud.playing #mode {
+  display: none;
+}
+@media (max-width: 550px), (max-height: 520px) {
+  #hud.playing .stats {
+    font-size: 14px;
+  }
+  #hud.playing #tip {
+    top: 19%;
+    width: 74%;
+  }
+  #hud.playing #code {
+    display: none;
+  }
+}
