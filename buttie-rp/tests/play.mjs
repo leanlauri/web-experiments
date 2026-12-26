@@ -26,6 +26,19 @@ async function leave(page) {
 async function online(page, count) {
   await page.locator('#mode', { hasText: count + ' online' }).waitFor()
 }
+// A public village may already have residents. Use the assigned slots and snapshots
+// to check matchmaking without assuming the two test players have it to themselves.
+async function joinQuick(page) {
+  const connection = page
+    .waitForEvent('websocket', (socket) => socket.url().endsWith('/api/quick'))
+    .then(async (socket) => {
+      const { payload } = await socket.waitForEvent('framereceived', ({ payload }) => JSON.parse(payload).id)
+      return { socket, id: JSON.parse(payload).id }
+    })
+  await page.click('#quick')
+  await page.locator('#mode', { hasText: /Quick Play · [1-8] online/ }).waitFor()
+  return connection
+}
 async function enterHouse(page, id) {
   await page.locator('#doorway', { hasText: 'Butty ' + id + ' · My door' }).click()
   await page.locator('#use', { hasText: 'Enter home' }).waitFor()
@@ -191,12 +204,20 @@ try {
   await Promise.all([online(a, 2), online(b, 2)])
   await leave(b)
   await online(a, 1)
-  await b.click('#quick')
-  await online(b, 1)
+  const first = await joinQuick(b)
   assert.equal(await a.textContent('#mode'), 'Private Match · 1 online')
   await leave(a)
-  await a.click('#quick')
-  await Promise.all([online(a, 2), online(b, 2)])
+  const full = (await b.textContent('#mode')) === 'Quick Play · 8 online'
+  const second = await joinQuick(a)
+  if (!full) {
+    assert.notEqual(first.id, second.id)
+    await first.socket.waitForEvent('framereceived', ({ payload }) =>
+      JSON.parse(payload).players?.some((p) => p.id === second.id && p.character === 'Ferendina'),
+    )
+    await second.socket.waitForEvent('framereceived', ({ payload }) =>
+      JSON.parse(payload).players?.some((p) => p.id === first.id && p.character === 'Zip'),
+    )
+  }
   console.log('Private rooms, disconnection, isolation and Quick Play passed')
   assert.deepEqual(errors, [])
 } finally {
