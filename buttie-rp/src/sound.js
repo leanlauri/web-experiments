@@ -31,6 +31,8 @@ export function play(name) {
   } else if (name === 'sleep') {
     note(440, 290, 0.8)
     note(330, 226, 1, 'sine', 0.66)
+  } else if (name === 'stink') {
+    for (let i = 0; i < 5; i++) note(210 + i * 48, 735 + i * 75, 0.16, 'sine', i * 0.065)
   } else if (name === 'fart') {
     for (let i = 0; i < 8; i++) note(155 - i * 10, 66, 0.122, 'triangle', i * 0.047, 0.25)
     note(300, 660, 0.19, 'sine', 0.36)

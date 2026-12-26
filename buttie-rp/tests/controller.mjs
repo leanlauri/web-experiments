@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 // Supply only the browser's Gamepad API. All actions go through the running game's polling loop.
 async function connect(page) {
   await page.bringToFront()
-  await page.evaluate(() => {
+  function installPad() {
     window.pad = {
       index: 0,
       id: 'Xbox Wireless Controller',
@@ -13,7 +13,9 @@ async function connect(page) {
       buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })),
     }
     Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [window.pad] })
-  })
+  }
+  await page.addInitScript(installPad)
+  await page.evaluate(installPad)
   await page.waitForSelector('body.using-pad', { state: 'attached' })
 }
 
@@ -30,7 +32,7 @@ async function press(page, ...buttons) {
   }, buttons)
 }
 
-const [a, b, x, y, lb, rb] = [0, 1, 2, 3, 4, 5]
+const [a, b, x, y, lb, rb, lt, rt] = [0, 1, 2, 3, 4, 5, 6, 7]
 const [view, menu, center, up, down, left, right] = [8, 9, 11, 12, 13, 14, 15]
 
 export async function playWithController(page) {
@@ -39,15 +41,26 @@ export async function playWithController(page) {
   await press(page, view)
   await page.waitForSelector('#sound[aria-label="Turn on sounds"]')
   await press(page, view, down, down, down, a)
+  await page.waitForSelector('[data-character="Main Character"]:focus')
+  await press(page, right, a)
+  await page.waitForSelector('[data-character=Butko][aria-pressed=true]')
+  await press(page, left, up)
   await page.waitForSelector('#toggle:focus')
   await press(page, a, b, up, a)
   await page.waitForSelector('[data-action=hat][aria-pressed=true]')
+  await page.waitForSelector('#world[aria-label="Playing as Butko"]')
   assert.equal(await page.textContent('[data-action=jump] kbd'), 'A')
+  assert.equal(await page.textContent('[data-action=stink] kbd'), 'RT')
   await page.evaluate(() => (window.pad.axes = [0, -1, 0.3, 0.2]))
-  await page.waitForFunction(() => parseFloat(document.querySelector('#bar').style.width) > 28)
+  await page.evaluate(async () => {
+    for (let i = 0; i < 8; i++) await new Promise((resolve) => requestAnimationFrame(resolve))
+  })
+  assert.equal(await page.locator('#bar').evaluate((el) => el.style.width), '0%')
   await page.evaluate(() => window.pad.axes.fill(0))
   await press(page, center, a)
   await page.waitForSelector('[data-action=jump].cooling')
+  await press(page, rt)
+  await page.waitForFunction(() => document.querySelector('#bar').style.width === '100%')
   await press(page, y)
   await page.waitForFunction(() => document.querySelector('#bar').style.width === '0%')
   await press(page, x)
@@ -63,14 +76,20 @@ export async function playWithController(page) {
   await page.evaluate(() => (window.pad.axes[0] = 0))
   await press(page, b)
   await page.locator('#tip', { hasText: 'Crunch!' }).waitFor()
-  await press(page, menu, down, a)
+  assert.equal(await page.locator('#bar').evaluate((el) => el.style.width), '0%')
+  await press(page, lt, down, a, b)
+  await page.waitForSelector('#world[aria-label="Playing as Snorlax"]')
+  await page.locator('#doorway', { hasText: 'Buddy 1 · Go outside' }).waitFor()
+  await press(page, menu, down, down, a)
   await page.locator('#guide', { hasText: 'Right stick' }).waitFor()
-  await press(page, b, menu, down, down, a)
+  await press(page, b, menu, up, a)
   await page.waitForSelector('#local:focus')
   await page.evaluate(() => (window.pad.connected = false))
   await page.waitForSelector('body.using-pad', { state: 'detached' })
   assert.equal(await page.textContent('[data-action=jump] kbd'), 'Space')
-  console.log('Controller movement, dress up, actions, cottage, pause, help and disconnect passed')
+  console.log(
+    'Controller movement, character changes, Stink, actions, cottage, pause, help and disconnect passed',
+  )
 }
 
 export async function joinWithController(page, code) {

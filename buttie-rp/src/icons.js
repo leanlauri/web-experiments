@@ -1,4 +1,8 @@
 const shapes = {
+  plush:
+    '<path fill="#ff91c9" d="M1 22C1 12 6 3 16 3s15 9 15 19c0 6-10 9-15 5-5 4-15 1-15-5Z"/><path fill="#ba87ee" stroke="none" d="M5 23C5 13 10 7 16 7s11 6 11 16c0 4-8 5-11 2-3 3-11 2-11-2Z"/><path fill="#80dfff" stroke="none" d="M9 24c0-7 2-13 7-13s7 6 7 13c-2 2-4 2-7 0-3 2-5 2-7 0Z"/><path d="M12 17v1m8-1v1m-5.5 1q1.5 2 3 0" fill="none" stroke-width="1.8"/>',
+  stink:
+    '<path fill="none" d="M8 26C1 18 15 16 8 8m8 15c-7-8 7-10 0-19m8 22c-7-8 7-10 0-18" stroke-width="3"/><circle cx="4" cy="8" r="2" fill="#ffffbf" stroke-width="1.4"/><circle cx="27" cy="5" r="2.6" fill="#faffde" stroke-width="1.4"/>',
   house:
     '<path fill="#fff5ce" d="M5 14h22v15H5Z"/><path fill="#ff7a91" d="M2 14 16 2l14 12-3 3-11-9-11 9Z"/><path fill="#c47f49" d="M12 29v-7a4 4 0 0 1 8 0v7Z"/>',
   play: '<path d="M7 6Q7 1 12 4L29 14Q32 16 28 19L11 29Q7 31 7 26Z"/>',

@@ -35,7 +35,7 @@ function focus(element) {
 export function focusMenu() {
   if (!labels) return
   if (dialog.open) {
-    focus($('#content button') ?? $('#close'))
+    focus($('#characters [aria-pressed=true]') ?? $('#content button') ?? $('#close'))
     dialog.scrollTop = 0
   } else if (!$('#home').hidden) focus(homeFocus)
 }
@@ -84,6 +84,9 @@ function navigate(move) {
   const idx = list.indexOf(current)
   const step = move === 'up' || move === 'left' ? -1 : 1
   let next = list[(idx + step + list.length) % list.length]
+  if ($('#characters') && (move === 'up' || move === 'down')) {
+    next = list[(idx + step * 2 + list.length) % list.length]
+  }
   if ($('#roomKeys')?.contains(current) && current.id !== 'erase' && ['up', 'down'].includes(move)) {
     const pos = idx - list.indexOf($('#roomKeys button'))
     if (move === 'up' && pos < 8) next = $('#content input')
@@ -134,6 +137,8 @@ export function controllerHelp() {
     <kbd>Left stick</kbd><span>Move or use the D-pad</span>
     <kbd>Right stick</kbd><span>Look around · click to centre</span>
     <kbd>${labels.jump} / ${labels.use}</kbd><span>Jump or interact</span>
+    <kbd>${labels.stink}</kbd><span>Get stinky</span>
+    <kbd>${labels.characters}</kbd><span>Change character</span>
     <kbd>${labels.fart} / ${labels.poop}</kbd><span>Fart or poop</span>
     <kbd>${labels.hat} / ${labels.home}</kbd><span>Toggle hat or go to your door</span>
     <kbd>${labels.menu} / ${labels.sound}</kbd><span>Menu or toggle sound</span>`

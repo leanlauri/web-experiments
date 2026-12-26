@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
-import { loadToys, rainbow, villager, swirl, ball } from './toys.js'
+import { loadToys, playerToy, villager, swirl, ball } from './toys.js'
 import { forest } from './forest.js'
 import { houses, smelly } from './village.js'
 import { doors, furniture } from './house.js'
@@ -17,14 +17,12 @@ function light(scene) {
   return sun
 }
 
-export async function fittingRoom(canvas, hasHat, rotationInput) {
+export async function fittingRoom(canvas, outfit, rotationInput) {
   await loadToys()
   if (!canvas.isConnected) return
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(36, 1, 0.1, 10)
-  camera.position.set(0, 1.1, 3.98)
-  const model = rainbow(0, true)
-  scene.add(model)
+  let character, model
   light(scene)
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true })
   let previousTime = performance.now()
@@ -60,7 +58,16 @@ export async function fittingRoom(canvas, hasHat, rotationInput) {
     }
     yaw += rotationInput() * Math.min(0.1, (t - previousTime) / 1000) * 3
     previousTime = t
-    model.userData.hat.visible = hasHat()
+    if (character !== outfit.character) {
+      model?.removeFromParent()
+      character = outfit.character
+      model = playerToy(character, true)
+      scene.add(model)
+      yaw = -0.16
+    }
+    const height = model.userData.hat.position.y + (outfit.hat ? 0.55 : 0.18)
+    camera.position.set(0, height / 2, (height + 0.4) / 0.65)
+    model.userData.hat.visible = outfit.hat
     model.rotation.y = yaw + Math.sin(t * 0.001) * 0.13
     model.position.y = Math.sin(t * 0.003) * 0.04
     renderer.render(scene, camera)
@@ -209,6 +216,23 @@ export async function buildView(canvas) {
     scene.add(model, shadow)
     return actor
   }
+  function playerActor(player, self) {
+    let actor = cast.get(player.id)
+    if (actor && actor.character === player.character) return actor
+    const model = playerToy(player.character, self)
+    if (actor) {
+      // Keep the current room, motion and effects when swapping plushies.
+      model.position.copy(actor.model.position)
+      model.rotation.copy(actor.model.rotation)
+      actor.model.parent.add(model)
+      actor.model.removeFromParent()
+      actor.model = model
+    } else actor = addActor(player.id, model)
+    actor.character = player.character
+    if (self) canvas.setAttribute('aria-label', 'Playing as ' + player.character)
+    return actor
+  }
+
   function remove(key) {
     const { model, shadow, label } = cast.get(key)
     label.remove()
@@ -217,10 +241,26 @@ export async function buildView(canvas) {
     cast.delete(key)
   }
   function effect(e) {
-    if (!['fart', 'poop'].includes(e.action)) return
+    if (!['fart', 'poop', 'stink'].includes(e.action)) return
     const actor = cast.get(e.id)
     if (!actor) return
     actor.squash = 0.43
+    if (e.action === 'stink') {
+      for (let i = 0; i < 15; i++) {
+        const angle = i * 2.4
+        const obj = new T.Group()
+        ball(obj, i % 2 ? 0xc2fa60 : 0x86efac, 0, 0, 0, 0.1 + (i % 3) * 0.026)
+        ball(obj, 0xfaffdf, -0.035, 0.058, 0.077, 0.036)
+        const velocity = new T.Vector3(Math.sin(angle), 0, Math.cos(angle))
+        obj.position.copy(actor.model.position).addScaledVector(velocity, 0.76)
+        obj.position.y += 0.24 + (i % 4) * 0.18
+        velocity.multiplyScalar(0.58)
+        velocity.y = 0.67 + (i % 5) * 0.21
+        particles.push({ obj, age: 0, ttl: 1.55, velocity, puff: true })
+        actor.model.parent.add(obj)
+      }
+      return
+    }
     const x = e.x - 0.74 * Math.sin(e.angle) + 1.27 * Math.cos(e.angle)
     const z = e.z - 0.74 * Math.cos(e.angle) - 1.27 * Math.sin(e.angle)
     if (e.action === 'poop') {
@@ -256,7 +296,7 @@ export async function buildView(canvas) {
     actor.squash = Math.max(0, (actor.squash || 0) - dt)
     const hop = data.happy && !data.scared ? 0.15 * Math.abs(Math.sin(t * 7)) : 0
     const bounce = Math.abs(Math.sin(actor.phase)) * Math.min(0.22, data.speed * 0.07) + hop
-    const hover = data.name === 'William' ? 0.42 + 0.13 * Math.cos(t * 3) : 0
+    const hover = (data.name || data.character) === 'William' ? 0.42 + 0.13 * Math.cos(t * 3) : 0
     const seat = data.activity && furniture.find((item) => item.action === data.activity && item.y)
     if (seat) spot.set(seat.x, seat.y, seat.z)
     else spot.set(data.x, (data.y || 0) + bounce + hover, data.z)
@@ -266,7 +306,7 @@ export async function buildView(canvas) {
     model.rotation.z = 0.025 * Math.sin(t * 2.7) + Math.sin(actor.phase) * Math.min(0.155, data.speed * 0.04)
     const sleeping = data.activity === 'sleep'
     model.rotation.x += ((sleeping ? -1.28 : 0) - model.rotation.x) * blend
-    if (self) {
+    if (self && model.userData.eyes) {
       model.userData.eyes.awake.visible = !sleeping
       model.userData.eyes.asleep.visible = sleeping
     }
@@ -286,13 +326,8 @@ export async function buildView(canvas) {
       shadow.visible = !seat
       return
     }
-    const height = data.name
-      ? data.name === 'Ferendina' || data.name === 'Snorlax'
-        ? 2.54
-        : 2.22
-      : data.hat
-        ? 2.57
-        : 2.11
+    const tall = ['Ferendina', 'Snorlax'].includes(data.name || data.character)
+    const height = (tall ? 2.54 : 2.22) + (data.hat ? 0.43 : 0)
     spot.copy(model.position)
     spot.y += height
     spot.project(camera)
@@ -328,7 +363,7 @@ export async function buildView(canvas) {
       camera.fov = camera.aspect < 0.82 ? 63 : 49
       camera.updateProjectionMatrix()
     }
-    const me = cast.get(id) || addActor(id, rainbow(0, true))
+    const me = playerActor(p, true)
     if (p.inside !== inside || me.fresh) {
       inside = p.inside
       const space = inside ? indoors : scene
@@ -385,7 +420,7 @@ export async function buildView(canvas) {
           remove(key)
       for (const player of frame.players) {
         if (player.id === id || player.inside) continue
-        drawActor(player, cast.get(player.id) || addActor(player.id, rainbow(player.id)), dt, t, false)
+        drawActor(player, playerActor(player, false), dt, t, false)
       }
       for (const v of frame.villagers) {
         drawActor(v, cast.get(v.name) || addActor(v.name, villager(v.name)), dt, t, false)

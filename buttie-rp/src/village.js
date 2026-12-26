@@ -8,10 +8,11 @@ export const friends = [
   ['William', 3.5, 0.45],
   ['Ferendina', 2.48, -5.4],
 ]
+export const characters = ['Main Character', ...friends.map(([name]) => name)]
 export const limit = houses.length
 export const roomAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 export const smelly = 60
-export const cooldowns = { fart: 1.2, poop: 3, jump: 0.7, hat: 0.35, use: 0.15, home: 0.15 }
+export const cooldowns = { stink: 1.2, fart: 1.2, poop: 3, jump: 0.7, hat: 0.35, use: 0.15, home: 0.15 }
 export const step = 1 / 30
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 
@@ -43,6 +44,8 @@ export function readInput(data) {
     dx: data.dx / factor,
     dz: data.dz / factor,
     turn: Number.isFinite(data.turn) ? Math.min(1, Math.max(-1, data.turn)) : 0,
+    character: characters.includes(data.character) ? data.character : undefined,
+    hat: typeof data.hat === 'boolean' ? data.hat : undefined,
     action: typeof data.action === 'string' && Object.hasOwn(cooldowns, data.action) ? data.action : '',
   }
 }
@@ -65,7 +68,8 @@ export class Game {
       vy: 0,
       speed: 0,
       angle: 0,
-      stink: 25,
+      character: characters[0],
+      stink: 0,
       hat: false,
       inside: false,
       activity: '',
@@ -83,6 +87,8 @@ export class Game {
     if (!player || !input) return
     const { dx, dz } = input
     let { action } = input
+    if (input.character) player.character = input.character
+    if (input.hat !== undefined) player.hat = input.hat
     player.turn = input.turn
     player.dx = dx
     player.dz = dz
@@ -99,6 +105,9 @@ export class Game {
       if (player.y === 0) player.vy = 6.6
     } else if (action === 'hat') {
       player.hat = !player.hat
+    } else if (action === 'stink') {
+      player.stink = 100
+      player.activity = ''
     } else if (action === 'fart' || action === 'poop') {
       player.stink = action === 'poop' ? 0 : Math.max(0, player.stink - 55)
       player.activity = ''
@@ -119,7 +128,6 @@ export class Game {
         moveInside(p, dt)
       } else move(p, p.dx * 5, p.dz * 5, dt, 0.72)
       if (p.turn && !p.dx && !p.dz) p.angle = (p.angle + p.turn * 2.35 * dt) % (2 * Math.PI)
-      if (!p.inside) p.stink = Math.min(100, p.stink + p.speed * dt * 2.1)
       p.vy -= 19 * dt
       p.y = Math.max(0, p.y + p.vy * dt)
       if (!p.y) p.vy = 0

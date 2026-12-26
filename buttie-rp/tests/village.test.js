@@ -1,20 +1,26 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { doors, furniture, interaction } from '../src/house.js'
-import { Game, distance, houses, limit, readInput, smelly, privateFrame } from '../src/village.js'
+import { Game, characters, distance, houses, limit, readInput, smelly, privateFrame } from '../src/village.js'
 
 function tick(game, count) {
   for (let i = 0; i < count; i++) game.tick()
 }
 
-test('Players run, gain stink, scare a friend and win them back', () => {
+test('Players start fresh and can run without getting stinky until they press Stink', () => {
   const game = new Game()
   const p = game.addPlayer()
+  assert.equal(p.stink, 0)
+  tick(game, 90)
   game.input(p.id, { dx: 0, dz: -1 })
   tick(game, 60)
   game.input(p.id, { dx: 0, dz: 1 })
   tick(game, 50)
-  assert.ok(p.stink >= smelly)
+  assert.equal(p.stink, 0)
+  assert.ok(game.villagers.every((v) => !v.scared))
+  game.input(p.id, { dx: 0, dz: 0, action: 'stink' })
+  game.tick()
+  assert.equal(p.stink, 100)
   assert.ok(game.villagers.some((v) => v.scared))
   game.input(p.id, { dx: 0, dz: 0, action: 'fart' })
   game.tick()
@@ -23,7 +29,7 @@ test('Players run, gain stink, scare a friend and win them back', () => {
   assert.ok(game.villagers.some((v) => v.happy > 0))
   assert.deepEqual(
     game.frame().events.map((e) => e.action),
-    ['fart'],
+    ['stink', 'fart'],
   )
   assert.deepEqual(game.frame().events, [])
 })
@@ -32,7 +38,8 @@ test('Poop clears all stink and one player cannot calm a friend beside a second 
   const game = new Game(),
     a = game.addPlayer(),
     b = game.addPlayer()
-  a.stink = b.stink = 100
+  use(game, a, 'stink')
+  use(game, b, 'stink')
   game.tick()
   game.input(a.id, { dx: 0, dz: 0, action: 'poop' })
   game.tick()
@@ -112,7 +119,7 @@ test('Indoor actions, position and stink stay out of the street and other homes'
     b = game.addPlayer()
   use(game, a, 'home')
   use(game, a)
-  a.stink = 100
+  use(game, a, 'stink')
   tick(game, 25)
   assert.ok(game.villagers.every((v) => !v.scared))
   use(game, a, 'poop')
@@ -159,13 +166,14 @@ test('Every activity and the front mat can be reached from the entryway on foot'
       tick(game, count)
     }
     assert.equal(interaction(p)?.action, activity)
+    if (['wash', 'flush'].includes(activity)) use(game, p, 'stink')
     use(game, p)
     if (activity === 'exit') {
       assert.equal(p.inside, false)
       continue
     }
     assert.equal(p.activity, activity)
-    if (activity === 'taco') assert.equal(p.stink, 60)
+    if (activity === 'taco') assert.equal(p.stink, 0)
     if (['wash', 'flush'].includes(activity)) assert.equal(p.stink, 0)
     tick(game, 160)
     assert.equal(p.activity, '')
@@ -189,7 +197,8 @@ test('Sliding along furniture cannot push a player across a room or outside the 
 })
 
 test('The first prompt after entering or leaving a cottage works immediately', () => {
-  const game = new Game(), p = game.addPlayer()
+  const game = new Game(),
+    p = game.addPlayer()
   use(game, p, 'home')
   use(game, p)
   game.input(p.id, { dx: 1, dz: 0 })
@@ -202,4 +211,40 @@ test('The first prompt after entering or leaving a cottage works immediately', (
   assert.equal(interaction(p)?.action, 'enter')
   use(game, p)
   assert.equal(p.inside, true)
+})
+
+test('Character changes are validated, preserve the player and respect house privacy', () => {
+  const game = new Game(),
+    p = game.addPlayer(),
+    friend = game.addPlayer()
+  assert.deepEqual(characters, ['Main Character', 'Butko', 'Zip', 'Snorlax', 'William', 'Ferendina'])
+  assert.equal(p.character, 'Main Character')
+  use(game, p, 'hat')
+  use(game, p, 'stink')
+  for (const character of characters) {
+    game.input(p.id, { dx: 0, dz: 0, character })
+    const visible = privateFrame(game.frame(), friend.id).players[0]
+    assert.equal(visible.character, character)
+    assert.equal(visible.hat, true)
+    assert.equal(visible.stink, 100)
+    assert.equal(visible.id, 1)
+  }
+  game.input(p.id, { dx: 0, dz: 0, character: 'unknown', hat: 'false', stink: 0 })
+  assert.equal(p.character, 'Ferendina')
+  assert.equal(p.hat, true)
+  assert.equal(p.stink, 100)
+  assert.equal(friend.character, 'Main Character')
+  assert.equal(friend.stink, 0)
+  use(game, p, 'home')
+  use(game, p)
+  const { x, z } = p
+  game.input(p.id, { dx: 0, dz: 0, character: 'Zip', hat: false })
+  assert.equal(p.character, 'Zip')
+  assert.equal(p.hat, false)
+  assert.equal(p.x, x)
+  assert.equal(p.z, z)
+  assert.deepEqual(privateFrame(game.frame(), friend.id).players[0], { id: p.id, inside: true })
+  use(game, p, 'home')
+  assert.equal(p.inside, false)
+  assert.equal(p.character, 'Zip')
 })

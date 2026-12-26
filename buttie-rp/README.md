@@ -2,13 +2,15 @@
 
 [Play Buttie RP](https://webexperiments.createdinformed.com/buttie-rp/)
 
-Play as Buttie, the rainbow plush. Find your twin Butko and your friends Zip, Snorlax, William and Ferendina among the mushroom cottages. Running fills the stink meter. Friends who smell you run away. Fart to drop the meter by 55 points or poop to empty it. A pink heart means a friend is coming back.
+Open **Characters** to play as the original rainbow plush (**Main Character**), Butko, Zip, Snorlax, William or Ferendina. You can also choose **Change character** in the game menu. Your Buddy number, cottage and hat stay with you when you switch.
+
+You start fresh. Only pressing **Stink** fills the meter and scares nearby friends. Fart to drop the meter by 55 points or poop to empty it. A pink heart means a friend is coming back.
 
 ## Your cottage
 
 Your Buddy number matches the sign on your mushroom cottage. It stays yours until you leave that village. Walk up to the door or tap **My door**, then press **R** or tap **Enter home**. You keep your hat and your stink meter. Each of the eight players has a separate interior.
 
-Walk up to the bed to nap or sit on the sofa in the living room. In the kitchen, eating a taco adds 35 stink points. The toilet and bubble bath both clear the meter. Move to finish an activity early. Walk to the mat or tap **Go outside** to return to the village.
+Walk up to the bed to nap or sit on the sofa in the living room. You can eat tacos in the kitchen without getting stinky. The toilet and bubble bath both clear the meter. Move to finish an activity early. Walk to the mat or tap **Go outside** to return to the village.
 
 ## Run locally
 
@@ -17,7 +19,7 @@ Use Node.js 24 and npm. From this directory run `npm ci`, then `npm run dev`. Op
 - **Quick Play** fills open public villages, up to eight people each.
 - **Private Match** lets you create a room or join with a six-character code. Tap the code during play to copy it. The room closes when the last player leaves.
 - **Local Practise** runs the village simulation in your browser. The menu pauses this mode. Online villages continue while the menu is open.
-- **Dress up** lets you turn Buttie and try on the Bat’s Gut hat. Your hat and mute choices stay on this device.
+- **Characters** lets you turn the plushies and try on the Bat’s Gut hat. Your character, hat and sound settings stay on this device.
 
 ## Controls
 
@@ -27,9 +29,11 @@ Connect a controller and press a button while the game tab is active. The game u
 | --- | --- | --- | --- | --- |
 | Run | Left stick or D-pad | Left stick or D-pad | WASD or arrows | Left stick |
 | Turn or look around | Right stick | Right stick | Q and E or drag | Drag the scene |
-| Centre the camera behind Buttie | Press right stick | R3 | — | — |
+| Centre the camera behind you | Press right stick | R3 | — | — |
 | Enter, use furniture or go out | B | Circle | R | Tap the action prompt |
 | Jump | A | Cross | Space | Jump |
+| Get stinky | RT | R2 | G | Stink |
+| Change character | LT | L2 | C | Game menu → Change character |
 | Fart | X | Square | F | Fart |
 | Poop | Y | Triangle | P | Poop |
 | Toggle hat | LB | L1 | H | Hat |
@@ -37,7 +41,7 @@ Connect a controller and press a button while the game tab is active. The game u
 | Toggle sound | View | Share | Click the speaker | Tap the speaker |
 | Menu | Menu | Options | Escape | Pause button |
 
-In **Private Match**, select the room code field to open the controller keypad. Use X on Xbox or Square on PlayStation to delete a character. After six characters, press select to join. Use the right stick to scroll long menus or turn Buttie in **Dress up**.
+In **Private Match**, select the room code field to open the controller keypad. Use X on Xbox or Square on PlayStation to delete a character. After six characters, press select to join. Use the right stick to scroll long menus or turn your plush in **Characters**.
 
 ## Cloudflare
 

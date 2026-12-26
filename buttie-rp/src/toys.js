@@ -53,6 +53,17 @@ function eyes(parent, x, y, z, r) {
   }
 }
 
+function sleepyEyes(model, x, y, z, radius) {
+  const awake = new T.Group(),
+    asleep = new T.Group()
+  eyes(awake, x, y, z, radius)
+  for (const s of [-1, 1])
+    part(asleep, 'smile', black, s * x, y, z + 0.009, radius * 9.75, radius * 9.9, radius * 10.6)
+  asleep.visible = false
+  model.add(awake, asleep)
+  model.userData.eyes = { awake, asleep }
+}
+
 function bat(parent) {
   const hat = new T.Group()
   hat.position.set(0, 1.77, 0.08)
@@ -151,13 +162,7 @@ function fabric(index, detailed) {
 export function rainbow(index = 0, detailed = false) {
   const model = new T.Group()
   model.add(fabric(index, detailed).clone())
-  const awake = new T.Group(),
-    asleep = new T.Group()
-  eyes(awake, 0.224, 1.012, 0.548, 0.081)
-  for (const s of [-1, 1]) part(asleep, 'smile', black, s * 0.224, 1.012, 0.557, 0.79, 0.8, 0.86)
-  asleep.visible = false
-  model.add(awake, asleep)
-  model.userData.eyes = { awake, asleep }
+  sleepyEyes(model, 0.224, 1.012, 0.548, 0.081)
   part(model, 'smile', black, 0, 0.976, 0.577)
   for (const s of [-1, 1]) {
     part(model, 'cheek', 0xff73ab, s * 0.355, 0.89, 0.553, 1.12).rotation.y = s * 0.15
@@ -184,7 +189,7 @@ export function villager(name) {
     }
     ball(toy, cream, 0, 1.52, 0.438, 0.23, 0.17, 0.12)
     ball(toy, black, 0, 1.58, 0.556, 0.08, 0.058, 0.044)
-    eyes(toy, 0.194, 1.76, 0.46, 0.075)
+    sleepyEyes(toy, 0.194, 1.76, 0.46, 0.075)
     ball(toy, 0x6bb85b, 0, 1.19, 0, 0.54, 0.11, 0.45)
     ball(toy, 0x70c657, -0.42, 1.03, 0.37, 0.14, 0.4, 0.06).rotation.z = -0.55
     ball(toy, 0xdc4c7b, 0, 2.1, 0, 0.33, 0.16, 0.3)
@@ -207,11 +212,11 @@ export function villager(name) {
       ball(toy, black, s * 0.2, 1.73, 0, 0.028, 0.22, 0.028).rotation.z = -s * 0.3
       ball(toy, 0xf9945a, s * 0.26, 1.93, 0, 0.08)
     }
-    eyes(toy, 0.17, 1.38, 0.354, 0.068)
+    sleepyEyes(toy, 0.17, 1.38, 0.354, 0.068)
     part(toy, 'smile', black, 0, 1.275, 0.423, 0.74)
   } else {
     ball(toy, 0xf68b32, 0, 0.87, 0, 0.47, 0.86, 0.43)
-    eyes(toy, 0.185, 1.29, 0.35, 0.061)
+    sleepyEyes(toy, 0.185, 1.29, 0.35, 0.061)
     for (let i = 0; i < 8; i++) {
       const y = 0.37 + i * 0.098
       ball(
@@ -229,6 +234,19 @@ export function villager(name) {
     for (const s of [-1, 1]) ball(toy, 0xf99740, s * 0.21, 0.119, 0.06, 0.18, 0.12, 0.19)
   }
   return toy
+}
+
+// Players wear the same plush designs as the villagers, with a fitted hat on each head.
+export function playerToy(character = 'Main Character', detailed = false) {
+  if (character === 'Main Character' || character === 'Butko')
+    return rainbow(character === 'Butko' ? 1 : 0, detailed)
+  const model = villager(character)
+  const hat = bat(model)
+  hat.position.y = { Ferendina: 2.24, Snorlax: 2.2, William: 1.85, Zip: 1.69 }[character]
+  if (character === 'William') hat.position.z = 0.18
+  model.userData.hat = hat
+  hat.visible = false
+  return model
 }
 
 export function swirl() {

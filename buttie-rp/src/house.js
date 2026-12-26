@@ -75,7 +75,6 @@ export function useHome(p, shortcut, time, cooldown) {
     p.finish = time + target.duration
     p.angle = 0
     p.vy = p.y = 0
-    if (action === 'taco') p.stink = Math.min(100, p.stink + 35)
     if (action === 'wash' || action === 'flush') p.stink = 0
   }
   p.until[action] = time + cooldown
