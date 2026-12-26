@@ -33,7 +33,7 @@ async function press(page, ...buttons) {
 }
 
 const [a, b, x, y, lb, rb, lt, rt] = [0, 1, 2, 3, 4, 5, 6, 7]
-const [view, menu, center, up, down, left, right] = [8, 9, 11, 12, 13, 14, 15]
+const [view, menu, trail, center, up, down, left, right] = [8, 9, 10, 11, 12, 13, 14, 15]
 
 export async function playWithController(page) {
   await connect(page)
@@ -68,7 +68,16 @@ export async function playWithController(page) {
   await press(page, rt)
   await page.waitForFunction(() => document.querySelector('#bar').style.width === '100%')
   await press(page, y)
-  await page.waitForFunction(() => document.querySelector('#bar').style.width === '0%')
+  await page.locator('#tip', { hasText: 'Plop' }).waitFor()
+  assert.equal(await page.locator('#bar').evaluate((el) => el.style.width), '100%')
+  assert.equal(await page.textContent('#trail kbd'), 'LS')
+  await press(page, trail, a)
+  await page.waitForSelector('#trailMap')
+  await page.evaluate(() => (window.pad.axes[1] = -1))
+  await page.locator('#place', { hasText: 'Lily Pond' }).waitFor()
+  await page.evaluate(() => (window.pad.axes[1] = 0))
+  await press(page, trail)
+  await page.waitForSelector('#trailMap', { state: 'hidden' })
   await press(page, x)
   await page.locator('#tip', { hasText: 'Toot' }).waitFor()
   await press(page, lb)
@@ -82,7 +91,7 @@ export async function playWithController(page) {
   await page.evaluate(() => (window.pad.axes[0] = 0))
   await press(page, b, a)
   await page.locator('#tip', { hasText: 'Crunch!' }).waitFor()
-  assert.equal(await page.locator('#bar').evaluate((el) => el.style.width), '0%')
+  assert.equal(await page.locator('#bar').evaluate((el) => el.style.width), '45%')
   await press(page, lt, down, a, b)
   await page.waitForSelector('#world[aria-label="Playing as Snorlax"]')
   await page.locator('#doorway', { hasText: 'Ab · 1 · Go outside' }).waitFor()

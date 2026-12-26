@@ -10,6 +10,7 @@ const buttons = Object.entries({
   stink: 7,
   sound: 8,
   menu: 9,
+  trail: 10,
   center: 11,
 })
 const xbox = {
@@ -19,6 +20,7 @@ const xbox = {
   poop: 'Y',
   hat: 'LB',
   home: 'RB',
+  trail: 'LS',
   characters: 'LT',
   stink: 'RT',
   menu: 'Menu',
@@ -31,6 +33,7 @@ const playstation = {
   poop: '△',
   hat: 'L1',
   home: 'R1',
+  trail: 'L3',
   characters: 'L2',
   stink: 'R2',
   menu: 'Options',
@@ -43,6 +46,7 @@ const nintendo = {
   poop: 'X',
   hat: 'L',
   home: 'R',
+  trail: 'LS',
   characters: 'ZL',
   stink: 'ZR',
   menu: '+',

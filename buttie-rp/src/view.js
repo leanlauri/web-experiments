@@ -2,6 +2,7 @@ import * as T from 'three'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
 import { loadToys, playerToy, villager, swirl, ball, dress } from './toys.js'
 import { forest } from './forest.js'
+import { woodland } from './woodland.js'
 import { houses, smelly } from './village.js'
 import { doors, furniture } from './house.js'
 import { makeInterior, playroomBackdrop } from './interior.js'
@@ -158,9 +159,9 @@ export async function buildView(canvas) {
   scene.fog = new T.Fog(0xfff6d5, 11, 45)
   // Only the scenery casts into this cached map. Moving toys have soft contact shadows.
   const sun = light(scene)
-  sun.position.multiplyScalar(4)
+  sun.position.multiplyScalar(8)
   sun.castShadow = true
-  Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 78 })
+  Object.assign(sun.shadow.camera, { left: -51, right: 51, top: 51, bottom: -51, near: 1, far: 160 })
   sun.shadow.camera.updateProjectionMatrix()
   sun.shadow.mapSize.set(2048, 2048)
   sun.shadow.radius = 3
@@ -171,6 +172,7 @@ export async function buildView(canvas) {
   const camera = new T.PerspectiveCamera(49, 1, 0.09, 72)
   const photo = lens(renderer, camera)
   const buildings = forest(scene)
+  const animateWoods = woodland(scene)
   const indoors = new T.Scene()
   const roomCamera = new T.OrthographicCamera(-10, 10, 7, -7, 0.1, 80)
   const roomSun = light(indoors)
@@ -350,7 +352,13 @@ export async function buildView(canvas) {
     model.visible = self || (range > 1.8 && (range > 5.3 || Math.abs(spot.x) * camera.aspect > 0.29))
     shadow.visible = model.visible
     const show =
-      !self && model.visible && outside && spot.z < 1 && spot.z > 0 && Math.abs(spot.x) < 1 - 80 / innerWidth
+      !self &&
+      range < 19 &&
+      model.visible &&
+      outside &&
+      spot.z < 1 &&
+      spot.z > 0 &&
+      Math.abs(spot.x) < 1 - 80 / innerWidth
     label.hidden = !show
     if (show) {
       tags.push({ label, range, x: spot.x, y: spot.y })
@@ -392,12 +400,15 @@ export async function buildView(canvas) {
       for (const actor of cast.values()) actor.label.hidden = true
       for (const sign of signs) sign.hidden = true
     }
-    if (frame.events.some((e) => e.id === id && e.action === 'door')) me.fresh = true
+    for (const e of frame.events) {
+      if (['door', 'trail', 'village'].includes(e.action) && cast.has(e.id)) cast.get(e.id).fresh = true
+    }
     drawActor(p, me, dt, t, true)
     const { x, z } = me.model.position
     const dist = camera.aspect < 0.82 ? 6.35 : 5.86
     if (!inside) {
-      const height = 1.14 + pitch + p.y * 0.38
+      animateWoods(t, x, z, yaw, dist)
+      const height = 1.14 + pitch + p.y * 0.38 + 1.05 * T.MathUtils.smoothstep(Math.hypot(x, z), 14, 20)
       camera.position.set(x + Math.sin(yaw) * dist, height, z + Math.cos(yaw) * dist)
       camera.lookAt(x, 1.46 + p.y * 0.38, z)
       camera.updateMatrixWorld()
@@ -416,6 +427,7 @@ export async function buildView(canvas) {
           (camera.position.x - hx) * Math.sin(door.angle) + (camera.position.z - hz) * Math.cos(door.angle)
         spot.project(camera)
         sign.hidden =
+          range > 18 ||
           !occupant ||
           !building.visible ||
           facing < r ||
@@ -510,13 +522,14 @@ export async function buildView(canvas) {
       renderer.render(indoors, roomCamera)
       return
     }
+    motes.position.set(x, 0, z)
     for (let i = 0; i < motes.count; i++) {
       const stink = p.stink >= smelly && i < 10
       const r = stink ? 1.12 : 4 + (i % 15)
       transform.position.set(
-        (stink ? x : 0) + Math.cos(i * 2.4 + t * 0.23) * r,
+        Math.cos(i * 2.4 + t * 0.23) * r,
         stink ? 0.66 + ((i * 0.31 + t) % 1) * 1.57 : 1 + (i % 13) * 0.45 + 0.32 * Math.sin(i + t),
-        (stink ? z : 0) + Math.sin(i * 2.4 + t * 0.23) * r,
+        Math.sin(i * 2.4 + t * 0.23) * r,
       )
       transform.scale.setScalar(stink ? 1.9 : 0.42 + 0.28 * Math.sin(i + t * 2))
       motes.setColorAt(i, new T.Color(stink ? 0x9efd65 : 0xfff7a3))

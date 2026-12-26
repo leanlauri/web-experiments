@@ -367,6 +367,7 @@ kbd {
   transition: width 150ms;
 }
 #mode,
+#place,
 #tip,
 .name {
   color: #fff;
@@ -604,6 +605,7 @@ kbd {
   stroke-linejoin: round;
 }
 #playroom,
+#trail,
 #doorway {
   padding: 0.38em 0.85em;
   font-size: 0.92em;
@@ -628,6 +630,7 @@ kbd {
   font-size: 0.72em;
 }
 @media (pointer: coarse), (max-width: 740px) {
+  #trail kbd,
   #use kbd {
     display: none;
   }
@@ -694,6 +697,7 @@ kbd {
 .using-pad #stick {
   display: none;
 }
+.using-pad #trail kbd,
 .using-pad [data-pad],
 .using-pad #use kbd,
 .using-pad #actions kbd {
@@ -704,6 +708,7 @@ kbd {
   top: 93%;
   font-size: 0.54em;
 }
+#trail kbd,
 .using-pad #doorway kbd {
   font-size: 0.74em;
 }
@@ -865,5 +870,44 @@ kbd {
   #characters,
   #outfitActions {
     gap: 9px;
+  }
+}
+
+#trailMap {
+  position: absolute;
+  right: var(--gap);
+  top: calc(max(var(--gap), env(safe-area-inset-top)) + clamp(63px, 6vw, 104px));
+  text-align: center;
+  font-size: 0.89em;
+}
+#trailMap canvas {
+  display: block;
+  width: clamp(92px, min(15vw, 24vh), 154px);
+  margin: 0 auto 4px;
+  filter: drop-shadow(0 3px 2px #4c304348);
+}
+@media (max-aspect-ratio: 1/1) {
+  #trailMap {
+    top: 166px;
+  }
+}
+@media (max-width: 550px) {
+  #trailMap {
+    font-size: 0.8em;
+  }
+  #trailMap canvas {
+    width: 84px;
+  }
+  #trailMap:not([hidden]) ~ #tip {
+    top: max(35%, 211px);
+    width: 64%;
+  }
+}
+@media (max-height: 520px) {
+  #trailMap canvas {
+    width: 76px;
+  }
+  #trailMap {
+    top: 64px;
   }
 }

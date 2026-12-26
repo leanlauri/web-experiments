@@ -38,9 +38,18 @@
             <span></span><kbd data-pad="home"></kbd>
           </button>
           <button class="pink" hidden id="playroom" data-icon="plush"><span>Playroom</span></button>
+          <button class="green" id="trail" data-icon="trees"><span>Forest walk</span><kbd>T</kbd></button>
           <button class="cream" hidden id="code" title="Copy room code"></button>
           <div id="mode"></div>
         </aside>
+        <div id="trailMap" hidden>
+          <canvas
+            width="256"
+            height="256"
+            aria-label="Forest map showing the village, trails and walkers"
+          ></canvas>
+          <div id="place"></div>
+        </div>
         <div id="stick"><div></div></div>
         <button id="use" hidden class="gold"><kbd>R</kbd><span></span></button>
         <div id="actions">

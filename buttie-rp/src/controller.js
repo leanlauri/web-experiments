@@ -4,9 +4,9 @@ import { createGamepad, idle } from './gamepad.js'
 const $ = (selector) => document.querySelector(selector)
 const dialog = $('dialog')
 const pad = createGamepad()
-const shortcuts = [...document.querySelectorAll('#actions kbd, #use kbd')].map((key) => ({
+const shortcuts = [...document.querySelectorAll('#actions kbd, #use kbd, #trail kbd')].map((key) => ({
   key,
-  action: key.parentElement.dataset.action || 'use',
+  action: key.parentElement.dataset.action || key.parentElement.id,
   original: key.textContent,
 }))
 
@@ -144,6 +144,7 @@ export function controllerHelp() {
     <kbd>${labels.characters}</kbd><span>Change character</span>
     <kbd>${labels.fart} / ${labels.poop}</kbd><span>Fart or poop</span>
     <kbd>${labels.hat} / ${labels.home}</kbd><span>Toggle hat or go to your door</span>
+    <kbd>${labels.trail}</kbd><span>Click the left stick for forest walks</span>
     <kbd>${labels.menu} / ${labels.sound}</kbd><span>Menu or toggle sound</span>`
 }
 export function usingController() {

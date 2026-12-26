@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { houses } from './village.js'
+import { trails, loopRadius, trees, onTrail, worldRadius } from './trails.js'
 
 // Batch the little pieces of felt by shape. Each instance has its own dye.
 function garden(scene) {
@@ -51,16 +52,17 @@ const tau = Math.PI * 2
 
 function lawn(rng) {
   const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = 2048
+  const size = 3072
+  canvas.width = canvas.height = size
   const ctx = canvas.getContext('2d')
-  ctx.translate(1024, 1024)
-  ctx.scale(32, 32)
+  ctx.translate(size / 2, size / 2)
+  ctx.scale(size / 120, size / 120)
   ctx.fillStyle = '#88c845'
-  ctx.fillRect(-32, -32, 64, 64)
-  for (let i = 0; i < 2700; i++) {
+  ctx.fillRect(-60, -60, 120, 120)
+  for (let i = 0; i < 8500; i++) {
     ctx.fillStyle = i % 2 ? '#f5fc7530' : '#56a35423'
     ctx.beginPath()
-    ctx.arc(rng() * 50 - 25, rng() * 50 - 25, rng() * 1.34, 0, tau)
+    ctx.arc(rng() * 96 - 48, rng() * 96 - 48, rng() * 1.34, 0, tau)
     ctx.fill()
   }
   ctx.lineCap = 'round'
@@ -76,13 +78,20 @@ function lawn(rng) {
     ctx.beginPath()
     ctx.arc(0, 0, 7.1, 0, tau)
     ctx.stroke()
+    ctx.beginPath()
+    ctx.arc(0, 0, loopRadius, 0, tau)
+    for (const { ux, uz, x, z } of trails) {
+      ctx.moveTo(7 * ux, 7 * uz)
+      ctx.lineTo(x, z)
+    }
+    ctx.stroke()
   }
-  for (let i = 0; i < 7300; i++) {
+  for (let i = 0; i < 24500; i++) {
     ctx.fillStyle = i % 2 ? '#ffefac60' : '#84603616'
     ctx.beginPath()
     ctx.ellipse(
-      rng() * 40 - 20,
-      rng() * 40 - 20,
+      rng() * 88 - 44,
+      rng() * 88 - 44,
       0.04 + rng() * 0.126,
       0.025 + rng() * 0.072,
       rng() * 3,
@@ -102,6 +111,10 @@ function lawn(rng) {
     shade(x, z, r * 1.7, 0.76)
     shade(x + 1.6, z + 0.7, r * 2.1, 0.42)
   })
+  for (const [x, z, r] of trees) {
+    shade(x, z, r * 3.3, 0.7)
+    shade(x + 1.6, z + 0.6, 4.8, 0.26)
+  }
   for (let i = 0; i < 165; i++) {
     const a = i * 2.4,
       r = 16 + rng() * 6
@@ -112,7 +125,7 @@ function lawn(rng) {
       r = rng() * 21
     shade(r * Math.sin(a), r * Math.cos(a), 3 + rng() * 3, 0.155)
   }
-  const pixels = ctx.getImageData(0, 0, 2048, 2048)
+  const pixels = ctx.getImageData(0, 0, size, size)
   for (let i = 0; i < pixels.data.length; i += 4) {
     const value = (rng() - 0.5) * 27
     for (let j = 0; j < 3; j++) pixels.data[i + j] += value
@@ -121,7 +134,7 @@ function lawn(rng) {
   const map = new T.CanvasTexture(canvas)
   map.colorSpace = T.SRGBColorSpace
   map.anisotropy = 4
-  const grass = new T.Mesh(new T.PlaneGeometry(64, 64), new T.MeshBasicMaterial({ map }))
+  const grass = new T.Mesh(new T.PlaneGeometry(120, 120), new T.MeshBasicMaterial({ map }))
   grass.rotation.x = -Math.PI / 2
   return grass
 }
@@ -264,7 +277,7 @@ export function forest(scene) {
   const { put, sphere, bud, trunk, finish } = garden(scene)
   scene.add(lawn(rng))
   const shadows = new T.Mesh(
-    new T.PlaneGeometry(48, 48),
+    new T.PlaneGeometry(105, 105),
     new T.ShadowMaterial({
       color: 0x493357,
       opacity: 0.27,
@@ -279,9 +292,36 @@ export function forest(scene) {
   scene.add(...cottages)
   const leaves = [0x81bf46, 0x459962, 0x70b74c, 0x60b365, 0xb6d849]
   const petals = [0xff79ad, 0xfffcdd, 0xffe542, 0xffb5c7, 0xfef1ff, 0xd7acff]
-  for (let i = 0; i < 75; i++) {
+  for (const [x, z, w] of trees) {
+    const h = 5 + rng() * 6
+    put(trunk, 0x925941, x, h / 2, z, w, h, w)
+    for (let j = 0; j < 5; j++) {
+      const a = (j * tau) / 5
+      put(
+        sphere,
+        pick(leaves),
+        x + Math.cos(a) * 1.75,
+        h + rng() * 2,
+        z + Math.sin(a) * 1.75,
+        2.4,
+        2 + rng() * 1.7,
+        2.5,
+      )
+      put(
+        sphere,
+        pick(leaves),
+        x + Math.cos(a) * w,
+        0.27,
+        z + Math.sin(a) * w,
+        0.57,
+        0.32 + rng() * 0.27,
+        0.54,
+      )
+    }
+  }
+  for (let i = 0; i < 105; i++) {
     const a = i * 2.4,
-      r = 20 + rng() * 9,
+      r = worldRadius + 6 + rng() * 9,
       x = Math.sin(a) * r,
       z = Math.cos(a) * r
     const h = 6 + rng() * 10,
@@ -302,22 +342,24 @@ export function forest(scene) {
     put(sphere, 0x85bb5a, x, -0.4, z, 6, 2 + rng() * 2, 5)
     put(sphere, 0xfffefa, x * 1.8, 13 + rng() * 8, z * 1.8, 5, 2.5, 3.8)
   }
-  for (let i = 0; i < 215; i++) {
+  for (let i = 0; i < 265; i++) {
     const a = i * 2.4,
-      r = 18.6 + rng() * 3
+      r = worldRadius + 1.65 + rng() * 2.4
     put(sphere, pick(leaves), r * Math.sin(a), 0.3, r * Math.cos(a), 1.6, 0.8 + rng() * 1.65, 1.55)
   }
   // Banked clumps of wildflowers, clover and little toadstools.
-  for (let i = 0; i < 2300; i++) {
+  for (let i = 0; i < 3800; i++) {
     const a = i * 2.4,
-      r = 2 + rng() * 16.7,
+      r = i < 2300 ? 2 + rng() * 16.7 : 18.7 + rng() * 24,
       x = Math.sin(a) * r,
       z = Math.cos(a) * r
-    if (Math.abs(r - 7.1) < 1.18 || (Math.abs(x - 0.16) < 1.46 && z > 0)) continue
+    if (onTrail(x, z, 1.3) || trails.some((t) => Math.hypot(x - t.x, z - t.z) < 4.4)) continue
+    if (r < 19 && (Math.abs(r - 7.1) < 1.18 || (Math.abs(x - 0.16) < 1.46 && z > 0))) continue
     let path = false
-    for (const [hx, hz] of houses) {
-      if (x * hx + z * hz > 0 && Math.abs(x * hz - z * hx) / Math.hypot(hx, hz) < 1.18) path = true
-    }
+    if (r < 19)
+      for (const [hx, hz] of houses) {
+        if (x * hx + z * hz > 0 && Math.abs(x * hz - z * hx) / Math.hypot(hx, hz) < 1.18) path = true
+      }
     if (path) continue
     const size = 0.55 + rng() * 0.71
     put(bud, pick(leaves), x, 0.002, z, 0.284 * size, 0.084 * size, 0.222 * size)

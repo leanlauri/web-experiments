@@ -1,4 +1,6 @@
 import './style.css'
+import { trails, outside } from './trails.js'
+import { drawMap } from './trailMap.js'
 import { controls, readController, controllerHelp, usingController, focusMenu } from './controller.js'
 import { accessories, hats, nickname, defaultName, homeLabel } from './profile.js'
 import { doors, interaction, foods } from './house.js'
@@ -105,13 +107,15 @@ function help() {
     'How to play',
     `
     <p>Press Stink to make nearby friends run away! Running and eating tacos won’t make you stinky.</p>
-    <p>Fart to let off some stink or poop to clear it all. Watch for hearts when friends come back.</p>
+    <p>Fart to let off some stink. Pooping leaves the meter just where it was! Watch for hearts when friends come back.</p>
+    <p>Follow a path between cottages or pick a Forest walk. The loop connects all four clearings. White dots are other players.</p>
     <p>Tap My door to find your cottage. Pick a snack at the table, or take a bath to freshen up.</p>
     <p>Meet Butko outside or in your playroom. Pass the ball back or sit quietly together. Move to finish.</p>
     <p>Open Characters to change your name, hat and accessories.</p>
     <div id="guide">${
       controllerHelp() ||
       `
+      <kbd>T</kbd><span>Forest walk or return to village</span>
       <kbd>R</kbd><span>Enter, use furniture or go out</span>
       <kbd>W A S D</kbd><span>Move or use the arrows</span>
       <kbd>Q / E</kbd><span>Turn in place or drag to look</span>
@@ -228,6 +232,23 @@ function rename(back = false) {
     apply(input.value)
   }
   $('#defaultName').onclick = () => apply('')
+}
+function trailMenu() {
+  modal(
+    'Forest walk',
+    '<p>Pick a path, then walk straight ahead. Turn at the loop to visit another clearing!</p>' +
+      trails
+        .map(
+          ({ name }, i) =>
+            `<button class="${['blue', 'pink', 'gold', 'cream'][i]}" data-trail="${i}" data-icon="${['pond', 'berry', 'mushroom', 'blossom'][i]}">${name}</button>`,
+        )
+        .join(''),
+  )
+  for (const button of content.querySelectorAll('[data-trail]'))
+    button.onclick = () => {
+      close()
+      send('trail', { trail: Number(button.dataset.trail) })
+    }
 }
 function foodMenu() {
   modal(
@@ -425,6 +446,12 @@ function send(action, appearance) {
 }
 function act(action) {
   if (!session?.ready || dialog.open) return
+  if (action === 'trail') {
+    const p = session.frame.players.find((p) => p.id === session.id)
+    if (p.inside) return
+    if (!outside(p)) return trailMenu()
+    return send('village')
+  }
   if (action === 'use') {
     const p = session.frame.players.find((p) => p.id === session.id)
     const target = interaction(p, session.frame.villagers[0], session.frame.time)
@@ -441,10 +468,19 @@ for (const button of actions) {
     button.blur()
   }
 }
+$('#trail').onclick = () => act('trail')
 $('#playroom').onclick = () => act('playroom')
 $('#doorway').onclick = () => act(session?.atDoor ? 'use' : 'home')
 $('#use').onclick = () => act('use')
-const bindings = { KeyG: 'stink', KeyR: 'use', KeyF: 'fart', KeyP: 'poop', KeyH: 'hat', Space: 'jump' }
+const bindings = {
+  KeyT: 'trail',
+  KeyG: 'stink',
+  KeyR: 'use',
+  KeyF: 'fart',
+  KeyP: 'poop',
+  KeyH: 'hat',
+  Space: 'jump',
+}
 window.addEventListener('keydown', (e) => {
   if (dialog.open || !session?.ready || e.metaKey || e.ctrlKey || e.altKey) return
   if (e.code === 'Escape' || e.code === 'KeyC') {
@@ -525,7 +561,8 @@ function loop(s, now) {
   const z = key('KeyS', 'ArrowDown') - key('KeyW', 'ArrowUp') + stickY + controls.z
   s.dx = x * Math.cos(yaw) + z * Math.sin(yaw)
   s.dz = -x * Math.sin(yaw) + z * Math.cos(yaw)
-  if (pressed.home) $('#doorway').click()
+  if (pressed.trail) act('trail')
+  else if (pressed.home) $('#doorway').click()
   else if (pressed.use && !$('#use').hidden) act('use')
   else {
     for (const button of actions) {
@@ -554,6 +591,8 @@ function loop(s, now) {
     clearInput()
   }
   const action = interaction(p, frame.villagers[0], frame.time)
+  $('#trail').hidden = p.inside
+  $('#trail span').textContent = outside(p) ? 'Back to village' : 'Forest walk'
   $('#playroom').hidden = !p.inside
   $('#playroom span').textContent = p.playroom ? 'Back to house' : 'Playroom'
   s.atDoor = action?.action === 'enter'
@@ -562,12 +601,19 @@ function loop(s, now) {
   $('#use').hidden = !action || (!!p.activity && !p.playroom)
   $('#use span').textContent = action?.label || ''
   const stinky = p.stink >= smelly
-  if (stinky && !s.stinky) tip('Phew! Fart or poop to freshen up!')
+  if (stinky && !s.stinky) tip('Phew! Try a fart or a bubble bath!')
   s.stinky = stinky
   frame.events = frame.events.filter((event) => event.id === s.id || (!p.inside && !event.inside))
   for (const event of frame.events) {
     play(event.action)
     if (event.id !== s.id) continue
+    if (event.action === 'trail' || event.action === 'village') {
+      const walk = event.action === 'trail'
+      yaw = walk ? event.angle + Math.PI : 0
+      pitch = 0
+      clearInput()
+      tip(walk ? 'Follow the path ahead!' : 'Back in the village!', 1600)
+    }
     if (event.action === 'door' || event.action === 'exit') {
       yaw = doors[p.id - 1].angle
       pitch = 0
@@ -598,7 +644,7 @@ function loop(s, now) {
       tip(p.hat ? p.hatStyle + '!' : 'Hat off!', 1400)
     }
     if (event.action === 'fart') tip('Toot toot! ♥', 1400)
-    if (event.action === 'poop') tip('Plop! All fresh ♥', 1600)
+    if (event.action === 'poop') tip('Plop! A tiny friend!', 1600)
   }
   $('#bar').style.width = p.stink + '%'
   $('#bar').style.background = stinky ? '#a1cf36' : '#55dace'
@@ -619,5 +665,6 @@ function loop(s, now) {
       }
     }
   }
+  drawMap(p, frame.players, yaw)
   view.render(frame, s.id, yaw, pitch, dt, now / 1000)
 }

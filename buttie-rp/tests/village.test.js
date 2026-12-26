@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { trails, worldRadius, villageRadius, loopRadius, outside, trees } from '../src/trails.js'
 import assert from 'node:assert/strict'
 import { doors, furniture, interaction } from '../src/house.js'
 import { Game, characters, distance, houses, limit, readInput, smelly, privateFrame } from '../src/village.js'
@@ -34,7 +35,7 @@ test('Players start fresh and can run without getting stinky until they press St
   assert.deepEqual(game.frame().events, [])
 })
 
-test('Poop clears all stink and one player cannot calm a friend beside a second smelly player', () => {
+test('Poop leaves stink and scared friends alone, even when both players poop', () => {
   const game = new Game(),
     a = game.addPlayer(),
     b = game.addPlayer()
@@ -43,9 +44,18 @@ test('Poop clears all stink and one player cannot calm a friend beside a second 
   game.tick()
   game.input(a.id, { dx: 0, dz: 0, action: 'poop' })
   game.tick()
-  assert.equal(a.stink, 0)
+  assert.equal(a.stink, 100)
   assert.ok(game.villagers.some((v) => v.scared))
-  game.input(b.id, { dx: 0, dz: 0, action: 'poop' })
+  use(game, b, 'poop')
+  game.tick()
+  assert.equal(b.stink, 100)
+  assert.ok(game.villagers.some((v) => v.scared))
+  assert.ok(game.villagers.every((v) => !v.happy))
+  use(game, a, 'fart')
+  game.tick()
+  assert.equal(a.stink, 45)
+  assert.ok(game.villagers.some((v) => v.scared))
+  use(game, b, 'fart')
   game.tick()
   assert.ok(game.villagers.every((v) => !v.scared))
 })
@@ -62,7 +72,7 @@ test('Movement and actions have server-side limits', () => {
   assert.equal(p.hat, true)
   tick(game, 360)
   assert.equal(p.y, 0)
-  assert.ok(Math.hypot(p.x, p.z) <= 17.001)
+  assert.ok(Math.hypot(p.x, p.z) <= worldRadius + 0.001)
   assert.ok(game.frame().events.length === 2)
   game.input(p.id, { dx: 0, dz: 0, action: 'hat' })
   assert.equal(p.hat, false)
@@ -123,6 +133,7 @@ test('Indoor actions, position and stink stay out of the street and other homes'
   tick(game, 25)
   assert.ok(game.villagers.every((v) => !v.scared))
   use(game, a, 'poop')
+  assert.equal(a.stink, 100)
   assert.ok(game.villagers.every((v) => !v.happy))
   const frame = game.frame()
   const outside = privateFrame(frame, b.id)
@@ -363,4 +374,75 @@ test('Butko responds nearby in the village and can join a private playroom', () 
   use(game, p, 'home')
   assert.ok(!p.inside)
   assert.equal(distance(p, doors[0]), 0)
+})
+
+test('Walk all the way from the village to every clearing and back without teleporting', () => {
+  for (const { ux, uz, name } of trails) {
+    const game = new Game(),
+      p = game.addPlayer()
+    p.x = p.z = 0
+    game.input(p.id, { dx: ux, dz: uz })
+    tick(game, 210)
+    assert.ok(outside(p))
+    assert.ok(Math.hypot(p.x - ux * 35, p.z - uz * 35) < 0.001, name)
+    assert.equal(p.stink, 0)
+    assert.ok(game.villagers.every((v) => Math.hypot(v.x, v.z) <= villageRadius + 0.001))
+    tick(game, 90)
+    assert.ok(Math.abs(Math.hypot(p.x, p.z) - worldRadius) < 0.001, name)
+    game.input(p.id, { dx: -ux, dz: -uz })
+    tick(game, 252)
+    assert.ok(Math.hypot(p.x, p.z) < 0.001, name)
+  }
+})
+
+test('Walk a full lap of the forest loop, with solid tree trunks off the path', () => {
+  const game = new Game(),
+    p = game.addPlayer()
+  p.x = loopRadius
+  p.z = 0
+  for (let i = 1; i <= 1200; i++) {
+    const a = (2 * Math.PI * i) / 1200
+    const x = loopRadius * Math.cos(a),
+      z = loopRadius * Math.sin(a)
+    game.input(p.id, { dx: (x - p.x) * 6, dz: (z - p.z) * 6 })
+    game.tick()
+    assert.ok(Math.hypot(x - p.x, z - p.z) < 0.001)
+  }
+  const [x, z, r] = trees[0]
+  p.x = x - r - 1
+  p.z = z
+  game.input(p.id, { dx: 1, dz: 0 })
+  tick(game, 10)
+  assert.ok(Math.hypot(x - p.x, z - p.z) >= r + 0.719)
+})
+
+test('Trail shortcuts preserve players and stink, reject invalid routes and stay outside cottages', () => {
+  const game = new Game(),
+    p = game.addPlayer(),
+    friend = game.addPlayer()
+  const walk = (trail) => game.input(p.id, { action: 'trail', dx: 0, dz: 0, trail })
+  for (const invalid of [-1, 0.5, 4, '0', 'constructor', null, undefined]) walk(invalid)
+  assert.equal(game.frame().events.length, 0)
+  use(game, p, 'stink')
+  walk(1)
+  assert.ok(outside(p))
+  assert.equal(p.stink, 100)
+  const frame = privateFrame(game.frame(), friend.id)
+  assert.equal(frame.events.at(-1).action, 'trail')
+  assert.equal(frame.players[0].x, p.x)
+  assert.equal(frame.players[0].z, p.z)
+  tick(game, 10)
+  walk(99)
+  assert.ok(outside(p))
+  use(game, p, 'village')
+  assert.equal(outside(p), false)
+  assert.equal(game.frame().events.at(-1).action, 'village')
+  assert.equal(p.stink, 100)
+  use(game, p, 'home')
+  use(game, p)
+  tick(game, 12)
+  const pos = { x: p.x, z: p.z }
+  walk(0)
+  assert.ok(p.inside)
+  assert.equal(distance(p, pos), 0)
 })

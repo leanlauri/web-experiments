@@ -4,7 +4,11 @@
 
 Open **Characters** to play as the original rainbow plush (**Main Character**), Butko, Zip, Snorlax, William or Ferendina. You can also choose **Change character** in the game menu. Your Butty number, cottage and hat stay with you when you switch.
 
-You start fresh. Only pressing **Stink** fills the meter and scares nearby friends. Fart to drop the meter by 55 points or poop to empty it. A pink heart means a friend is coming back.
+You start fresh. Only pressing **Stink** fills the meter and scares nearby friends. Fart to drop the meter by 55 points. Pooping leaves the meter unchanged. A pink heart means a friend is coming back.
+
+## Forest walks
+
+Walk between the cottages and follow the sandy paths out to Lily Pond, Picnic Meadow, Mushroom Grove and Blossom Glade. A loop joins the four paths. **Forest walk** takes you to the start of a path facing the clearing. Walk forward from there. Outside the village, the map shows your view direction, other walkers as white dots and the village at the centre. Follow a path home or choose **Back to village**. Walks stay in the same multiplayer room.
 
 ## Your name and outfit
 
@@ -43,6 +47,7 @@ Connect a controller and press a button while the game tab is active. The game u
 | Turn or look around | Right stick | Right stick | Q and E or drag | Drag the scene |
 | Centre the camera behind you | Press right stick | R3 | — | — |
 | Interact, pass the ball or use furniture | B | Circle | R | Tap the action prompt |
+| Pick a forest walk or return to the village | Press left stick | L3 | T | Forest walk or Back to village |
 | Jump | A | Cross | Space | Jump |
 | Get stinky | RT | R2 | G | Stink |
 | Change character | LT | L2 | C | Game menu → Change character |

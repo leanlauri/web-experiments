@@ -1,6 +1,8 @@
 // The same simulation runs in local practise and in a Cloudflare room.
 import { homes as houses, moveInside, useHome, visitTwin, foods } from './house.js'
 import { accessories, hats, nickname, defaultName } from './profile.js'
+import { villageRadius, worldRadius, trails, obstacles, outside } from './trails.js'
+const outdoorObstacles = [...houses, ...obstacles]
 export { houses }
 export const friends = [
   ['Butko', -3.75, 0.2],
@@ -23,6 +25,8 @@ export const cooldowns = {
   hat: 0.35,
   use: 0.15,
   home: 0.15,
+  trail: 0.15,
+  village: 0.15,
 }
 export const step = 1 / 30
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
@@ -32,17 +36,20 @@ function move(body, dx, dz, dt, radius) {
     z = body.z
   body.x += dx * dt
   body.z += dz * dt
-  for (const [cx, cz, r] of houses) {
+  const nearTrees = Math.hypot(body.x, body.z) > villageRadius - 2
+  for (const [cx, cz, r] of nearTrees ? outdoorObstacles : houses) {
+    if (Math.abs(body.x - cx) > radius + r || Math.abs(body.z - cz) > radius + r) continue
     const d = Math.hypot(body.x - cx, body.z - cz)
-    if (d < radius + r) {
+    if (d > 0 && d < radius + r) {
       body.x = cx + ((body.x - cx) * (radius + r)) / d
       body.z = cz + ((body.z - cz) * (radius + r)) / d
     }
   }
   const len = Math.hypot(body.x, body.z)
-  if (len > 17) {
-    body.x *= 17 / len
-    body.z *= 17 / len
+  const limit = body.id ? worldRadius : villageRadius
+  if (len > limit) {
+    body.x *= limit / len
+    body.z *= limit / len
   }
   body.speed = Math.hypot(body.x - x, body.z - z) / dt
   if (dx || dz) body.angle = Math.atan2(dx, dz)
@@ -55,6 +62,7 @@ export function readInput(data) {
     dx: data.dx / factor,
     dz: data.dz / factor,
     turn: Number.isFinite(data.turn) ? Math.min(1, Math.max(-1, data.turn)) : 0,
+    trail: Number.isInteger(data.trail) && trails[data.trail] ? data.trail : undefined,
     character: characters.includes(data.character) ? data.character : undefined,
     hatStyle: hats.includes(data.hatStyle) ? data.hatStyle : undefined,
     accessory: accessories.includes(data.accessory) ? data.accessory : undefined,
@@ -129,7 +137,18 @@ export class Game {
       }
     } else {
       if (player.until[action] > this.time) return
-      if (Object.hasOwn(twinActions, action)) {
+      if (action === 'trail' || action === 'village') {
+        if (player.inside) return
+        if (action === 'trail') {
+          if (input.trail === undefined) return
+          const { ux, uz } = trails[input.trail]
+          Object.assign(player, { x: ux * 19.5, z: uz * 19.5, angle: Math.atan2(ux, uz) })
+        } else if (outside(player)) {
+          Object.assign(player, { x: 0, z: 4, angle: 0 })
+        } else return
+        Object.assign(player, { dx: 0, dz: 0, turn: 0, y: 0, vy: 0, speed: 0, activity: '' })
+        player.until[action] = this.time + cooldowns[action]
+      } else if (Object.hasOwn(twinActions, action)) {
         const result = visitTwin(player, action, this.time, this.villagers[0])
         if (!result) return
         player.until[action] = this.time + cooldowns[action]
@@ -144,8 +163,10 @@ export class Game {
     } else if (action === 'stink') {
       player.stink = 100
       player.activity = ''
-    } else if (action === 'fart' || action === 'poop') {
-      player.stink = action === 'poop' ? 0 : Math.max(0, player.stink - 55)
+    } else if (action === 'poop') {
+      player.activity = ''
+    } else if (action === 'fart') {
+      player.stink = Math.max(0, player.stink - 55)
       player.activity = ''
       if (!player.inside)
         for (const friend of this.villagers) {

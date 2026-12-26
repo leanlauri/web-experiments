@@ -1,4 +1,11 @@
 const shapes = {
+  trees:
+    '<path fill="#b46b47" d="M7 14h5v15H7zM20 14h5v15h-5z"/><path fill="#b4e56b" d="M9 5 1 17h3l-3 6h17l-4-6h3Z"/><path fill="#57cc8a" d="M22 2 14 15h3l-4 7h18l-4-7h3Z"/>',
+  pond: '<ellipse cx="16" cy="23" rx="14" ry="6" fill="#6ee9fc"/><path d="M4 13h8v5H4z" fill="#ff8035"/><path d="M18 15a6 6 0 1 0-9 1q-3 9 9 8 9 0 10-11-6 4-10 2" fill="#ffdb42"/><circle cx="12" cy="11" r="1"/>',
+  mushroom:
+    '<path fill="#fff3cd" d="M11 13h10l2 12q-1 6-7 5-6 1-7-5Z"/><path d="M2 15C3-1 29-1 30 15q0 3-14 3T2 15Z" fill="#ff5c6e"/><g stroke="none" fill="#fff5c9"><circle cx="8" cy="12" r="2"/><circle cx="16" cy="7" r="3"/><circle cx="24" cy="12" r="2"/></g>',
+  blossom:
+    '<path d="M11 9C10-1 22-1 21 9 32 6 34 18 24 19 31 28 20 34 16 24 12 34 1 28 8 19-2 18 0 6 11 9Z" fill="#ff85c2"/><circle cx="16" cy="16" r="5" fill="#ffdc40"/>',
   crown:
     '<path fill="#ffd348" d="M5 26 2 7l8 7 6-10 6 10 8-7-3 19Z"/><path d="M5 22h22"/><circle fill="#ef6594" cx="16" cy="16" r="3"/>',
   party:
