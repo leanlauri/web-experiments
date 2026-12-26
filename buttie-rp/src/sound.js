@@ -25,7 +25,10 @@ export function play(name) {
     tone.stop(t + length + 0.02)
   }
   if (name === 'quiet' || name === 'finish') return
-  if (name === 'pass' || name === 'catch') {
+  if (name === 'opening' || name === 'ending') {
+    const notes = name === 'opening' ? [392, 523, 659, 784, 1047] : [784, 659, 587, 523]
+    notes.forEach((hz, i) => note(hz, hz, i === notes.length - 1 ? 0.64 : 0.3, 'sine', i * 0.15, 0.075))
+  } else if (name === 'pass' || name === 'catch') {
     note(257, 665, 0.12)
     note(470, 750, 0.17, 'sine', 0.92)
   } else if (name === 'hello' || name === 'playroom') {
@@ -47,7 +50,7 @@ export function play(name) {
     note(372, 762, 0.21, 'sine', 0.19)
     note(790, 1150, 0.24, 'sine', 0.32)
   } else if (name === 'jump') note(240, 680, 0.25)
-  else if (name === 'hat' || name === 'start' || name === 'enter')
+  else if (name === 'hat' || name === 'enter')
     [523, 659, 784].forEach((freq, i) => note(freq, freq, 0.25, 'sine', i * 0.077))
   else note(430, 620, 0.13)
 }

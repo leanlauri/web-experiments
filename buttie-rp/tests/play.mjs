@@ -25,6 +25,9 @@ async function open() {
 async function leave(page) {
   await page.click('#menu')
   await page.click('#exit')
+  await page.waitForSelector('#titles.signed[data-scene=ending]')
+  assert.equal(await page.textContent('#credit'), 'a game by Olivia Auronen')
+  await page.click('#skip')
   await page.waitForSelector('#local')
 }
 async function online(page, count) {
@@ -80,6 +83,11 @@ try {
   await a.click('#done')
   await a.reload()
   await a.click('#local')
+  await a.waitForSelector('#titles[data-scene=opening]')
+  assert.equal(await a.locator('#hud').isHidden(), true)
+  await a.waitForSelector('#titles.signed')
+  assert.equal(await a.textContent('#credit'), 'a game by Olivia Auronen')
+  await a.waitForSelector('#titles', { state: 'hidden' })
   await a.waitForSelector('#world[aria-label="Playing as William"]')
   await a.waitForSelector('[data-action=hat][aria-pressed=true]')
   await a.locator('#doorway', { hasText: 'Misty Moon · 1' }).waitFor()

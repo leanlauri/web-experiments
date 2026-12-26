@@ -13,7 +13,8 @@ const $ = (selector) => document.querySelector(selector)
 const dialog = $('dialog'),
   content = $('#content'),
   world = $('#world'),
-  hud = $('#hud')
+  hud = $('#hud'),
+  titles = $('#titles')
 const actions = [...document.querySelectorAll('[data-action]')]
 const keys = new Set()
 const savedCharacter = localStorage.getItem('buttie-character')
@@ -26,7 +27,7 @@ const outfit = {
   character: characters.includes(savedCharacter) ? savedCharacter : characters[0],
   hat: localStorage.getItem('buttie-hat') === 'yes',
 }
-let session, view, tipTimer
+let session, view, tipTimer, sequence
 let yaw = 0,
   pitch = 0,
   drag,
@@ -336,7 +337,7 @@ function menu() {
   $('#changeCharacter').onclick = () => chooseCharacter()
   $('#changeName').onclick = () => rename()
   $('#guideBtn').onclick = help
-  $('#exit').onclick = leave
+  $('#exit').onclick = () => leave(true)
 }
 $('#menu').onclick = menu
 $('#code').onclick = async () => {
@@ -347,7 +348,7 @@ $('#code').onclick = async () => {
     tip('Room code ' + session.code)
   }
 }
-function leave() {
+function leave(showCredit = false) {
   const current = session
   session = null
   if (current) {
@@ -357,11 +358,10 @@ function leave() {
   }
   clearInput()
   view?.reset()
-  hud.hidden = world.hidden = $('#menu').hidden = true
-  $('#home').hidden = false
   dialog.close()
   content.replaceChildren()
-  focusMenu()
+  if (showCredit && current?.ready) startTitles(true)
+  else finishTitles()
 }
 function online(s, mode) {
   const url = new URL('/buttie-rp/api/' + mode, import.meta.env.VITE_MULTIPLAYER_ORIGIN || location.href)
@@ -388,7 +388,9 @@ function online(s, mode) {
       send(undefined, outfit)
       s.ping = setInterval(() => send(), 50)
     } else {
-      data.events.unshift(...(s.frame?.events.slice(-24) || []))
+      // Keep following the live room during the intro without replaying old effects on entry.
+      if (sequence) data.events = []
+      else data.events.unshift(...(s.frame?.events.slice(-24) || []))
       s.frame = data
       if (!s.ready) enter(s)
     }
@@ -423,11 +425,43 @@ function enter(s) {
   clearTimeout(s.timeout)
   close()
   yaw = pitch = 0
-  $('#home').hidden = true
-  hud.hidden = world.hidden = $('#menu').hidden = false
   $('#code').hidden = !s.code
   $('#code').textContent = 'Room ' + s.code + ' · Copy'
-  play('start')
+  startTitles(false)
+}
+
+function startTitles(ending) {
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+  sequence = { ending, still, start: null }
+  $('#home').hidden = hud.hidden = $('#menu').hidden = $('#help').hidden = true
+  world.hidden = titles.hidden = false
+  titles.dataset.scene = ending ? 'ending' : 'opening'
+  titles.classList.toggle('signed', ending || still)
+  $('#skip span').textContent = ending ? 'Main menu' : 'Skip'
+  $('#skip').focus({ preventScroll: true })
+  play(ending ? 'ending' : 'opening')
+}
+
+function runTitles(now) {
+  const { start, ending, still } = sequence
+  const t = start === null ? 0 : Math.max(0, (now - start) / 1000)
+  const { jump, use, menu } = controls.pressed
+  if (jump || use || menu || t >= (still ? 2.8 : ending ? 4.6 : 4.15)) return finishTitles()
+  if (t >= 1.43) titles.classList.add('signed')
+  view.showTitles(t, ending, still)
+  // Exclude the first WebGL shader compilation from the animation clock.
+  if (start === null) sequence.start = performance.now()
+}
+
+function finishTitles() {
+  sequence = null
+  titles.hidden = true
+  $('#help').hidden = false
+  const playing = !!session?.ready
+  $('#home').hidden = playing
+  hud.hidden = world.hidden = $('#menu').hidden = !playing
+  if (!playing) return focusMenu()
+  session.last = performance.now()
   tip(
     usingController()
       ? 'Left stick to run · Right stick to look'
@@ -436,8 +470,8 @@ function enter(s) {
         : 'WASD to run · Drag or Q/E to turn',
     4200,
   )
-  s.last = performance.now()
 }
+titles.onclick = finishTitles
 
 function send(action, appearance) {
   const s = session
@@ -484,6 +518,13 @@ const bindings = {
   Space: 'jump',
 }
 window.addEventListener('keydown', (e) => {
+  if (sequence) {
+    if (['Escape', 'Enter', 'Space'].includes(e.code) && e.target !== $('#sound')) {
+      e.preventDefault()
+      if (!e.repeat) finishTitles()
+    }
+    return
+  }
   if (dialog.open || !session?.ready || e.metaKey || e.ctrlKey || e.altKey) return
   if (e.code === 'Escape' || e.code === 'KeyC') {
     e.preventDefault()
@@ -535,8 +576,9 @@ const key = (...codes) => Number(codes.some((code) => keys.has(code)))
 
 function update(now) {
   requestAnimationFrame(update)
-  readController(now, session?.ready)
-  if (session?.ready) loop(session, now)
+  readController(now, !!sequence || session?.ready)
+  if (sequence) runTitles(now)
+  else if (session?.ready) loop(session, now)
 }
 requestAnimationFrame(update)
 

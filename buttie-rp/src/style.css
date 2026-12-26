@@ -932,3 +932,127 @@ kbd {
     top: 64px;
   }
 }
+
+/* The village stays full screen behind the titles, with the controls tucked away. */
+#titles {
+  position: absolute;
+  inset: 0;
+  color: #fff9de;
+  font-family: var(--display);
+  text-align: center;
+  cursor: pointer;
+  background: linear-gradient(#54327328, transparent 28% 62%, #45153e70);
+}
+#titles img {
+  display: block;
+  width: min(73vw, 58vh);
+  margin: 4vh auto 0;
+  pointer-events: none;
+  transform: rotate(-4deg);
+  filter: drop-shadow(0 0.55vh 0 #551f4959) drop-shadow(0 1vh 1.6vh #4818393b);
+}
+#credit {
+  margin: 0;
+  position: absolute;
+  bottom: 7.8%;
+  width: 100%;
+  font-size: min(8.7vh, 10.6vw);
+  line-height: 1.04;
+  opacity: 0;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.112em var(--ink);
+  text-shadow:
+    0 0.075em var(--ink),
+    0 0.115em 0.11em #49204199;
+}
+#credit span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.52em;
+  color: #ffe77f;
+  font-size: 0.55em;
+  -webkit-text-stroke: 0.145em var(--ink);
+  margin-bottom: 0.12em;
+}
+#credit span::before,
+#credit span::after {
+  content: '';
+  width: 1.08em;
+  height: 0.15em;
+  background: #ffdf72;
+  box-shadow: 0 0 0 0.061em var(--ink);
+  border-radius: 1em;
+}
+#credit strong {
+  font-weight: 400;
+  color: #fff6e8;
+}
+#titles.signed #credit {
+  opacity: 1;
+}
+#skip {
+  color: var(--ink);
+  position: absolute;
+  bottom: max(var(--gap), env(safe-area-inset-bottom));
+  right: var(--gap);
+  padding: 0.45em 1.08em;
+  gap: 0.48em;
+  font-size: clamp(16px, 1.52vw, 24px);
+}
+#skip::after {
+  content: '';
+  width: 0.36em;
+  height: 0.36em;
+  border-top: 0.15em solid;
+  border-right: 0.15em solid;
+  transform: rotate(45deg);
+}
+@media (max-aspect-ratio: 6/5) {
+  #credit {
+    bottom: 13.5%;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  #titles img {
+    margin-top: 11vh;
+    width: min(78vw, 49vh);
+  }
+  #credit {
+    bottom: 16%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #home h1 img {
+    animation: titleHop 0.85s cubic-bezier(0.15, 0.77, 0.25, 1.1) both;
+  }
+  #titles img {
+    animation: titleHop 0.85s 0.25s cubic-bezier(0.15, 0.77, 0.25, 1.1) both;
+  }
+  #titles.signed #credit {
+    animation: signOff 0.6s cubic-bezier(0.24, 0.89, 0.26, 1.33) both;
+  }
+}
+@keyframes titleHop {
+  0% {
+    opacity: 0;
+    transform: translateY(-70%) rotate(-12deg) scale(0.5);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(4%) rotate(2deg) scale(1.05, 0.95);
+  }
+  82% {
+    transform: translateY(-3%) rotate(-3deg) scale(0.99, 1.02);
+  }
+}
+@keyframes signOff {
+  from {
+    opacity: 0;
+    transform: translateY(26%) scale(0.78);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}

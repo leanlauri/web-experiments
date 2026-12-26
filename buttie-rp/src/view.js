@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
 import { loadToys, playerToy, villager, swirl, ball, dress } from './toys.js'
+import { makeTitles } from './titles.js'
 import { nightSky } from './night.js'
 import { forest } from './forest.js'
 import { woodland } from './woodland.js'
@@ -203,6 +204,7 @@ export async function buildView(canvas) {
   let inside = false,
     inPlayroom = false
   const disk = softDisk()
+  const titles = makeTitles(scene, disk)
   const playroom = makePlayroom(disk)
   indoors.add(playroom.home)
   playroom.home.visible = false
@@ -391,9 +393,7 @@ export async function buildView(canvas) {
     }
   }
   let bedside = 0
-  function render(frame, id, yaw, pitch, dt, t, darkness) {
-    const p = frame.players.find((v) => v.id === id)
-    if (!p) return
+  function resize() {
     if (canvas.clientWidth !== renderer.widthCSS || canvas.clientHeight !== renderer.heightCSS) {
       renderer.widthCSS = canvas.clientWidth
       renderer.heightCSS = canvas.clientHeight
@@ -403,6 +403,30 @@ export async function buildView(canvas) {
       camera.fov = camera.aspect < 0.82 ? 63 : 49
       camera.updateProjectionMatrix()
     }
+  }
+  function showTitles(t, ending, still) {
+    resize()
+    if (!titles.stage.visible) {
+      renderer.shadowMap.needsUpdate = true
+      // The cottage directly behind the camera can clip the opening shot on tall screens.
+      buildings.forEach((house, i) => {
+        house.visible = houses[i][1] < 12
+      })
+      motes.visible = false
+    }
+    const distance = titles.pose(camera, still ? 3.5 : t, ending, still)
+    const darkness = ending ? 0.64 : 0
+    moonlight(darkness)
+    dusk(darkness)
+    sky(darkness, camera)
+    photo(scene, distance)
+  }
+  function render(frame, id, yaw, pitch, dt, t, darkness) {
+    const p = frame.players.find((v) => v.id === id)
+    if (!p) return
+    resize()
+    titles.stage.visible = false
+    motes.visible = true
     const me = playerActor(p, true)
     if (p.inside !== inside || inPlayroom !== p.playroom || me.fresh) {
       inPlayroom = p.playroom
@@ -570,10 +594,11 @@ export async function buildView(canvas) {
     photo(scene, dist)
   }
   function reset() {
+    titles.stage.visible = false
     for (const sign of signs) sign.hidden = true
     for (const key of cast.keys()) remove(key)
     for (const { obj } of particles) obj.removeFromParent()
     particles.length = 0
   }
-  return { render, reset }
+  return { render, reset, showTitles }
 }

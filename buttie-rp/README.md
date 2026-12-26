@@ -2,6 +2,8 @@
 
 [Play Buttie RP](https://webexperiments.createdinformed.com/buttie-rp/)
 
+Buttie, Butko and William greet you when you join a village. The opening and the farewell after **Leave village** credit Olivia Auronen. Tap the scene, press Space, Enter or Escape, or use the bottom or right controller face button to skip. With reduced motion enabled, the titles are still.
+
 Open **Characters** to play as the original rainbow plush (**Main Character**), Butko, Zip, Snorlax, William or Ferendina. You can also choose **Change character** in the game menu. Your Butty number, cottage and hat stay with you when you switch.
 
 You start fresh. Only pressing **Stink** fills the meter and scares nearby friends. Fart to drop the meter by 55 points. Pooping leaves the meter unchanged. A pink heart means a friend is coming back.
