@@ -1,0 +1,408 @@
+import './style.css'
+import { addIcons, icon } from './icons.js'
+import { play, muted, toggleMute } from './sound.js'
+import { Game, smelly, step } from './village.js'
+
+const $ = (selector) => document.querySelector(selector)
+const dialog = $('dialog'),
+  content = $('#content'),
+  world = $('#world'),
+  hud = $('#hud')
+const actions = [...document.querySelectorAll('[data-action]')]
+const keys = new Set()
+let session,
+  view,
+  tipTimer,
+  hat = localStorage.getItem('buttie-hat') === 'yes'
+let yaw = 0,
+  pitch = 0,
+  drag,
+  stickX = 0,
+  stickY = 0
+addIcons(document)
+for (let i = 0; i < 28; i++) {
+  const size = 2 + Math.random() * 4
+  const dot = document.createElement('i')
+  dot.style.cssText =
+    'left:' +
+    Math.random() * 100 +
+    '%;top:' +
+    Math.random() * 100 +
+    '%;width:' +
+    size +
+    'px;height:' +
+    size +
+    'px;animation-delay:-' +
+    Math.random() * 10 +
+    's;animation-duration:' +
+    (5 + Math.random() * 5) +
+    's'
+  $('#pollen').append(dot)
+}
+
+function audioButton() {
+  $('#sound').innerHTML = icon(muted ? 'mute' : 'sound')
+  $('#sound').setAttribute('aria-label', muted ? 'Turn on sounds' : 'Mute sounds')
+}
+audioButton()
+$('#sound').onclick = () => {
+  toggleMute()
+  audioButton()
+}
+document.addEventListener(
+  'click',
+  (e) => {
+    const button = e.target.closest('button')
+    if (button && !button.dataset.action && button.id !== 'sound') play('tap')
+  },
+  true,
+)
+
+function clearInput() {
+  keys.clear()
+  if (session?.ready) {
+    session.dx = session.dz = session.turn = 0
+    send()
+  }
+  drag = null
+  stickX = stickY = 0
+  $('#stick div').style.transform = ''
+}
+window.addEventListener('blur', clearInput)
+
+function modal(title, html) {
+  clearInput()
+  $('#heading').textContent = title
+  content.innerHTML = html
+  addIcons(content)
+  if (!dialog.open) dialog.showModal()
+}
+function close() {
+  dialog.close()
+  content.replaceChildren()
+  if (session && !session.ready) leave()
+}
+$('#close').onclick = close
+dialog.oncancel = (e) => {
+  e.preventDefault()
+  close()
+}
+
+function help() {
+  modal(
+    'How to play',
+    `
+    <p>Run around to get stinky. When the meter turns lime green, your friends run away!</p>
+    <p>Fart to let off some stink or poop to clear it all. Watch for hearts when friends come back.</p>
+    <div id="guide">
+      <kbd>W A S D</kbd><span>Move or use the arrows</span>
+      <kbd>Q / E</kbd><span>Turn in place or drag to look</span>
+      <kbd>Space</kbd><span>Jump</span>
+      <kbd>F / P</kbd><span>Fart or poop</span>
+      <kbd>H</kbd><span>Toggle Bat’s Gut</span>
+    </div>
+    <p>On touchscreens, use the stick and tap the action buttons.</p>
+    <button class="gold">Got it!</button>`,
+  )
+  $('#content button').onclick = close
+}
+$('#help').onclick = help
+$('#closet').onclick = async () => {
+  modal(
+    'Dress up',
+    `
+    <canvas id="outfit" aria-label="Drag to turn Buttie"></canvas>
+    <p>Bat’s Gut · A bat belly for your head!</p>
+    <button class="pink" id="toggle" data-icon="bat"></button>
+    <button class="gold" id="done">Done</button>`,
+  )
+  const canvas = $('#outfit')
+  function refresh() {
+    $('#toggle').innerHTML = icon('bat') + (hat ? 'Take off hat' : 'Put on hat')
+  }
+  refresh()
+  $('#toggle').onclick = () => {
+    saveHat(!hat)
+    refresh()
+    play('hat')
+  }
+  $('#done').onclick = close
+  try {
+    const { fittingRoom } = await import('./view.js')
+    await fittingRoom(canvas, () => hat)
+  } catch (error) {
+    if (canvas.isConnected) showError('The 3D preview needs WebGL 2. Try enabling graphics acceleration.')
+    console.error(error)
+  }
+}
+function saveHat(on) {
+  hat = on
+  localStorage.setItem('buttie-hat', hat ? 'yes' : 'no')
+}
+function privateMatch() {
+  modal(
+    'Private Match',
+    `
+    <button id="create" class="gold" data-icon="lock">Create room</button>
+    <div class="divider">or join a friend</div>
+    <form>
+      <input placeholder="Room code" maxlength="6" autocomplete="off" minlength="6" required
+        pattern="[A-HJ-NP-Za-hj-np-z2-9]{6}" title="Enter the six characters from your friend’s room" aria-label="Room code">
+      <button class="blue" data-icon="play">Join room</button>
+    </form>`,
+  )
+  $('#create').onclick = () => start('create')
+  $('form').onsubmit = (e) => {
+    e.preventDefault()
+    start('join/' + $('input').value.toUpperCase())
+  }
+}
+$('#private').onclick = privateMatch
+$('#quick').onclick = () => start('quick')
+$('#local').onclick = () => start('local')
+
+function showError(message) {
+  leave()
+  modal('Oops!', '<p></p><button class="blue">Back to menu</button>')
+  $('#content p').textContent = message
+  $('#content button').onclick = close
+}
+function tip(text, ms = 2800) {
+  clearTimeout(tipTimer)
+  $('#tip').textContent = text
+  $('#tip').style.opacity = 1
+  tipTimer = setTimeout(() => ($('#tip').style.opacity = 0), ms)
+}
+function menu() {
+  modal(
+    'Game menu',
+    `
+    <p>${session.local ? 'Local Practise' : session.code ? 'Room ' + session.code : 'Quick Play'}</p>
+    <button class="gold" id="resume" data-icon="play">Resume</button>
+    <button class="blue" id="guideBtn">How to play</button>
+    <button class="pink" id="exit">Leave village</button>`,
+  )
+  $('#resume').onclick = close
+  $('#guideBtn').onclick = help
+  $('#exit').onclick = leave
+}
+$('#menu').onclick = menu
+$('#code').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(session.code)
+    tip('Room code copied!')
+  } catch {
+    tip('Room code ' + session.code)
+  }
+}
+function leave() {
+  const current = session
+  session = null
+  if (current) {
+    clearTimeout(current.timeout)
+    clearInterval(current.ping)
+    current.socket?.close()
+  }
+  clearInput()
+  view?.reset()
+  hud.hidden = world.hidden = $('#menu').hidden = true
+  $('#home').hidden = false
+  dialog.close()
+  content.replaceChildren()
+}
+function online(s, mode) {
+  const url = new URL('/buttie-rp/api/' + mode, import.meta.env.VITE_MULTIPLAYER_ORIGIN || location.href)
+  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
+  const socket = (s.socket = new WebSocket(url))
+  const lost = () => {
+    if (s !== session) return
+    showError(
+      s.ready
+        ? 'You lost the village connection. Please join again.'
+        : mode.startsWith('join/')
+          ? 'That room is closed or full. Check your code and try again.'
+          : 'Couldn’t reach the multiplayer village. Try again or choose Local Practise.',
+    )
+  }
+  s.timeout = setTimeout(lost, 9500)
+  socket.onclose = socket.onerror = lost
+  socket.onmessage = (event) => {
+    if (s !== session) return
+    const data = JSON.parse(event.data)
+    if (data.id) {
+      s.id = data.id
+      s.code = data.code
+      if (hat) send('hat')
+      s.ping = setInterval(() => send(), 50)
+    } else {
+      data.events.unshift(...(s.frame?.events.slice(-24) || []))
+      s.frame = data
+      if (!s.ready) enter(s)
+    }
+  }
+}
+
+let loading
+async function start(mode) {
+  const s = (session = { local: mode === 'local', ready: false, dx: 0, dz: 0, accumulator: 0 })
+  modal('Off we go!', '<p>Finding the forest clearing…</p>')
+  try {
+    loading ??= import('./view.js').then((module) => module.buildView(world))
+    view = await loading
+    if (s !== session) return
+    if (s.local) {
+      s.game = new Game()
+      const p = s.game.addPlayer()
+      s.id = p.id
+      p.hat = hat
+      s.frame = s.game.frame()
+      enter(s)
+    } else online(s, mode)
+  } catch (error) {
+    loading = null
+    if (s === session)
+      showError('Couldn’t load the village. Please check that WebGL 2 is enabled and reload.')
+    console.error(error)
+  }
+}
+function enter(s) {
+  s.ready = true
+  clearTimeout(s.timeout)
+  close()
+  yaw = pitch = 0
+  $('#home').hidden = true
+  hud.hidden = world.hidden = $('#menu').hidden = false
+  $('#code').hidden = !s.code
+  $('#code').textContent = 'Room ' + s.code + ' · Copy'
+  play('start')
+  tip(
+    matchMedia('(pointer:coarse)').matches
+      ? 'Drag to turn · Use the stick to run'
+      : 'WASD to run · Drag or Q/E to turn',
+    4200,
+  )
+  s.last = performance.now()
+  requestAnimationFrame((now) => loop(s, now))
+}
+
+function send(action) {
+  const s = session
+  if (!s) return
+  const input = { dx: s.dx, dz: s.dz, turn: s.turn, action }
+  if (s.local) s.game.input(s.id, input)
+  else if (s.socket?.readyState === WebSocket.OPEN) s.socket.send(JSON.stringify(input))
+}
+function act(action) {
+  if (!session?.ready || dialog.open) return
+  send(action)
+}
+for (const button of actions) {
+  button.onclick = () => {
+    act(button.dataset.action)
+    button.blur()
+  }
+}
+const bindings = { KeyF: 'fart', KeyP: 'poop', KeyH: 'hat', Space: 'jump' }
+window.addEventListener('keydown', (e) => {
+  if (dialog.open || !session?.ready || e.metaKey || e.ctrlKey || e.altKey) return
+  if (e.code === 'Escape') {
+    e.preventDefault()
+    menu()
+    return
+  }
+  keys.add(e.code)
+  if (bindings[e.code]) {
+    e.preventDefault()
+    if (!e.repeat) act(bindings[e.code])
+  }
+})
+window.addEventListener('keyup', (e) => keys.delete(e.code))
+
+const stick = $('#stick')
+stick.onpointerdown = (e) => {
+  stick.setPointerCapture(e.pointerId)
+  stick.onpointermove(e)
+}
+stick.onpointermove = (e) => {
+  if (!stick.hasPointerCapture(e.pointerId)) return
+  const r = stick.getBoundingClientRect()
+  const x = e.clientX - r.left - r.width / 2,
+    z = e.clientY - r.top - r.height / 2
+  const len = Math.max(32, Math.hypot(x, z))
+  stickX = x / len
+  stickY = z / len
+  $('#stick div').style.transform = 'translate(' + stickX * 32 + 'px,' + stickY * 32 + 'px)'
+}
+stick.onlostpointercapture = () => {
+  stickX = stickY = 0
+  $('#stick div').style.transform = ''
+}
+world.onpointerdown = (e) => {
+  drag = e
+  world.setPointerCapture(e.pointerId)
+}
+world.onpointermove = (e) => {
+  if (drag?.pointerId !== e.pointerId) return
+  yaw -= (e.clientX - drag.clientX) * 0.008
+  pitch = Math.max(-0.91, Math.min(3.2, pitch + (e.clientY - drag.clientY) * 0.012))
+  drag = e
+}
+world.onlostpointercapture = () => {
+  drag = null
+}
+const key = (...codes) => Number(codes.some((code) => keys.has(code)))
+
+function loop(s, now) {
+  if (s !== session) return
+  const dt = Math.max(0, Math.min(0.1, (now - s.last) / 1000))
+  s.last = now
+  s.turn = key('KeyQ') - key('KeyE')
+  yaw += s.turn * dt * 2.35
+  const x = key('KeyD', 'ArrowRight') - key('KeyA', 'ArrowLeft') + stickX
+  const z = key('KeyS', 'ArrowDown') - key('KeyW', 'ArrowUp') + stickY
+  s.dx = x * Math.cos(yaw) + z * Math.sin(yaw)
+  s.dz = -x * Math.sin(yaw) + z * Math.cos(yaw)
+  if (s.local && !dialog.open) {
+    send()
+    s.accumulator += dt
+    while (s.accumulator >= step) {
+      s.game.tick()
+      s.accumulator -= step
+    }
+    s.frame = s.game.frame()
+  }
+  const frame = s.frame,
+    p = frame.players.find((v) => v.id === s.id)
+  if (!p) {
+    leave()
+    return
+  }
+  const stinky = p.stink >= smelly
+  if (stinky && !s.stinky) tip('Phew! Fart or poop to freshen up!')
+  s.stinky = stinky
+  for (const event of frame.events) {
+    play(event.action)
+    if (event.id !== s.id) continue
+    if (event.action === 'hat') {
+      saveHat(p.hat)
+      tip(p.hat ? 'Bat’s Gut!' : 'Hat off!', 1400)
+    }
+    if (event.action === 'fart') tip('Toot toot! ♥', 1400)
+    if (event.action === 'poop') tip('Plop! All fresh ♥', 1600)
+  }
+  $('#bar').style.width = p.stink + '%'
+  $('#bar').style.background = stinky ? '#a1cf36' : '#55dace'
+  $('#stinkTitle').textContent = stinky ? 'Stinky!' : 'Stink'
+  $('#pals').textContent =
+    '♥ ' + frame.villagers.filter((v) => !v.scared).length + ' / ' + frame.villagers.length
+  $('#mode').textContent = s.local
+    ? 'Local Practise'
+    : (s.code ? 'Private Match' : 'Quick Play') + ' · ' + frame.players.length + ' online'
+  for (const button of actions) {
+    const action = button.dataset.action
+    button.classList.toggle('cooling', p.until[action] > frame.time)
+    if (action === 'hat') button.setAttribute('aria-pressed', String(p.hat))
+  }
+  view.render(frame, s.id, yaw, pitch, dt, now / 1000)
+  requestAnimationFrame((time) => loop(s, time))
+}

@@ -1,0 +1,38 @@
+let engine
+export let muted = localStorage.getItem('buttie-muted') === 'yes'
+export function toggleMute() {
+  muted = !muted
+  localStorage.setItem('buttie-muted', muted ? 'yes' : 'no')
+  play('tap')
+}
+
+export function play(name) {
+  if (muted || !window.AudioContext) return
+  engine ??= new AudioContext()
+  if (engine.state === 'suspended') engine.resume()
+  function note(hz, end, length, wave = 'sine', delay = 0, volume = 0.095) {
+    const tone = engine.createOscillator(),
+      gain = engine.createGain()
+    const t = engine.currentTime + delay
+    tone.type = wave
+    tone.frequency.setValueAtTime(hz, t)
+    tone.frequency.exponentialRampToValueAtTime(end, t + length)
+    gain.gain.setValueAtTime(0.0001, t)
+    gain.gain.exponentialRampToValueAtTime(volume, t + 0.018)
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + length)
+    tone.connect(gain).connect(engine.destination)
+    tone.start(t)
+    tone.stop(t + length + 0.02)
+  }
+  if (name === 'fart') {
+    for (let i = 0; i < 8; i++) note(155 - i * 10, 66, 0.122, 'triangle', i * 0.047, 0.25)
+    note(300, 660, 0.19, 'sine', 0.36)
+  } else if (name === 'poop') {
+    note(430, 75, 0.28, 'sine', 0, 0.19)
+    note(372, 762, 0.21, 'sine', 0.19)
+    note(790, 1150, 0.24, 'sine', 0.32)
+  } else if (name === 'jump') note(240, 680, 0.25)
+  else if (name === 'hat' || name === 'start')
+    [523, 659, 784].forEach((freq, i) => note(freq, freq, 0.25, 'sine', i * 0.077))
+  else note(430, 620, 0.13)
+}

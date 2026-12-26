@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="theme-color" content="#a6e57c" />
+    <title>Buttie RP</title>
+    <link rel="icon" href="./buttie.svg" />
+    <link rel="preload" href="./clearing.webp" as="image" />
+    <link rel="preload" href="./logo.webp" as="image" />
+  </head>
+  <body>
+    <main>
+      <canvas id="world" hidden aria-label="Buttie's village"></canvas>
+      <section id="home">
+        <div class="art"></div>
+        <div id="pollen"></div>
+        <div class="modes">
+          <h1><img src="./logo.webp" alt="Buttie RP" draggable="false" /></h1>
+          <button id="quick" class="big gold" data-icon="play">Quick Play</button>
+          <button id="private" class="big blue" data-icon="lock">Private Match</button>
+          <button id="local" class="big pink" data-icon="pad">Local Practise</button>
+        </div>
+        <button id="closet" class="cream" data-icon="bat">Dress up</button>
+      </section>
+      <div id="hud" hidden>
+        <div id="labels"></div>
+        <aside class="stats">
+          <div class="meter">
+            <div><span id="stinkTitle">Stink</span><span id="pals"></span></div>
+            <div class="track"><div id="bar"></div></div>
+          </div>
+          <button class="cream" hidden id="code" title="Copy room code"></button>
+          <div id="mode"></div>
+        </aside>
+        <div id="stick"><div></div></div>
+        <div id="actions">
+          <button class="green" data-action="fart" data-icon="fart">Fart<kbd>F</kbd></button>
+          <button class="gold" data-action="poop" data-icon="poop">Poop<kbd>P</kbd></button>
+          <button class="pink" data-action="hat" data-icon="bat">Hat<kbd>H</kbd></button>
+          <button class="blue" data-action="jump" data-icon="jump">Jump<kbd>Space</kbd></button>
+        </div>
+        <div id="tip" role="status"></div>
+      </div>
+      <div id="top">
+        <button class="round cream" id="sound" aria-label="Mute sounds"></button>
+        <button class="round cream" id="help" aria-label="How to play" data-icon="help"></button>
+        <button class="round cream" id="menu" aria-label="Game menu" data-icon="pause" hidden></button>
+      </div>
+      <dialog aria-labelledby="heading">
+        <button class="round cream" aria-label="Close" id="close" data-icon="close"></button>
+        <h2 id="heading"></h2>
+        <div id="content"></div>
+      </dialog>
+    </main>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

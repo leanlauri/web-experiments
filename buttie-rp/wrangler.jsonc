@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "buttie-rp",
+  "main": "server/worker.js",
+  "compatibility_date": "2026-10-11",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "webexperiments.createdinformed.com/buttie-rp", "zone_name": "createdinformed.com" },
+    { "pattern": "webexperiments.createdinformed.com/buttie-rp/*", "zone_name": "createdinformed.com" }
+  ],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/buttie-rp", "/buttie-rp/*"]
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "VILLAGES", "class_name": "Village" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Village"] }]
+}

@@ -1,7 +1,10 @@
 # Web Experiments
 
-Eleven client-side experiments, linked from `index.html`. Projects with a
-`package.json` are built with Vite; the others are served as static HTML.
+The experiments are linked from `index.html`. Projects with a `package.json`
+are built with Vite. The others are served as static HTML.
+
+[Buttie RP](buttie-rp/README.md) includes a Cloudflare multiplayer Worker.
+The static build supports Local Practise on its own.
 
 ## Local server deployment
 

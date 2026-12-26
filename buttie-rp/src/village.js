@@ -1,0 +1,164 @@
+// The same simulation runs in local practise and in a Cloudflare room.
+export const houses = [
+  [-8, -8, 2.28, 0xff5555],
+  [1, -13, 2.1, 0xf29a39],
+  [9, -6, 2.45, 0xe94e67],
+  [13, 3, 1.94, 0xa581ed],
+  [6, 12, 2.15, 0xff7048],
+  [-7, 11, 2.4, 0xff84ac],
+  [-13, 2, 1.95, 0x54b8d5],
+]
+export const friends = [
+  ['Butko', -3.75, 0.2],
+  ['Zip', 6.25, -2.9],
+  ['Snorlax', -2.95, -4.7],
+  ['William', 3.5, 0.45],
+  ['Ferendina', 2.48, -5.4],
+]
+export const limit = 8
+export const smelly = 60
+export const cooldowns = { fart: 1.2, poop: 3, jump: 0.7, hat: 0.35 }
+export const step = 1 / 30
+export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
+
+function move(body, dx, dz, dt, radius) {
+  const x = body.x,
+    z = body.z
+  body.x += dx * dt
+  body.z += dz * dt
+  for (const [cx, cz, r] of houses) {
+    const d = Math.hypot(body.x - cx, body.z - cz)
+    if (d < radius + r) {
+      body.x = cx + ((body.x - cx) * (radius + r)) / d
+      body.z = cz + ((body.z - cz) * (radius + r)) / d
+    }
+  }
+  const len = Math.hypot(body.x, body.z)
+  if (len > 17) {
+    body.x *= 17 / len
+    body.z *= 17 / len
+  }
+  body.speed = Math.hypot(body.x - x, body.z - z) / dt
+  if (dx || dz) body.angle = Math.atan2(dx, dz)
+}
+
+export function readInput(data) {
+  if (!Number.isFinite(data?.dx) || !Number.isFinite(data.dz)) return
+  const factor = Math.max(1, Math.hypot(data.dx, data.dz))
+  return {
+    dx: data.dx / factor,
+    dz: data.dz / factor,
+    turn: Math.sign(Number.isFinite(data.turn) ? data.turn : 0),
+    action: typeof data.action === 'string' && Object.hasOwn(cooldowns, data.action) ? data.action : '',
+  }
+}
+
+export class Game {
+  players = new Map()
+  villagers = friends.map(([name, x, z]) => ({ name, x, z, speed: 0, angle: 0, scared: false, happy: 0 }))
+  events = []
+  time = 0
+
+  addPlayer() {
+    if (this.players.size >= limit) return
+    let id = 1
+    while (this.players.has(id)) id++
+    const player = {
+      id,
+      x: (id % 2 ? 1 : -1) * Math.floor(id / 2) * 1.8,
+      z: 4,
+      y: 0,
+      vy: 0,
+      speed: 0,
+      angle: 0,
+      stink: 25,
+      hat: false,
+      dx: 0,
+      dz: 0,
+      until: {},
+    }
+    this.players.set(id, player)
+    return player
+  }
+
+  input(id, data) {
+    const player = this.players.get(id)
+    const input = readInput(data)
+    if (!player || !input) return
+    const { dx, dz, action } = input
+    player.turn = input.turn
+    player.dx = dx
+    player.dz = dz
+    if (!action || player.until[action] > this.time) return
+    player.until[action] = this.time + cooldowns[action]
+    if (action === 'jump') {
+      if (player.y === 0) player.vy = 6.6
+    } else if (action === 'hat') {
+      player.hat = !player.hat
+    } else {
+      player.stink = action === 'poop' ? 0 : Math.max(0, player.stink - 55)
+      for (const friend of this.villagers) {
+        if (distance(friend, player) < 11) friend.happy = 3
+      }
+    }
+    const { x, y, z, angle } = player
+    this.events.push({ id, action, x, y, z, angle })
+  }
+
+  tick(dt = step) {
+    this.time += dt
+    for (const p of this.players.values()) {
+      move(p, p.dx * 5, p.dz * 5, dt, 0.72)
+      if (p.turn && !p.dx && !p.dz) p.angle = (p.angle + p.turn * 2.35 * dt) % (2 * Math.PI)
+      p.stink = Math.min(100, p.stink + p.speed * dt * 2.1)
+      p.vy -= 19 * dt
+      p.y = Math.max(0, p.y + p.vy * dt)
+      if (!p.y) p.vy = 0
+    }
+
+    this.villagers.forEach((v, i) => {
+      v.happy = Math.max(0, v.happy - dt)
+      const wasScared = v.scared
+      const players = [...this.players.values()]
+      const nearest = players.sort((a, b) => distance(a, v) - distance(b, v))[0]
+      const threat = players.find((p) => p.stink >= smelly && distance(p, v) < (wasScared ? 10 : 6))
+      v.scared = !!threat
+      if (wasScared && !threat) v.happy = 3
+      const t = this.time * 0.46 + i * 6.9
+      let tx = friends[i][1] + Math.sin(t) * 1.06
+      let tz = friends[i][2] + Math.sin(t * 0.81) * 1.3
+      if (threat) {
+        tx = v.x + (v.x - threat.x || 0.1)
+        tz = v.z + (v.z - threat.z || 0.1)
+      } else if (v.happy && nearest) {
+        tx = nearest.x + 2.6 * Math.sin(i * 1.257)
+        tz = nearest.z - 2.6 * Math.cos(i * 1.257)
+      }
+      let dx = tx - v.x,
+        dz = tz - v.z
+      for (const other of [...players, ...this.villagers]) {
+        if (other === v) continue
+        const d = distance(v, other)
+        if (d < 1.55 && d > 0) {
+          const force = ((1.55 - d) * 4) / d
+          dx += (v.x - other.x) * force
+          dz += (v.z - other.z) * force
+        }
+      }
+      const rate = (threat ? 3.45 : v.happy ? 2.6 : 1.05) / Math.max(1, Math.hypot(dx, dz))
+      move(v, dx * rate, dz * rate, dt, 0.65)
+      if (!threat && nearest && (v.speed < 1.08 || v.happy)) {
+        v.angle = Math.atan2(nearest.x - v.x, nearest.z - v.z)
+      }
+    })
+  }
+
+  frame() {
+    return {
+      time: this.time,
+      players: [...this.players.values()],
+      villagers: this.villagers,
+      events: this.events.splice(0),
+    }
+  }
+}

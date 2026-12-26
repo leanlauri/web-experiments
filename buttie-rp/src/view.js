@@ -1,0 +1,368 @@
+import * as T from 'three'
+import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
+import { loadToys, rainbow, villager, swirl, ball } from './toys.js'
+import { forest } from './forest.js'
+import { houses, smelly } from './village.js'
+
+function light(scene) {
+  scene.add(new T.HemisphereLight(0xfffaff, 0xffd0c4, 1.47))
+  const sun = new T.DirectionalLight(0xfff1ca, 2.29)
+  sun.position.set(-6, 7, 3)
+  const rim = new T.DirectionalLight(0xfffbea, 2.08)
+  rim.position.set(3, 3, -7)
+  scene.add(sun, rim)
+  return sun
+}
+
+export async function fittingRoom(canvas, hasHat) {
+  await loadToys()
+  if (!canvas.isConnected) return
+  const scene = new T.Scene()
+  const camera = new T.PerspectiveCamera(36, 1, 0.1, 10)
+  camera.position.set(0, 1.1, 3.98)
+  const model = rainbow(0, true)
+  scene.add(model)
+  light(scene)
+  const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true })
+  let last = 0,
+    yaw = -0.16,
+    dragging = false
+  canvas.onpointerdown = (e) => {
+    dragging = true
+    last = e.clientX
+    canvas.setPointerCapture(e.pointerId)
+  }
+  canvas.onpointermove = (e) => {
+    if (dragging) {
+      yaw += (e.clientX - last) * 0.016
+      last = e.clientX
+    }
+  }
+  canvas.onlostpointercapture = () => {
+    dragging = false
+  }
+  function draw(t) {
+    if (!canvas.isConnected) {
+      renderer.dispose()
+      renderer.forceContextLoss()
+      return
+    }
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight
+    if (canvas.width !== w * 2 || canvas.height !== h * 2) {
+      renderer.setSize(w * 2, h * 2, false)
+      camera.aspect = w / h
+      camera.updateProjectionMatrix()
+    }
+    model.userData.hat.visible = hasHat()
+    model.rotation.y = yaw + Math.sin(t * 0.001) * 0.13
+    model.position.y = Math.sin(t * 0.003) * 0.04
+    renderer.render(scene, camera)
+    requestAnimationFrame(draw)
+  }
+  requestAnimationFrame(draw)
+}
+
+function lens(renderer, camera) {
+  // A single colour/depth render. A small spiral of taps approximates a circular aperture.
+  const buffer = new T.WebGLRenderTarget(1, 1, { depthTexture: new T.DepthTexture(1, 1) })
+  const quad = new FullScreenQuad(
+    new T.ShaderMaterial({
+      uniforms: {
+        photo: { value: buffer.texture },
+        depthMap: { value: buffer.depthTexture },
+        aspect: { value: 1 },
+        focus: { value: 5 },
+        near: { value: camera.near },
+        far: { value: camera.far },
+      },
+      vertexShader: `varying vec2 vUv;
+    void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`,
+      fragmentShader: `uniform sampler2D photo,depthMap;
+    uniform float aspect, focus, near, far;
+    varying vec2 vUv;
+    void main(){
+      float z=texture2D(depthMap,vUv).x;
+      float depth=near*far/(far-z*(far-near));
+      float coc=smoothstep(.55,10.,abs(depth-focus))*.006;
+      coc+=.003*(1.-smoothstep(.3,1.7,depth));
+      vec3 image=texture2D(photo,vUv).rgb;
+      if(coc>.00028){
+        vec2 ray=vec2(1.,0.);
+        for(int i=1;i<=16;i++){
+          ray=mat2(-.7374,.6755,-.6755,-.7374)*ray;
+          image+=texture2D(photo,vUv+ray*vec2(1./aspect,1.)*sqrt(float(i)/16.)*coc).rgb;
+        }
+        image/=17.;
+      }
+      image*=1.035-.34*dot(vUv-.5,vUv-.5);
+      gl_FragColor=vec4(image,1.);
+      #include <colorspace_fragment>
+    }`,
+    }),
+  )
+  return (scene, focus) => {
+    buffer.setSize(renderer.domElement.width, renderer.domElement.height)
+    quad.material.uniforms.aspect.value = camera.aspect
+    quad.material.uniforms.focus.value = focus
+    renderer.setRenderTarget(buffer)
+    renderer.render(scene, camera)
+    renderer.setRenderTarget(null)
+    quad.render(renderer)
+  }
+}
+
+function softDisk() {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 128
+  const ctx = canvas.getContext('2d')
+  const grad = ctx.createRadialGradient(64, 64, 0, 64, 64, 64)
+  grad.addColorStop(0, 'rgba(53,26,38,.78)')
+  grad.addColorStop(0.52, 'rgba(75,34,23,.39)')
+  grad.addColorStop(1, 'rgba(88,45,21,0)')
+  ctx.fillStyle = grad
+  ctx.fillRect(0, 0, 128, 128)
+  const disk = new T.Mesh(
+    new T.PlaneGeometry(3.41, 2.39),
+    new T.MeshBasicMaterial({
+      map: new T.CanvasTexture(canvas),
+      transparent: true,
+      depthWrite: false,
+    }),
+  )
+  disk.rotation.x = -Math.PI / 2
+  return disk
+}
+
+export async function buildView(canvas) {
+  await loadToys()
+  const renderer = new T.WebGLRenderer({ canvas, alpha: false })
+  const scene = new T.Scene()
+  scene.background = new T.Color(0x89e4ff)
+  scene.fog = new T.Fog(0xfff6d5, 11, 45)
+  // Only the scenery casts into this cached map. Moving toys have soft contact shadows.
+  const sun = light(scene)
+  sun.position.multiplyScalar(4)
+  sun.castShadow = true
+  Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 78 })
+  sun.shadow.camera.updateProjectionMatrix()
+  sun.shadow.mapSize.set(2048, 2048)
+  sun.shadow.radius = 3
+  sun.shadow.normalBias = 0.035
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.autoUpdate = false
+  renderer.shadowMap.needsUpdate = true
+  const camera = new T.PerspectiveCamera(49, 1, 0.09, 72)
+  const photo = lens(renderer, camera)
+  const buildings = forest(scene)
+  const disk = softDisk()
+  const cast = new Map(),
+    particles = []
+  const labels = document.querySelector('#labels')
+  const spot = new T.Vector3()
+  const poo = swirl()
+  const fleck = new T.Mesh(new T.IcosahedronGeometry(0.05, 0), new T.MeshBasicMaterial({ color: 0xfff3a5 }))
+  const motes = new T.InstancedMesh(fleck.geometry, fleck.material, 125)
+  const transform = new T.Object3D()
+  scene.add(motes)
+
+  function addActor(key, model) {
+    const shadow = disk.clone()
+    const label = document.createElement('span')
+    label.className = 'name'
+    labels.append(label)
+    const actor = { model, shadow, label, phase: 0, fresh: true }
+    cast.set(key, actor)
+    scene.add(model, shadow)
+    return actor
+  }
+  function remove(key) {
+    const { model, shadow, label } = cast.get(key)
+    label.remove()
+    scene.remove(model, shadow)
+    cast.delete(key)
+  }
+  function effect(e) {
+    if (!['fart', 'poop'].includes(e.action)) return
+    const actor = cast.get(e.id)
+    if (actor) actor.squash = 0.43
+    const x = e.x - 0.74 * Math.sin(e.angle) + 1.27 * Math.cos(e.angle)
+    const z = e.z - 0.74 * Math.cos(e.angle) - 1.27 * Math.sin(e.angle)
+    if (e.action === 'poop') {
+      const toy = poo.clone()
+      toy.position.set(x, 0, z)
+      const shadow = disk.clone()
+      shadow.scale.setScalar(0.41)
+      shadow.position.y = 0.018
+      toy.add(shadow)
+      scene.add(toy)
+      particles.push({ obj: toy, age: 0, ttl: 5, poop: true })
+    }
+    for (let i = 0; i < 22; i++) {
+      const puff = i < 9 && e.action === 'fart'
+      const obj = new T.Group()
+      if (puff) ball(obj, i % 2 ? 0xbaf584 : 0xd9ff9c, 0, 0, 0, 0.305)
+      else ball(obj, [0xff629a, 0xffe536, 0x55eac9, 0xc389ff][i % 4], 0, 0, 0, 0.034, 0.105, 0.043)
+      obj.position.set(x, 0.45 + e.y, z)
+      const velocity = new T.Vector3(
+        Math.random() - 0.5,
+        0.2 + Math.random(),
+        Math.random() - 0.5,
+      ).multiplyScalar(puff ? 1.65 : 3)
+      particles.push({ obj, age: 0, ttl: 0.8 + Math.random() * 0.86, velocity, puff })
+      scene.add(obj)
+    }
+  }
+  const tags = []
+  function drawActor(data, actor, dt, t, self) {
+    const { model, shadow, label } = actor
+    const blend = actor.fresh ? 1 : 1 - Math.exp(-dt * 17)
+    actor.phase += dt * (data.speed * 3.2)
+    actor.squash = Math.max(0, (actor.squash || 0) - dt)
+    const hop = data.happy && !data.scared ? 0.15 * Math.abs(Math.sin(t * 7)) : 0
+    const bounce = Math.abs(Math.sin(actor.phase)) * Math.min(0.22, data.speed * 0.07) + hop
+    const hover = data.name === 'William' ? 0.42 + 0.13 * Math.cos(t * 3) : 0
+    spot.set(data.x, (data.y || 0) + bounce + hover, data.z)
+    model.position.lerp(spot, blend)
+    const turn = data.angle - model.rotation.y
+    model.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * blend
+    model.rotation.z = 0.025 * Math.sin(t * 2.7) + Math.sin(actor.phase) * Math.min(0.155, data.speed * 0.04)
+    const stretch = 0.016 * Math.sin(t * 3.1) + bounce * 0.24 - 0.14 * Math.sin(actor.squash * 14.6)
+    model.scale.set(1 - stretch * 0.5, 1 + stretch, 1 - stretch * 0.5)
+    if (model.userData.hat) {
+      model.userData.hat.visible = !!data.hat
+      model.userData.hat.rotation.z = -0.13 + 0.15 * Math.sin(t * 5 + actor.phase)
+    }
+    shadow.position.set(model.position.x, 0.012, model.position.z)
+    shadow.rotation.z = model.rotation.y
+    shadow.scale.setScalar(1 - (data.y || 0) * 0.33)
+    actor.fresh = false
+    const height = data.name
+      ? data.name === 'Ferendina' || data.name === 'Snorlax'
+        ? 2.54
+        : 2.22
+      : data.hat
+        ? 2.57
+        : 2.11
+    spot.copy(model.position)
+    spot.y += height
+    spot.project(camera)
+    const outside = Math.abs(spot.x) > 0.42 / camera.aspect || spot.y > 0.37
+    const range = model.position.distanceTo(camera.position)
+    model.visible = self || (range > 1.8 && (range > 5.3 || Math.abs(spot.x) * camera.aspect > 0.29))
+    shadow.visible = model.visible
+    const show =
+      !self && model.visible && outside && spot.z < 1 && spot.z > 0 && Math.abs(spot.x) < 1 - 80 / innerWidth
+    label.hidden = !show
+    if (show) {
+      tags.push({ label, range, x: spot.x, y: spot.y })
+      const text = data.name ? data.name + (data.scared ? ' !' : data.happy ? ' ♥' : '') : 'Buttie ' + data.id
+      if (label.textContent !== text) label.textContent = text
+      label.style.color = data.scared ? '#ffdc62' : data.happy ? '#ffb1d5' : 'white'
+      label.style.transform =
+        'translate(' +
+        ((spot.x + 1) * innerWidth) / 2 +
+        'px,' +
+        ((1 - spot.y) * innerHeight) / 2 +
+        'px) translate(-50%,-50%)'
+    }
+  }
+  function render(frame, id, yaw, pitch, dt, t) {
+    const p = frame.players.find((v) => v.id === id)
+    if (!p) return
+    if (canvas.clientWidth !== renderer.widthCSS || canvas.clientHeight !== renderer.heightCSS) {
+      renderer.widthCSS = canvas.clientWidth
+      renderer.heightCSS = canvas.clientHeight
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6, Math.sqrt(1850000 / (innerWidth * innerHeight))))
+      renderer.setSize(innerWidth, innerHeight, false)
+      camera.aspect = innerWidth / innerHeight
+      camera.fov = camera.aspect < 0.82 ? 63 : 49
+      camera.updateProjectionMatrix()
+    }
+    const me = cast.get(id) || addActor(id, rainbow(0, true))
+    drawActor(p, me, dt, t, true)
+    const { x, z } = me.model.position
+    const dist = camera.aspect < 0.82 ? 6.35 : 5.86
+    const height = 1.14 + pitch + p.y * 0.38
+    camera.position.set(x + Math.sin(yaw) * dist, height, z + Math.cos(yaw) * dist)
+    camera.lookAt(x, 1.46 + p.y * 0.38, z)
+    camera.updateMatrixWorld()
+    buildings.forEach((building, i) => {
+      const [hx, hz, r] = houses[i]
+      const along = (hx - x) * Math.sin(yaw) + (hz - z) * Math.cos(yaw)
+      const across = (hx - x) * Math.cos(yaw) - (hz - z) * Math.sin(yaw)
+      building.visible = along < 0 || along > dist + r * 1.5 || Math.abs(across) > r + 0.4
+    })
+    for (const key of cast.keys())
+      if (typeof key === 'number' && !frame.players.some((player) => player.id === key)) remove(key)
+    for (const player of frame.players) {
+      if (player.id === id) continue
+      drawActor(player, cast.get(player.id) || addActor(player.id, rainbow(player.id)), dt, t, false)
+    }
+    for (const v of frame.villagers) {
+      drawActor(v, cast.get(v.name) || addActor(v.name, villager(v.name)), dt, t, false)
+    }
+    // A name behind a closer plush should never be printed across its face.
+    tags.sort((a, b) => a.range - b.range)
+    for (let i = 1; i < tags.length; i++) {
+      const tag = tags[i]
+      for (let j = 0; j < i; j++) {
+        const front = tags[j]
+        if (
+          Math.abs(front.x - tag.x) * camera.aspect < 0.26 &&
+          tag.y < front.y + 0.07 &&
+          tag.y > front.y - 0.46
+        ) {
+          tag.label.hidden = true
+          break
+        }
+      }
+    }
+    tags.length = 0
+    for (const e of frame.events) effect(e)
+    frame.events.length = 0
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const particle = particles[i],
+        obj = particle.obj
+      particle.age += dt
+      const u = particle.age / particle.ttl
+      if (u >= 1) {
+        scene.remove(obj)
+        particles.splice(i, 1)
+        continue
+      }
+      if (particle.poop) {
+        obj.rotation.y = yaw
+        obj.position.y = Math.max(0, Math.sin(u * 19) * Math.max(0, 0.7 - u * 3))
+        obj.scale.setScalar(Math.min(1, (1 - u) * 7))
+      } else {
+        obj.position.addScaledVector(particle.velocity, dt)
+        obj.rotation.z += dt * 6
+        if (!particle.puff) particle.velocity.y -= dt * 3.8
+        obj.scale.setScalar(Math.sin(Math.PI * u) ** 0.5)
+      }
+    }
+    for (let i = 0; i < motes.count; i++) {
+      const stink = p.stink >= smelly && i < 10
+      const r = stink ? 1.12 : 4 + (i % 15)
+      transform.position.set(
+        (stink ? x : 0) + Math.cos(i * 2.4 + t * 0.23) * r,
+        stink ? 0.66 + ((i * 0.31 + t) % 1) * 1.57 : 1 + (i % 13) * 0.45 + 0.32 * Math.sin(i + t),
+        (stink ? z : 0) + Math.sin(i * 2.4 + t * 0.23) * r,
+      )
+      transform.scale.setScalar(stink ? 1.9 : 0.42 + 0.28 * Math.sin(i + t * 2))
+      motes.setColorAt(i, new T.Color(stink ? 0x9efd65 : 0xfff7a3))
+      transform.updateMatrix()
+      motes.setMatrixAt(i, transform.matrix)
+    }
+    motes.instanceMatrix.needsUpdate = true
+    motes.instanceColor.needsUpdate = true
+    photo(scene, dist)
+  }
+  function reset() {
+    for (const key of cast.keys()) remove(key)
+    for (const { obj } of particles) scene.remove(obj)
+    particles.length = 0
+  }
+  return { render, reset }
+}

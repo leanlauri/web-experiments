@@ -1,0 +1,26 @@
+{
+  "name": "buttie-rp",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.js",
+    "dev:client": "vite --host 127.0.0.1",
+    "dev:multiplayer": "wrangler dev --port 8806 --assets public",
+    "build": "vite build",
+    "model": "sculta eval --scene --out public/toys.glb model/toys.sculta",
+    "deploy": "npm run build && wrangler deploy",
+    "test": "node --test tests/*.test.js",
+    "test:e2e": "node tests/play.mjs"
+  },
+  "dependencies": {
+    "@fontsource/lilita-one": "5.3.1",
+    "@fontsource/nunito": "5.3.1",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "playwright": "1.65.2",
+    "vite": "8.4.1",
+    "wrangler": "4.170.0"
+  }
+}
