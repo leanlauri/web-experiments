@@ -1,10 +1,12 @@
 import * as T from 'three'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
-import { loadToys, playerToy, villager, swirl, ball } from './toys.js'
+import { loadToys, playerToy, villager, swirl, ball, dress } from './toys.js'
 import { forest } from './forest.js'
 import { houses, smelly } from './village.js'
 import { doors, furniture } from './house.js'
 import { makeInterior, playroomBackdrop } from './interior.js'
+import { makePlayroom } from './playroom.js'
+import { homeLabel } from './profile.js'
 import { icon } from './icons.js'
 
 function light(scene) {
@@ -65,9 +67,10 @@ export async function fittingRoom(canvas, outfit, rotationInput) {
       scene.add(model)
       yaw = -0.16
     }
-    const height = model.userData.hat.position.y + (outfit.hat ? 0.55 : 0.18)
+    dress(model, outfit)
+    const height =
+      model.userData.hat.position.y + (outfit.hat ? (outfit.hatStyle === 'Party hat' ? 0.9 : 0.55) : 0.18)
     camera.position.set(0, height / 2, (height + 0.4) / 0.65)
-    model.userData.hat.visible = outfit.hat
     model.rotation.y = yaw + Math.sin(t * 0.001) * 0.13
     model.position.y = Math.sin(t * 0.003) * 0.04
     renderer.render(scene, camera)
@@ -181,8 +184,12 @@ export async function buildView(canvas) {
   indoors.background = playroomBackdrop()
   const interior = makeInterior()
   indoors.add(interior.home)
-  let inside = false
+  let inside = false,
+    inPlayroom = false
   const disk = softDisk()
+  const playroom = makePlayroom(disk)
+  indoors.add(playroom.home)
+  playroom.home.visible = false
   const shade = disk.clone()
   shade.rotation.x = -Math.PI / 2
   shade.scale.set(7.5, 9, 1)
@@ -194,7 +201,7 @@ export async function buildView(canvas) {
   const signs = houses.map((_, i) => {
     const plaque = document.createElement('span')
     plaque.className = 'plaque'
-    plaque.innerHTML = icon('house') + 'Buddy ' + (i + 1)
+    plaque.innerHTML = icon('house') + '<span></span>'
     plaque.hidden = true
     labels.append(plaque)
     return plaque
@@ -299,25 +306,32 @@ export async function buildView(canvas) {
     const hover = (data.name || data.character) === 'William' ? 0.42 + 0.13 * Math.cos(t * 3) : 0
     const seat = data.activity && furniture.find((item) => item.action === data.activity && item.y)
     if (seat) spot.set(seat.x, seat.y, seat.z)
-    else spot.set(data.x, (data.y || 0) + bounce + hover, data.z)
+    else
+      spot.set(
+        data.x,
+        (data.y || 0) + bounce + (data.activity === 'quiet' ? 0 : hover) + (data.playroom ? 0.133 : 0),
+        data.z,
+      )
     model.position.lerp(spot, blend)
     const turn = data.angle - model.rotation.y
     model.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * blend
     model.rotation.z = 0.025 * Math.sin(t * 2.7) + Math.sin(actor.phase) * Math.min(0.155, data.speed * 0.04)
+    const quiet = data.activity === 'quiet'
+    if (quiet) model.rotation.z = -0.148
     const sleeping = data.activity === 'sleep'
     model.rotation.x += ((sleeping ? -1.28 : 0) - model.rotation.x) * blend
     if (self && model.userData.eyes) {
-      model.userData.eyes.awake.visible = !sleeping
-      model.userData.eyes.asleep.visible = sleeping
+      model.userData.eyes.awake.visible = !sleeping && !quiet
+      model.userData.eyes.asleep.visible = sleeping || quiet
     }
     if (sleeping) model.position.z += blend * 0.85
     const stretch = 0.016 * Math.sin(t * 3.1) + bounce * 0.24 - 0.14 * Math.sin(actor.squash * 14.6)
     model.scale.set(1 - stretch * 0.5, 1 + stretch, 1 - stretch * 0.5)
     if (model.userData.hat) {
-      model.userData.hat.visible = !!data.hat
+      if (data.id) dress(model, data)
       model.userData.hat.rotation.z = -0.13 + 0.15 * Math.sin(t * 5 + actor.phase)
     }
-    shadow.position.set(model.position.x, inside ? 0.122 : 0.012, model.position.z)
+    shadow.position.set(model.position.x, inside ? 0.139 : 0.012, model.position.z)
     shadow.rotation.z = model.rotation.y
     shadow.scale.setScalar(1 - (data.y || 0) * 0.33)
     actor.fresh = false
@@ -340,7 +354,7 @@ export async function buildView(canvas) {
     label.hidden = !show
     if (show) {
       tags.push({ label, range, x: spot.x, y: spot.y })
-      const text = data.name ? data.name + (data.scared ? ' !' : data.happy ? ' ♥' : '') : 'Buddy ' + data.id
+      const text = data.name ? data.name + (data.scared ? ' !' : data.happy ? ' ♥' : '') : data.displayName
       if (label.textContent !== text) label.textContent = text
       label.style.color = data.scared ? '#ffdc62' : data.happy ? '#ffb1d5' : 'white'
       label.style.transform =
@@ -364,7 +378,10 @@ export async function buildView(canvas) {
       camera.updateProjectionMatrix()
     }
     const me = playerActor(p, true)
-    if (p.inside !== inside || me.fresh) {
+    if (p.inside !== inside || inPlayroom !== p.playroom || me.fresh) {
+      inPlayroom = p.playroom
+      playroom.home.visible = inPlayroom
+      interior.home.visible = !inPlayroom
       inside = p.inside
       const space = inside ? indoors : scene
       space.add(me.model, me.shadow)
@@ -406,6 +423,8 @@ export async function buildView(canvas) {
           spot.z < 0 ||
           Math.abs(spot.x) > 1 - 90 / innerWidth
         if (!sign.hidden) {
+          const title = homeLabel(occupant)
+          if (sign.lastElementChild.textContent !== title) sign.lastElementChild.textContent = title
           sign.classList.toggle('mine', i + 1 === id)
           sign.style.transform =
             'translate(' +
@@ -443,6 +462,7 @@ export async function buildView(canvas) {
       }
       tags.length = 0
     }
+    const hello = inPlayroom && frame.events.some((e) => e.id === id && e.action === 'hello')
     for (const e of frame.events) effect(e)
     frame.events.length = 0
     for (let i = particles.length - 1; i >= 0; i--) {
@@ -468,14 +488,25 @@ export async function buildView(canvas) {
     }
     if (inside) {
       // A front cutaway keeps every room readable. Follow closer on narrow screens.
-      const halfHeight = Math.max(7.85, Math.min(9.4, 9.65 / camera.aspect))
+      const together = inPlayroom && (p.activity === 'catch' || p.activity === 'quiet')
+      const halfHeight = inPlayroom
+        ? together
+          ? Math.max(
+              p.activity === 'quiet' ? 3.57 : 4.63,
+              (p.activity === 'quiet' ? 2.54 : 3.85) / camera.aspect,
+            )
+          : Math.max(6.63, Math.min(8.27, 8.48 / camera.aspect))
+        : Math.max(7.85, Math.min(9.4, 9.65 / camera.aspect))
       const halfWidth = halfHeight * camera.aspect
       Object.assign(roomCamera, { left: -halfWidth, right: halfWidth, top: halfHeight, bottom: -halfHeight })
       roomCamera.updateProjectionMatrix()
-      const pan = T.MathUtils.clamp(x * 1.12, Math.min(0, halfWidth - 8.8), Math.max(0, 8.8 - halfWidth))
-      roomCamera.position.set(pan, 17.26, 18.3)
-      roomCamera.lookAt(pan, 0.76, 0.5)
-      interior.animate(p, frame.time)
+      const pan = together
+        ? 0
+        : T.MathUtils.clamp(x * 1.12, Math.min(0, halfWidth - 8.8), Math.max(0, 8.8 - halfWidth))
+      roomCamera.position.set(pan, together ? 9.8 : 17.26, 18.3)
+      roomCamera.lookAt(pan, together ? 1.19 : 0.76, 0.5)
+      if (inPlayroom) playroom.animate(p, frame.time, hello)
+      else interior.animate(p, frame.time)
       renderer.render(indoors, roomCamera)
       return
     }

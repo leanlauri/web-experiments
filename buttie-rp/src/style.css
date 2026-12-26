@@ -603,6 +603,7 @@ kbd {
   stroke-width: 2.5;
   stroke-linejoin: round;
 }
+#playroom,
 #doorway {
   padding: 0.38em 0.85em;
   font-size: 0.92em;
@@ -798,7 +799,26 @@ kbd {
   }
 }
 
-@media (min-width: 535px) and (max-height: 580px) {
+#content #nickname {
+  text-transform: none;
+  letter-spacing: 0.03em;
+}
+#characters > span {
+  font: 400 19px var(--display);
+}
+#doorway span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: min(65vw, 23em);
+  white-space: nowrap;
+}
+#content:has(#characters) {
+  gap: 12px;
+}
+#content:has(#characters) #outfit {
+  height: clamp(110px, 29vh, 217px);
+}
+@media (min-width: 535px) and (max-height: 680px) {
   dialog:has(#characters) {
     width: min(670px, 94vw);
     padding: 14px 20px 20px;
@@ -809,20 +829,41 @@ kbd {
   }
   #content:has(#characters) {
     grid-template-columns: minmax(0, 1fr) 60%;
-    gap: 12px;
   }
-  #outfit {
+  #content:has(#characters) #outfit {
     grid-row: span 2;
-    height: min(54vh, 206px, 30vw);
+    height: min(54vh, 225px, 30vw);
     align-self: center;
   }
   #content #characters button,
   #content #outfitActions button {
     font-size: min(3vw, 19px);
-    height: clamp(32px, 11vh, 46px);
+    height: clamp(27px, 9vh, 46px);
+  }
+  #content:has(#characters),
+  #characters,
+  #outfitActions {
+    gap: 9px;
   }
   dialog:has(#characters) #close {
     font-size: 16px;
     top: 8px;
+  }
+  #characters > span {
+    font-size: 16px;
+  }
+}
+@media (max-width: 534px) and (max-height: 660px) {
+  #content:has(#characters) #outfit {
+    height: min(23vh, 150px);
+  }
+  #content #characters button,
+  #content #outfitActions button {
+    height: 36px;
+  }
+  #content:has(#characters),
+  #characters,
+  #outfitActions {
+    gap: 9px;
   }
 }

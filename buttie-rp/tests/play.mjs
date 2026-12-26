@@ -27,18 +27,19 @@ async function online(page, count) {
   await page.locator('#mode', { hasText: count + ' online' }).waitFor()
 }
 async function enterHouse(page, id) {
-  await page.locator('#doorway', { hasText: 'Buddy ' + id + ' · My door' }).click()
+  await page.locator('#doorway', { hasText: 'Butty ' + id + ' · My door' }).click()
   await page.locator('#use', { hasText: 'Enter home' }).waitFor()
-  await page.locator('.plaque.mine', { hasText: 'Buddy ' + id }).waitFor()
+  await page.locator('.plaque.mine', { hasText: 'Butty ' + id }).waitFor()
   await page.click('#use')
   await page.locator('#doorway', { hasText: 'Go outside' }).waitFor()
   assert.equal(await page.locator('.plaque:visible').count(), 0)
 }
 async function eatTaco(page) {
   await page.keyboard.down('d')
-  await page.locator('#use', { hasText: 'Eat a taco' }).waitFor()
+  await page.locator('#use', { hasText: 'Choose food' }).waitFor()
   await page.keyboard.up('d')
   await page.keyboard.press('r')
+  await page.click('[data-food=taco]')
   await page.locator('#tip', { hasText: 'Crunch!' }).waitFor()
 }
 try {
@@ -53,12 +54,22 @@ try {
     await a.click('[data-character="' + name + '"]')
     await a.waitForSelector('[data-character="' + name + '"][aria-pressed=true]')
   }
-  await a.click('#toggle')
+  await a.click('#rename')
+  await a.fill('#nickname', 'Misty Moon')
+  await a.click('button[type=submit]')
+  await a.click('#wardrobe')
+  await a.click('[data-hat="Party hat"]')
+  await a.click('[data-accessory=Daisy]')
   await a.click('#done')
   await a.reload()
   await a.click('#local')
   await a.waitForSelector('#world[aria-label="Playing as William"]')
   await a.waitForSelector('[data-action=hat][aria-pressed=true]')
+  await a.locator('#doorway', { hasText: 'Misty Moon · 1' }).waitFor()
+  await a.click('#menu')
+  await a.click('#changeName')
+  await a.click('#defaultName')
+  await a.locator('#doorway', { hasText: 'Butty 1' }).waitFor()
   await a.keyboard.down('w')
   await a.evaluate(async () => {
     for (let i = 0; i < 12; i++) await new Promise((resolve) => requestAnimationFrame(resolve))
@@ -74,14 +85,43 @@ try {
   await a.keyboard.press('h')
   await a.waitForSelector('[data-action=hat][aria-pressed=false]')
   await enterHouse(a, 1)
+  await a.click('#playroom')
+  await a.locator('#use', { hasText: 'Meet Butko' }).click()
+  await a.click('[data-twin=hello]')
+  await a.locator('#tip', { hasText: 'Hi, Butty 1!' }).waitFor()
+  await a.click('#use')
+  await a.click('[data-twin=catch]')
+  await a.locator('#use', { hasText: 'Pass back · 0' }).click()
+  await a.locator('#use', { hasText: 'Pass back · 1' }).waitFor()
+  await a.keyboard.down('d')
+  await a.locator('#use', { hasText: 'Meet Butko' }).waitFor()
+  await a.keyboard.up('d')
+  await a.click('#use')
+  await a.click('[data-twin=quiet]')
+  await a.locator('#use', { hasText: 'Get up' }).click()
+  await a.click('#playroom')
+  await a.locator('#playroom', { hasText: 'Playroom' }).waitFor()
+  await a.keyboard.down('s')
+  await a.locator('#use', { hasText: 'Go outside' }).waitFor()
+  await a.keyboard.up('s')
   await eatTaco(a)
+  for (const [snack, message] of [
+    ['pancakes', 'Mmm'],
+    ['berry', 'Sweet strawberry'],
+    ['cupcake', 'Sprinkles'],
+  ]) {
+    await a.locator('#use', { hasText: 'Choose food' }).click()
+    await a.click('[data-food=' + snack + ']')
+    await a.locator('#tip', { hasText: message }).waitFor()
+  }
+  console.log('Saved nickname, default reset, playroom, greeting, catch and quiet time passed')
   assert.equal(await a.locator('#bar').evaluate((el) => el.style.width), '0%')
   await a.click('#menu')
   await a.click('#changeCharacter')
   await a.click('[data-character=Ferendina]')
   await a.click('#done')
   await a.waitForSelector('#world[aria-label="Playing as Ferendina"]')
-  await a.locator('#doorway', { hasText: 'Buddy 1 · Go outside' }).waitFor()
+  await a.locator('#doorway', { hasText: 'Butty 1 · Go outside' }).waitFor()
   await a.click('#doorway')
   await a.locator('#use', { hasText: 'Enter home' }).waitFor()
   await leave(a)
@@ -101,18 +141,40 @@ try {
   await fartWithController(b)
   await heard
   const changed = (await hostSocket).waitForEvent('framereceived', ({ payload }) =>
-    JSON.parse(payload).players?.some((p) => p.id === 2 && p.character === 'Zip' && p.hat && p.stink === 100),
+    JSON.parse(payload).players?.some(
+      (p) =>
+        p.id === 2 &&
+        p.character === 'Zip' &&
+        p.hat &&
+        p.hatStyle === 'Crown' &&
+        p.accessory === 'Glasses' &&
+        p.displayName === 'Sprout' &&
+        p.stink === 100,
+    ),
   )
   await b.keyboard.press('c')
   await b.click('[data-character=Zip]')
+  await b.click('#rename')
+  await b.fill('#nickname', 'Sprout')
+  await b.click('button[type=submit]')
+  await b.click('#wardrobe')
+  await b.click('[data-hat=Crown]')
+  await b.click('[data-accessory=Glasses]')
   await b.click('#done')
   await b.waitForSelector('#world[aria-label="Playing as Zip"]')
   await b.keyboard.press('g')
   await changed
   await b.keyboard.press('p')
   await b.waitForFunction(() => document.querySelector('#bar').style.width === '0%')
-  console.log('Online character, hat and manual Stink reached the other player')
+  console.log('Online name, character, hat, accessory and manual Stink reached the other player')
+  await b.click('#menu')
+  await b.click('#changeName')
+  await b.click('#defaultName')
   await Promise.all([enterHouse(a, 1), enterHouse(b, 2)])
+  await a.click('#playroom')
+  await a.locator('#use', { hasText: 'Meet Butko' }).click()
+  await a.click('[data-twin=quiet]')
+  await a.locator('#use', { hasText: 'Get up' }).waitFor()
   await eatTaco(b)
   assert.equal(await a.locator('#bar').evaluate((el) => el.style.width), '0%')
   assert.equal(await b.locator('#bar').evaluate((el) => el.style.width), '0%')
@@ -120,7 +182,7 @@ try {
   await a.locator('#use', { hasText: 'Enter home' }).waitFor()
   await online(a, 2)
   await b.locator('#doorway', { hasText: 'Go outside' }).waitFor()
-  console.log('Separate Buddy houses, kitchen tacos and return to the same village passed')
+  console.log('Separate Butty houses, kitchen tacos and return to the same village passed')
   await leave(b)
   await online(a, 1)
   await b.click('#private')

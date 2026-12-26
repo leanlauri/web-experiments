@@ -89,7 +89,7 @@ test('Room slots stay distinct when players leave and join', () => {
 
 const use = (game, p, action = 'use') => game.input(p.id, { dx: 0, dz: 0, action })
 
-test('All eight numbered doors only admit the matching Buddy, preserving their plush and hat', () => {
+test('All eight numbered doors only admit the matching Butty, preserving their plush and hat', () => {
   const game = new Game()
   assert.equal(doors.length, 8)
   for (let i = 0; i < 8; i++) {
@@ -126,7 +126,7 @@ test('Indoor actions, position and stink stay out of the street and other homes'
   assert.ok(game.villagers.every((v) => !v.happy))
   const frame = game.frame()
   const outside = privateFrame(frame, b.id)
-  assert.deepEqual(outside.players[0], { id: 1, inside: true })
+  assert.deepEqual(outside.players[0], { id: 1, inside: true, displayName: 'Butty 1' })
   assert.ok(outside.events.every((e) => !e.inside))
   assert.equal(privateFrame(frame, a.id).events.at(-1).action, 'poop')
   use(game, b, 'home')
@@ -165,7 +165,7 @@ test('Every activity and the front mat can be reached from the entryway on foot'
       game.input(p.id, { dx, dz })
       tick(game, count)
     }
-    assert.equal(interaction(p)?.action, activity)
+    assert.equal(interaction(p)?.action, activity === 'taco' ? 'food' : activity)
     if (['wash', 'flush'].includes(activity)) use(game, p, 'stink')
     use(game, p)
     if (activity === 'exit') {
@@ -203,7 +203,7 @@ test('The first prompt after entering or leaving a cottage works immediately', (
   use(game, p)
   game.input(p.id, { dx: 1, dz: 0 })
   tick(game, 9)
-  assert.equal(interaction(p)?.action, 'taco')
+  assert.equal(interaction(p)?.action, 'food')
   use(game, p)
   assert.equal(p.activity, 'taco')
   use(game, p, 'home')
@@ -243,8 +243,124 @@ test('Character changes are validated, preserve the player and respect house pri
   assert.equal(p.hat, false)
   assert.equal(p.x, x)
   assert.equal(p.z, z)
-  assert.deepEqual(privateFrame(game.frame(), friend.id).players[0], { id: p.id, inside: true })
+  assert.deepEqual(privateFrame(game.frame(), friend.id).players[0], {
+    id: p.id,
+    inside: true,
+    displayName: 'Butty 1',
+  })
   use(game, p, 'home')
   assert.equal(p.inside, false)
   assert.equal(p.character, 'Zip')
+})
+
+test('Names default to the slot, custom names are cleaned, and outfits are shared outside', () => {
+  const game = new Game(),
+    a = game.addPlayer(),
+    b = game.addPlayer()
+  assert.equal(a.displayName, 'Butty 1')
+  assert.equal(b.displayName, 'Butty 2')
+  game.input(b.id, {
+    dx: 0,
+    dz: 0,
+    nickname: '  Zoë   <Star>!  ',
+    hat: true,
+    hatStyle: 'Crown',
+    accessory: 'Daisy',
+  })
+  const guest = privateFrame(game.frame(), a.id).players[1]
+  assert.equal(guest.displayName, 'Zoë Star')
+  assert.equal(guest.hatStyle, 'Crown')
+  assert.equal(guest.accessory, 'Daisy')
+  game.input(b.id, { dx: 0, dz: 0, nickname: 'a'.repeat(50), hatStyle: 'other', accessory: 'constructor' })
+  assert.equal(b.displayName.length, 16)
+  assert.equal(b.hatStyle, 'Crown')
+  assert.equal(b.accessory, 'Daisy')
+  game.input(b.id, { dx: 0, dz: 0, nickname: '' })
+  assert.equal(b.displayName, 'Butty 2')
+  game.players.delete(b.id)
+  assert.equal(game.addPlayer().displayName, 'Butty 2')
+})
+
+test('Every kitchen snack can be eaten only at the table, without adding stink', () => {
+  const game = new Game(),
+    p = game.addPlayer()
+  use(game, p, 'home')
+  use(game, p)
+  const eat = (food) => game.input(p.id, { dx: 0, dz: 0, action: 'use', food })
+  eat('cupcake')
+  assert.equal(p.activity, '')
+  game.input(p.id, { dx: 1, dz: 0 })
+  tick(game, 16)
+  for (const name of ['berry', 'cupcake', 'taco', 'pancakes']) {
+    eat(name)
+    assert.equal(p.activity, name)
+    assert.equal(p.stink, 0)
+    tick(game, 50)
+    assert.equal(p.activity, '')
+  }
+})
+
+test('The playroom is reachable on foot, catch waits for a pass and quiet time is untimed', () => {
+  const game = new Game(),
+    p = game.addPlayer(),
+    other = game.addPlayer()
+  use(game, p, 'home')
+  use(game, p)
+  game.input(p.id, { dx: 0, dz: -1 })
+  tick(game, 25)
+  assert.equal(interaction(p).action, 'playroom')
+  use(game, p)
+  assert.ok(p.inside && p.playroom)
+  assert.equal(interaction(p).action, 'twin')
+  use(game, p, 'catch')
+  use(game, p, 'pass')
+  assert.equal(p.passes, 0)
+  tick(game, 45)
+  assert.equal(interaction(p, null, game.time).action, 'pass')
+  use(game, p, 'pass')
+  assert.equal(p.passes, 1)
+  tick(game, 170)
+  use(game, p, 'pass')
+  assert.equal(p.passes, 2)
+  game.input(p.id, { dx: 0, dz: 1 })
+  game.tick()
+  assert.equal(p.activity, '')
+  use(game, p, 'quiet')
+  tick(game, 1000)
+  assert.equal(p.activity, 'quiet')
+  const outside = privateFrame(game.frame(), other.id)
+  assert.equal(outside.players[0].playroom, undefined)
+  assert.ok(outside.events.every((e) => !['pass', 'quiet', 'catch', 'playroom'].includes(e.action)))
+  use(game, p, 'finish')
+  game.input(p.id, { dx: 0, dz: 1 })
+  tick(game, 25)
+  assert.equal(interaction(p).action, 'back')
+  use(game, p)
+  assert.ok(p.inside && !p.playroom)
+  use(game, p, 'home')
+  assert.ok(!p.inside && !p.playroom)
+  assert.equal(p.passes, undefined)
+  assert.equal(p.ballAt, undefined)
+  assert.equal(p.until.quiet, undefined)
+})
+
+test('Butko responds nearby in the village and can join a private playroom', () => {
+  const game = new Game(),
+    p = game.addPlayer(),
+    twin = game.villagers[0]
+  use(game, p, 'catch')
+  assert.equal(p.inside, false)
+  p.x = twin.x + 2
+  p.z = twin.z
+  assert.equal(interaction(p, twin).action, 'twin')
+  use(game, p, 'hello')
+  assert.equal(twin.happy, 3)
+  use(game, p, 'quiet')
+  assert.ok(p.playroom && p.inside)
+  game.input(p.id, { dx: 1, dz: 0 })
+  game.tick()
+  assert.equal(p.activity, '')
+  use(game, p, 'home')
+  assert.ok(!p.inside)
+  assert.equal(distance(p, doors[0]), 0)
 })

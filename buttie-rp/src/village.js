@@ -1,5 +1,6 @@
 // The same simulation runs in local practise and in a Cloudflare room.
-import { homes as houses, moveInside, useHome } from './house.js'
+import { homes as houses, moveInside, useHome, visitTwin, foods } from './house.js'
+import { accessories, hats, nickname, defaultName } from './profile.js'
 export { houses }
 export const friends = [
   ['Butko', -3.75, 0.2],
@@ -12,7 +13,17 @@ export const characters = ['Main Character', ...friends.map(([name]) => name)]
 export const limit = houses.length
 export const roomAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 export const smelly = 60
-export const cooldowns = { stink: 1.2, fart: 1.2, poop: 3, jump: 0.7, hat: 0.35, use: 0.15, home: 0.15 }
+const twinActions = { playroom: 0.22, hello: 1, quiet: 0.35, catch: 0.35, pass: 0.2, finish: 0.2 }
+export const cooldowns = {
+  ...twinActions,
+  stink: 1.2,
+  fart: 1.2,
+  poop: 3,
+  jump: 0.7,
+  hat: 0.35,
+  use: 0.15,
+  home: 0.15,
+}
 export const step = 1 / 30
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 
@@ -45,6 +56,10 @@ export function readInput(data) {
     dz: data.dz / factor,
     turn: Number.isFinite(data.turn) ? Math.min(1, Math.max(-1, data.turn)) : 0,
     character: characters.includes(data.character) ? data.character : undefined,
+    hatStyle: hats.includes(data.hatStyle) ? data.hatStyle : undefined,
+    accessory: accessories.includes(data.accessory) ? data.accessory : undefined,
+    nickname: typeof data.nickname === 'string' ? nickname(data.nickname) : undefined,
+    food: typeof data.food === 'string' && Object.hasOwn(foods, data.food) ? data.food : undefined,
     hat: typeof data.hat === 'boolean' ? data.hat : undefined,
     action: typeof data.action === 'string' && Object.hasOwn(cooldowns, data.action) ? data.action : '',
   }
@@ -69,6 +84,10 @@ export class Game {
       speed: 0,
       angle: 0,
       character: characters[0],
+      displayName: defaultName(id),
+      hatStyle: hats[0],
+      accessory: accessories[0],
+      playroom: false,
       stink: 0,
       hat: false,
       inside: false,
@@ -88,17 +107,34 @@ export class Game {
     const { dx, dz } = input
     let { action } = input
     if (input.character) player.character = input.character
+    if (input.nickname !== undefined) player.displayName = input.nickname || defaultName(id)
+    if (input.hatStyle) player.hatStyle = input.hatStyle
+    if (input.accessory) player.accessory = input.accessory
     if (input.hat !== undefined) player.hat = input.hat
     player.turn = input.turn
     player.dx = dx
     player.dz = dz
     if (!action) return
     if (action === 'use' || action === 'home') {
-      action = useHome(player, action === 'home', this.time, cooldowns[action])
+      action = useHome(player, action === 'home', this.time, cooldowns[action], input.food)
       if (!action) return
+      if (action === 'exit') {
+        // Leave the playroom score and indoor activity timers in the cottage.
+        delete player.ballAt
+        delete player.passes
+        delete player.finish
+        for (const key of Object.keys(player.until)) {
+          if (Object.hasOwn(twinActions, key) || !Object.hasOwn(cooldowns, key)) delete player.until[key]
+        }
+      }
     } else {
       if (player.until[action] > this.time) return
-      player.until[action] = this.time + cooldowns[action]
+      if (Object.hasOwn(twinActions, action)) {
+        const result = visitTwin(player, action, this.time, this.villagers[0])
+        if (!result) return
+        player.until[action] = this.time + cooldowns[action]
+        action = result
+      } else player.until[action] = this.time + cooldowns[action]
     }
     if (action === 'jump') {
       player.activity = ''
@@ -124,10 +160,10 @@ export class Game {
     this.time += dt
     for (const p of this.players.values()) {
       if (p.inside) {
-        if (p.dx || p.dz || this.time >= p.finish) p.activity = ''
+        if (p.dx || p.dz || (p.finish && this.time >= p.finish)) p.activity = ''
         moveInside(p, dt)
       } else move(p, p.dx * 5, p.dz * 5, dt, 0.72)
-      if (p.turn && !p.dx && !p.dz) p.angle = (p.angle + p.turn * 2.35 * dt) % (2 * Math.PI)
+      if (p.turn && !p.dx && !p.dz && !p.activity) p.angle = (p.angle + p.turn * 2.35 * dt) % (2 * Math.PI)
       p.vy -= 19 * dt
       p.y = Math.max(0, p.y + p.vy * dt)
       if (!p.y) p.vy = 0
@@ -180,14 +216,15 @@ export class Game {
   }
 }
 
-// A player at home still occupies a village slot. Other clients only need that
-// slot to keep the sign up, never the positions or actions inside the cottage.
+// Other clients keep the cottage sign while its owner is inside. Only the owner sees indoor activity.
 export function privateFrame(frame, viewer) {
   const atHome = frame.players.find((p) => p.id === viewer)?.inside
   return {
     ...frame,
     players: frame.players.map((p) =>
-      p.id !== viewer && (p.inside || atHome) ? { id: p.id, inside: p.inside } : p,
+      p.id !== viewer && (p.inside || atHome)
+        ? { id: p.id, inside: p.inside, displayName: p.displayName }
+        : p,
     ),
     events: frame.events.filter((e) => e.id === viewer || (!atHome && !e.inside)),
   }

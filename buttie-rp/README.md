@@ -2,15 +2,27 @@
 
 [Play Buttie RP](https://webexperiments.createdinformed.com/buttie-rp/)
 
-Open **Characters** to play as the original rainbow plush (**Main Character**), Butko, Zip, Snorlax, William or Ferendina. You can also choose **Change character** in the game menu. Your Buddy number, cottage and hat stay with you when you switch.
+Open **Characters** to play as the original rainbow plush (**Main Character**), Butko, Zip, Snorlax, William or Ferendina. You can also choose **Change character** in the game menu. Your Butty number, cottage and hat stay with you when you switch.
 
 You start fresh. Only pressing **Stink** fills the meter and scares nearby friends. Fart to drop the meter by 55 points or poop to empty it. A pink heart means a friend is coming back.
 
+## Your name and outfit
+
+Your default name follows your village slot, starting with **Butty 1**, **Butty 2** and so on. Choose **Characters → Name** or **Game menu → Change name** to save a nickname of up to 16 characters. Other players see it on your plush and cottage. Choose **Use my Butty number** to reset it.
+
+Open **Characters → Wardrobe** to combine the Bat’s Gut, crown or party hat with glasses, a bow tie or a daisy. Select **None** in either column to remove that item. The Hat button toggles your last hat.
+
 ## Your cottage
 
-Your Buddy number matches the sign on your mushroom cottage. It stays yours until you leave that village. Walk up to the door or tap **My door**, then press **R** or tap **Enter home**. You keep your hat and your stink meter. Each of the eight players has a separate interior.
+Your Butty number matches the sign on your mushroom cottage. It stays yours until you leave that village. Walk up to the door or tap **My door**, then press **R** or tap **Enter home**. You keep your hat and your stink meter. Each of the eight players has a separate interior.
 
-Walk up to the bed to nap or sit on the sofa in the living room. You can eat tacos in the kitchen without getting stinky. The toilet and bubble bath both clear the meter. Move to finish an activity early. Walk to the mat or tap **Go outside** to return to the village.
+Walk up to the bed to nap or sit on the sofa in the living room. At the kitchen table, choose a taco, pancakes, a strawberry or a cupcake. None of the snacks make you stinky. The toilet and bubble bath both clear the meter. Move to finish an activity early. Walk to the mat or tap **Go outside** to return to the village.
+
+## Play with Butko
+
+Use the star mat in the hall or tap **Playroom** inside your cottage. Choose **Meet Butko** to say hello, play catch or have a quiet moment. You can also walk up to Butko outside to say hello or go to your playroom together.
+
+In catch, wait for the ball and use **Pass back**. Butko always waits for you. The counter shows how many times you have returned the ball. Move to finish playing. Quiet time lasts until you move or choose **Get up**. Use **Back to house** or the front mat to return to the hallway.
 
 ## Run locally
 
@@ -19,7 +31,7 @@ Use Node.js 24 and npm. From this directory run `npm ci`, then `npm run dev`. Op
 - **Quick Play** fills open public villages, up to eight people each.
 - **Private Match** lets you create a room or join with a six-character code. Tap the code during play to copy it. The room closes when the last player leaves.
 - **Local Practise** runs the village simulation in your browser. The menu pauses this mode. Online villages continue while the menu is open.
-- **Characters** lets you turn the plushies and try on the Bat’s Gut hat. Your character, hat and sound settings stay on this device.
+- **Characters** lets you spin the plushies and try on outfits. Your character, nickname, outfit and sound settings stay on this device.
 
 ## Controls
 
@@ -30,7 +42,7 @@ Connect a controller and press a button while the game tab is active. The game u
 | Run | Left stick or D-pad | Left stick or D-pad | WASD or arrows | Left stick |
 | Turn or look around | Right stick | Right stick | Q and E or drag | Drag the scene |
 | Centre the camera behind you | Press right stick | R3 | — | — |
-| Enter, use furniture or go out | B | Circle | R | Tap the action prompt |
+| Interact, pass the ball or use furniture | B | Circle | R | Tap the action prompt |
 | Jump | A | Cross | Space | Jump |
 | Get stinky | RT | R2 | G | Stink |
 | Change character | LT | L2 | C | Game menu → Change character |

@@ -64,7 +64,7 @@ export class Village extends DurableObject {
     this.clients.set(socket, peer)
     socket.accept()
     socket.addEventListener('message', ({ data }) => {
-      if (typeof data !== 'string' || data.length > 200 || ++peer.packets > 16) return
+      if (typeof data !== 'string' || data.length > 384 || ++peer.packets > 16) return
       try {
         this.game.input(id, JSON.parse(data))
         peer.last = Date.now()

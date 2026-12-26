@@ -1,6 +1,7 @@
 import './style.css'
 import { controls, readController, controllerHelp, usingController, focusMenu } from './controller.js'
-import { doors, interaction } from './house.js'
+import { accessories, hats, nickname, defaultName, homeLabel } from './profile.js'
+import { doors, interaction, foods } from './house.js'
 import { addIcons, icon } from './icons.js'
 import { play, muted, toggleMute } from './sound.js'
 import { Game, characters, smelly, step } from './village.js'
@@ -13,7 +14,12 @@ const dialog = $('dialog'),
 const actions = [...document.querySelectorAll('[data-action]')]
 const keys = new Set()
 const savedCharacter = localStorage.getItem('buttie-character')
+const savedHat = localStorage.getItem('buttie-hat-style')
+const savedAccessory = localStorage.getItem('buttie-accessory')
 const outfit = {
+  nickname: nickname(localStorage.getItem('buttie-name')),
+  hatStyle: hats.includes(savedHat) ? savedHat : hats[0],
+  accessory: accessories.includes(savedAccessory) ? savedAccessory : accessories[0],
   character: characters.includes(savedCharacter) ? savedCharacter : characters[0],
   hat: localStorage.getItem('buttie-hat') === 'yes',
 }
@@ -100,7 +106,9 @@ function help() {
     `
     <p>Press Stink to make nearby friends run away! Running and eating tacos won’t make you stinky.</p>
     <p>Fart to let off some stink or poop to clear it all. Watch for hearts when friends come back.</p>
-    <p>Follow your Buddy number to your cottage, or tap My door. Take a bath or use the toilet to freshen up.</p>
+    <p>Tap My door to find your cottage. Pick a snack at the table, or take a bath to freshen up.</p>
+    <p>Meet Butko outside or in your playroom. Pass the ball back or sit quietly together. Move to finish.</p>
+    <p>Open Characters to change your name, hat and accessories.</p>
     <div id="guide">${
       controllerHelp() ||
       `
@@ -111,7 +119,7 @@ function help() {
       <kbd>G</kbd><span>Get stinky</span>
       <kbd>C</kbd><span>Change character</span>
       <kbd>F / P</kbd><span>Fart or poop</span>
-      <kbd>H</kbd><span>Toggle Bat’s Gut</span>`
+      <kbd>H</kbd><span>Toggle your hat</span>`
     }
     </div>
     <p>${usingController() ? 'Use the right stick to scroll. Press the right face button to go back.' : 'On touchscreens, use the stick and tap the action buttons. Press a button on a connected controller to switch.'}</p>
@@ -120,37 +128,70 @@ function help() {
   $('#content button').onclick = close
 }
 $('#help').onclick = help
-$('#closet').onclick = chooseCharacter
-async function chooseCharacter() {
+const hatIcon = (style) => (style === 'Crown' ? 'crown' : style === 'Party hat' ? 'party' : 'bat')
+$('#closet').onclick = () => chooseCharacter()
+async function chooseCharacter(wardrobe = false) {
+  const button = (field, name, selected) =>
+    `<button data-${field}="${name}" class="${selected ? 'gold' : 'cream'}" aria-pressed="${selected}">${name}</button>`
+  const choices = wardrobe
+    ? '<span>Hats</span><span>Accessories</span>' +
+      ['None', ...hats]
+        .map(
+          (hat, i) =>
+            button('hat', hat, hat === (outfit.hat ? outfit.hatStyle : 'None')) +
+            button('accessory', accessories[i], accessories[i] === outfit.accessory),
+        )
+        .join('')
+    : characters.map((name) => button('character', name, name === outfit.character)).join('')
   modal(
-    'Characters',
+    wardrobe ? 'Wardrobe' : 'Characters',
     `
     <canvas id="outfit" aria-label="Drag to turn your character"></canvas>
-    <div id="characters" role="group" aria-label="Choose a character">
-      ${characters.map((name) => `<button data-character="${name}" class="${name === outfit.character ? 'gold' : 'cream'}" aria-pressed="${name === outfit.character}">${name}</button>`).join('')}
+    <div id="characters" role="group" aria-label="${wardrobe ? 'Hats and accessories' : 'Choose a character'}">
+      ${choices}
     </div>
     <div id="outfitActions">
-      <button class="pink" id="toggle" data-icon="bat" aria-pressed="${outfit.hat}" title="Toggle the Bat’s Gut hat">Bat’s Gut</button>
+      ${
+        wardrobe
+          ? '<button class="cream" id="back">Characters</button>'
+          : `
+      <button class="cream" id="wardrobe">Wardrobe</button>
+      <button class="cream" id="rename">Name</button>
+      <button class="pink" id="toggle" data-icon="${hatIcon(outfit.hatStyle)}" aria-pressed="${outfit.hat}">${outfit.hatStyle}</button>`
+      }
       <button class="blue" id="done">Done</button>
     </div>`,
   )
   const canvas = $('#outfit')
-  for (const button of document.querySelectorAll('#characters button')) {
-    button.onclick = () => {
-      outfit.character = button.dataset.character
-      localStorage.setItem('buttie-character', outfit.character)
-      for (const choice of button.parentElement.children) {
-        choice.className = choice === button ? 'gold' : 'cream'
-        choice.setAttribute('aria-pressed', String(choice === button))
+  for (const choice of document.querySelectorAll('#characters button')) {
+    choice.onclick = () => {
+      const field = Object.keys(choice.dataset)[0]
+      const value = choice.dataset[field]
+      if (field === 'hat') {
+        saveHat(value !== 'None')
+        if (outfit.hat) outfit.hatStyle = value
+        localStorage.setItem('buttie-hat-style', outfit.hatStyle)
+      } else {
+        outfit[field] = value
+        localStorage.setItem('buttie-' + field, value)
+      }
+      for (const other of document.querySelectorAll('#characters [data-' + field + ']')) {
+        other.className = other === choice ? 'gold' : 'cream'
+        other.setAttribute('aria-pressed', String(other === choice))
       }
       send(undefined, outfit)
     }
   }
-  $('#toggle').onclick = () => {
-    saveHat(!outfit.hat)
-    $('#toggle').setAttribute('aria-pressed', String(outfit.hat))
-    send(undefined, outfit)
-    play('hat')
+  if (wardrobe) $('#back').onclick = () => chooseCharacter()
+  else {
+    $('#wardrobe').onclick = () => chooseCharacter(true)
+    $('#rename').onclick = () => rename(true)
+    $('#toggle').onclick = () => {
+      saveHat(!outfit.hat)
+      $('#toggle').setAttribute('aria-pressed', String(outfit.hat))
+      send(undefined, outfit)
+      play('hat')
+    }
   }
   $('#done').onclick = close
   try {
@@ -160,6 +201,64 @@ async function chooseCharacter() {
     if (canvas.isConnected) showError('The 3D preview needs WebGL 2. Try enabling graphics acceleration.')
     console.error(error)
   }
+}
+function rename(back = false) {
+  modal(
+    'Your name',
+    `
+    <p>Pick a nickname for your plush. Other players can see it.</p>
+    <form>
+      <input id="nickname" aria-label="Nickname" autocomplete="off" maxlength="16" placeholder="${session ? defaultName(session.id) : 'Butty + your number'}">
+      <button type="submit" class="gold">Save name</button>
+      <button type="button" class="cream" id="defaultName">Use my Butty number</button>
+    </form>`,
+  )
+  const input = $('#nickname')
+  input.value = outfit.nickname
+  if (!usingController()) input.focus()
+  function apply(value) {
+    outfit.nickname = nickname(value)
+    localStorage.setItem('buttie-name', outfit.nickname)
+    send(undefined, outfit)
+    if (back) chooseCharacter()
+    else close()
+  }
+  input.form.onsubmit = (e) => {
+    e.preventDefault()
+    apply(input.value)
+  }
+  $('#defaultName').onclick = () => apply('')
+}
+function foodMenu() {
+  modal(
+    'Snack time',
+    Object.entries(foods)
+      .map(
+        ([id, name], i) =>
+          `<button class="${['gold', 'cream', 'pink', 'blue'][i]}" data-food="${id}" data-icon="${id}">${name}</button>`,
+      )
+      .join(''),
+  )
+  for (const button of content.querySelectorAll('[data-food]'))
+    button.onclick = () => {
+      close()
+      send('use', { food: button.dataset.food })
+    }
+}
+function twinMenu(inRoom) {
+  modal(
+    'Your twin, Butko',
+    `
+    <p>${inRoom ? 'What shall we do together?' : 'Say hello here or head home together to the playroom.'}</p>
+    <button class="gold" data-twin="hello" data-icon="plush">Say hello</button>
+    <button class="blue" data-twin="catch" data-icon="ball">Play catch</button>
+    <button class="pink" data-twin="quiet" data-icon="heart">Quiet moment</button>`,
+  )
+  for (const button of content.querySelectorAll('[data-twin]'))
+    button.onclick = () => {
+      close()
+      send(button.dataset.twin)
+    }
 }
 function saveHat(on) {
   outfit.hat = on
@@ -207,10 +306,12 @@ function menu() {
     <button class="gold" id="resume" data-icon="play">Resume</button>
     <button class="cream" id="changeCharacter" data-icon="plush">Change character</button>
     <button class="blue" id="guideBtn">How to play</button>
+    <button class="cream" id="changeName">Change name</button>
     <button class="pink" id="exit">Leave village</button>`,
   )
   $('#resume').onclick = close
-  $('#changeCharacter').onclick = chooseCharacter
+  $('#changeCharacter').onclick = () => chooseCharacter()
+  $('#changeName').onclick = () => rename()
   $('#guideBtn').onclick = help
   $('#exit').onclick = leave
 }
@@ -324,6 +425,14 @@ function send(action, appearance) {
 }
 function act(action) {
   if (!session?.ready || dialog.open) return
+  if (action === 'use') {
+    const p = session.frame.players.find((p) => p.id === session.id)
+    const target = interaction(p, session.frame.villagers[0], session.frame.time)
+    if (!target || (p.activity && !p.playroom)) return
+    if (target.action === 'food') return foodMenu()
+    if (target.action === 'twin') return twinMenu(p.playroom)
+    if (['pass', 'finish'].includes(target.action)) action = target.action
+  }
   send(action)
 }
 for (const button of actions) {
@@ -332,6 +441,7 @@ for (const button of actions) {
     button.blur()
   }
 }
+$('#playroom').onclick = () => act('playroom')
 $('#doorway').onclick = () => act(session?.atDoor ? 'use' : 'home')
 $('#use').onclick = () => act('use')
 const bindings = { KeyG: 'stink', KeyR: 'use', KeyF: 'fart', KeyP: 'poop', KeyH: 'hat', Space: 'jump' }
@@ -401,7 +511,7 @@ function loop(s, now) {
     else menu()
     return
   }
-  s.turn = Math.min(1, Math.max(-1, key('KeyQ') - key('KeyE') - lookX))
+  s.turn = dialog.open ? 0 : Math.min(1, Math.max(-1, key('KeyQ') - key('KeyE') - lookX))
   if (!s.inside) {
     yaw += s.turn * dt * 2.35
     pitch = Math.max(-0.91, Math.min(3.2, pitch + lookY * dt * 3.1))
@@ -437,16 +547,19 @@ function loop(s, now) {
     leave()
     return
   }
-  if (p.inside !== s.inside) {
+  if (p.inside !== s.inside || p.playroom !== s.playroom) {
+    s.playroom = p.playroom
     s.inside = p.inside
     if (p.inside) yaw = pitch = 0
     clearInput()
   }
-  const action = interaction(p)
+  const action = interaction(p, frame.villagers[0], frame.time)
+  $('#playroom').hidden = !p.inside
+  $('#playroom span').textContent = p.playroom ? 'Back to house' : 'Playroom'
   s.atDoor = action?.action === 'enter'
   $('#doorway span').textContent =
-    'Buddy ' + p.id + (p.inside ? ' · Go outside' : s.atDoor ? ' · Enter home' : ' · My door')
-  $('#use').hidden = !action || !!p.activity
+    homeLabel(p) + (p.inside ? ' · Go outside' : s.atDoor ? ' · Enter home' : ' · My door')
+  $('#use').hidden = !action || (!!p.activity && !p.playroom)
   $('#use span').textContent = action?.label || ''
   const stinky = p.stink >= smelly
   if (stinky && !s.stinky) tip('Phew! Fart or poop to freshen up!')
@@ -462,7 +575,17 @@ function loop(s, now) {
       tip(event.action === 'door' ? 'Your front door' : 'Back in the village!', 1600)
     }
     const message = {
-      enter: 'Welcome home, Buddy ' + p.id + '!',
+      enter: 'Welcome home, ' + p.displayName + '!',
+      playroom: 'Butko is here!',
+      back: 'Back in the house',
+      hello: 'Hi, ' + p.displayName + '! ♥',
+      catch: 'Pass the ball back to Butko!',
+      pass: p.passes % 5 === 0 ? p.passes + ' passes! ♥' : '',
+      quiet: 'Move when you’re ready ♥',
+      finish: 'See you soon! ♥',
+      berry: 'Sweet strawberry!',
+      pancakes: 'Mmm, pancakes!',
+      cupcake: 'Sprinkles! ♥',
       sleep: 'Zzz…',
       sit: 'So cosy!',
       taco: 'Crunch! Taco time!',
@@ -472,7 +595,7 @@ function loop(s, now) {
     if (message) tip(message, 1950)
     if (event.action === 'hat') {
       saveHat(p.hat)
-      tip(p.hat ? 'Bat’s Gut!' : 'Hat off!', 1400)
+      tip(p.hat ? p.hatStyle + '!' : 'Hat off!', 1400)
     }
     if (event.action === 'fart') tip('Toot toot! ♥', 1400)
     if (event.action === 'poop') tip('Plop! All fresh ♥', 1600)
@@ -488,7 +611,13 @@ function loop(s, now) {
   for (const button of actions) {
     const action = button.dataset.action
     button.classList.toggle('cooling', p.until[action] > frame.time)
-    if (action === 'hat') button.setAttribute('aria-pressed', String(p.hat))
+    if (action === 'hat') {
+      button.setAttribute('aria-pressed', String(p.hat))
+      if (button.dataset.icon !== hatIcon(p.hatStyle)) {
+        button.dataset.icon = hatIcon(p.hatStyle)
+        button.querySelector('svg').outerHTML = icon(button.dataset.icon)
+      }
+    }
   }
   view.render(frame, s.id, yaw, pitch, dt, now / 1000)
 }

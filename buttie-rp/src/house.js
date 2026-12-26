@@ -15,12 +15,15 @@ export const doors = homes.map(([x, z, r]) => {
   return { x: x + Math.sin(angle) * (r + 1.55), z: z + Math.cos(angle) * (r + 1.55), angle }
 })
 
+export const foods = { taco: 'Taco', pancakes: 'Pancakes', berry: 'Strawberry', cupcake: 'Cupcake' }
+export const flight = 0.92
+export const catchX = 2.45
 export const furniture = [
   { action: 'sleep', label: 'Take a nap', x: -5.32, z: -3.69, w: 3.26, d: 4.08, y: 1.75, duration: 4 },
   { action: 'flush', label: 'Use toilet', x: 2.05, z: -4.68, w: 1.55, d: 2.15, y: 0.83, duration: 1.85 },
   { action: 'wash', label: 'Bubble bath', x: 5.68, z: -4.53, w: 3.8, d: 2.15, y: 0.69, duration: 3.2 },
   { action: 'sit', label: 'Sit on sofa', x: -5.15, z: 1.27, w: 4.07, d: 1.84, y: 0.72, duration: 5 },
-  { action: 'taco', label: 'Eat a taco', x: 4.84, z: 3.93, w: 3.55, d: 1.54, duration: 1.4 },
+  { action: 'food', label: 'Choose food', x: 4.84, z: 3.93, w: 3.55, d: 1.54, duration: 1.4 },
 ]
 const obstacles = [
   ...furniture,
@@ -31,6 +34,13 @@ const obstacles = [
 
   ...[-1, 1].map((side) => ({ x: side * 5.45, z: 0, w: 5.1, d: 0.24 })),
 ]
+const playroomObstacles = [
+  { x: -5.05, z: 2.56, w: 2.43, d: 0.79 },
+  { x: 1.57, z: 0.02, w: 1.32, d: 1.1 },
+  { x: -4.6, z: -2.5, w: 3.45, d: 2.9 },
+  { x: 4.7, z: -3.86, w: 3.5, d: 1.55 },
+  { x: 4.65, z: 2.26, w: 3.08, d: 2.31 },
+]
 const exit = { action: 'exit', label: 'Go outside' }
 const enter = { action: 'enter', label: 'Enter home' }
 const clamp = (v, min, max) => Math.max(min, Math.min(v, max))
@@ -40,11 +50,22 @@ function edgeDistance(p, item) {
     Math.max(0, Math.abs(p.z - item.z) - item.d / 2),
   )
 }
-export function interaction(p) {
+const twinPrompt = { action: 'twin', label: 'Meet Butko' }
+export function interaction(p, twin, time = 0) {
   if (!p.inside) {
     const door = doors[p.id - 1]
-    return Math.hypot(p.x - door.x, p.z - door.z) < 2.05 ? enter : null
+    if (Math.hypot(p.x - door.x, p.z - door.z) < 2.05) return enter
+    if (twin && Math.hypot(p.x - twin.x, p.z - twin.z) < 3.6) return twinPrompt
+    return null
   }
+  if (p.playroom) {
+    if (p.activity === 'quiet') return { action: 'finish', label: 'Get up' }
+    if (p.activity === 'catch')
+      return time >= p.ballAt ? { action: 'pass', label: 'Pass back · ' + p.passes } : null
+    if (Math.abs(p.x) < 1.9 && p.z > 3.32) return { action: 'back', label: 'Back to house' }
+    return twinPrompt
+  }
+  if (Math.abs(p.x) < 1.05 && p.z < 0.24 && p.z > -2.25) return { action: 'playroom', label: 'Playroom' }
   if (Math.abs(p.x) < 1.9 && p.z > 4.75) return exit
   let nearest = null,
     range = 1.94
@@ -58,14 +79,68 @@ export function interaction(p) {
   return nearest
 }
 
-export function useHome(p, shortcut, time, cooldown) {
+function relocate(p, x, z, playroom) {
+  Object.assign(p, {
+    inside: true,
+    playroom,
+    x,
+    z,
+    y: 0,
+    vy: 0,
+    angle: 0,
+    dx: 0,
+    dz: 0,
+    speed: 0,
+    finish: 0,
+    activity: '',
+  })
+}
+
+export function visitTwin(p, action, time, twin) {
+  if (action === 'playroom' && p.inside) {
+    if (p.playroom) relocate(p, 0, 1.05, false)
+    else relocate(p, 0, 2.4, true)
+    return p.playroom ? 'playroom' : 'back'
+  }
+  if (!p.playroom && (p.inside || Math.hypot(p.x - twin.x, p.z - twin.z) > 5)) return
+  if (action === 'hello') {
+    if (!p.playroom) twin.happy = 3
+    return action
+  }
+  if (action === 'quiet' || action === 'catch') {
+    relocate(p, action === 'catch' ? -catchX : -0.91, 0.65, true)
+    p.activity = action
+    if (action === 'catch') {
+      p.angle = 0.76
+      p.passes = 0
+      p.ballAt = time + flight
+    }
+    return action
+  }
+  if (action === 'pass' && p.activity === 'catch' && time >= p.ballAt) {
+    p.passes++
+    p.ballAt = time + 2 * flight
+    return action
+  }
+  if (action === 'finish' && p.playroom) {
+    p.activity = ''
+    return action
+  }
+}
+
+export function useHome(p, shortcut, time, cooldown, choice) {
   const door = doors[p.id - 1]
-  const target = shortcut ? (p.inside ? exit : { action: 'door' }) : interaction(p)
+  const target = shortcut ? (p.inside ? exit : { action: 'door' }) : interaction(p, undefined, time)
   if (!target) return
   // Debounce repeated taps on the same target, never a newly available prompt.
-  const { action } = target
+  if (choice && target.action !== 'food') return
+  const action = target.action === 'food' ? choice || 'taco' : target.action
+  if (action === 'twin') return
+  if (action === 'playroom' || action === 'back') return visitTwin(p, 'playroom', time)
+  if (action === 'finish' || action === 'pass') return visitTwin(p, action, time)
   if (p.until[action] > time) return
   if (action === 'enter' || action === 'door' || action === 'exit') {
+    p.playroom = false
     p.inside = action === 'enter'
     const spawn = p.inside ? { x: 0, z: 2.85, angle: 0 } : door
     Object.assign(p, spawn, { speed: 0, dx: 0, dz: 0, y: 0, vy: 0, activity: '' })
@@ -89,9 +164,10 @@ export function moveInside(p, dt) {
     const delta = p['d' + axis] * 4.3 * dt
     if (!delta) continue
     const previous = p[axis]
-    const bound = axis === 'x' ? 7.26 : 5.32
+    const bound = p.playroom ? (axis === 'x' ? 5.95 : 4.12) : axis === 'x' ? 7.26 : 5.32
     p[axis] = clamp(p[axis] + delta, -bound, bound)
-    if (obstacles.some((item) => edgeDistance(p, item) < 0.59)) p[axis] = previous
+    if ((p.playroom ? playroomObstacles : obstacles).some((item) => edgeDistance(p, item) < 0.59))
+      p[axis] = previous
   }
   p.speed = Math.hypot(p.x - x, p.z - z) / dt
   if (p.dx || p.dz) p.angle = Math.atan2(p.dx, p.dz)

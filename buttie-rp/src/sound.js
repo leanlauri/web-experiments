@@ -24,7 +24,13 @@ export function play(name) {
     tone.start(t)
     tone.stop(t + length + 0.02)
   }
-  if (name === 'taco') {
+  if (name === 'quiet' || name === 'finish') return
+  if (name === 'pass' || name === 'catch') {
+    note(257, 665, 0.12)
+    note(470, 750, 0.17, 'sine', 0.92)
+  } else if (name === 'hello' || name === 'playroom') {
+    for (const [i, pitch] of [392, 494, 587, 784].entries()) note(pitch, pitch, 0.22, 'sine', i * 0.095)
+  } else if (['taco', 'pancakes', 'berry', 'cupcake'].includes(name)) {
     for (let i = 0; i < 5; i++) note(400 + i * 85, 90, 0.091, 'triangle', i * 0.069, 0.17)
   } else if (name === 'wash' || name === 'flush') {
     for (let i = 0; i < 9; i++) note(200 + i * 39, 560 + i * 46, 0.23, 'sine', i * 0.093)

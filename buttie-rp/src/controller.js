@@ -35,7 +35,7 @@ function focus(element) {
 export function focusMenu() {
   if (!labels) return
   if (dialog.open) {
-    focus($('#characters [aria-pressed=true]') ?? $('#content button') ?? $('#close'))
+    focus($('#nickname') ?? $('#characters [aria-pressed=true]') ?? $('#content button') ?? $('#close'))
     dialog.scrollTop = 0
   } else if (!$('#home').hidden) focus(homeFocus)
 }
@@ -50,14 +50,17 @@ function openKeys(input) {
   const grid = document.createElement('div')
   grid.id = 'roomKeys'
   const join = $('#content button[type=submit]')
-  for (const char of roomAlphabet) {
+  const isName = input.id === 'nickname'
+  const alphabet = isName ? "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-’' " : roomAlphabet
+  for (const char of alphabet) {
     const button = document.createElement('button')
     button.type = 'button'
     button.className = 'cream'
-    button.textContent = char
+    button.textContent = char === ' ' ? '␣' : char
     button.onclick = () => {
-      if (input.value.length < 6) input.value += char
-      if (input.value.length === 6) focus(join)
+      if (input.value.length < input.maxLength)
+        input.value += isName && input.value && !input.value.endsWith(' ') ? char.toLowerCase() : char
+      if (input.value.length === input.maxLength) focus(join)
     }
     grid.append(button)
   }
@@ -90,7 +93,7 @@ function navigate(move) {
   if ($('#roomKeys')?.contains(current) && current.id !== 'erase' && ['up', 'down'].includes(move)) {
     const pos = idx - list.indexOf($('#roomKeys button'))
     if (move === 'up' && pos < 8) next = $('#content input')
-    else if (move === 'down' && pos >= 24) next = $('#erase')
+    else if (move === 'down' && pos >= $('#roomKeys').childElementCount - 9) next = $('#erase')
     else next = list[idx + step * 8]
   }
   if (!dialog.open) homeFocus = next
@@ -124,7 +127,7 @@ export function readController(now, playing) {
   if (!labels) return
   if (input.pressed.sound) $('#sound').click()
   if (dialog.open || !playing) {
-    if ($('#outfit')) controls = input
+    if ($('#outfit')) controls = { ...idle, lookX: input.lookX }
     menuInput(input, dt)
     return
   }

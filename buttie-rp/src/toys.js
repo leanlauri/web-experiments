@@ -260,3 +260,86 @@ export function swirl() {
   part(toy, 'smile', black, 0, 0.198, 0.35, 0.64)
   return toy
 }
+
+// Keep the attachment points in model space so everything follows the plush's bounce.
+const faces = {
+  'Main Character': [0.224, 1.012, 0.613, 0.61, 0.55],
+  Butko: [0.224, 1.012, 0.613, 0.61, 0.55],
+  Zip: [0.185, 1.29, 0.414, 0.79, 0.465],
+  Snorlax: [0.27, 1.67, 0.74, 1.13, 0.89],
+  William: [0.17, 1.38, 0.412, 0.878, 0.46],
+  Ferendina: [0.194, 1.76, 0.524, 1.12, 0.49],
+}
+
+function makeHat(parent, style) {
+  if (style === 'Bat’s Gut') return bat(parent)
+  const hat = new T.Group()
+  parent.add(hat)
+  if (style === 'Crown') {
+    const gold = 0xffbd36
+    part(hat, 'disc', gold, 0, 0.046, 0, 0.392, 0.16, 0.392)
+    part(hat, 'rim', 0xffe569, 0, 0.026, 0, 0.425, 0.39, 0.425)
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3
+      const x = Math.sin(a),
+        z = Math.cos(a)
+      part(hat, 'crownTip', 0xffd341, x * 0.335, 0.055, z * 0.335).rotation.y = a
+      ball(hat, 0xffdb55, x * 0.335, 0.45, z * 0.335, 0.063)
+      ball(hat, i % 2 ? 0x4ed5fa : 0xff6199, x * 0.394, 0.17, z * 0.394, 0.072, 0.092, 0.072)
+    }
+  } else {
+    part(hat, 'partyCone', 0xee6eac, 0, 0.337, 0)
+    for (let i = 0; i < 3; i++) {
+      const r = 0.404 - i * 0.115
+      part(hat, 'rim', [0x66e7dd, 0xffeb81, 0xa7a0ff][i], 0, 0.005 + i * 0.21, 0, r, 0.42, r)
+    }
+    ball(hat, 0xffdd59, 0, 0.732, 0, 0.126)
+  }
+  return hat
+}
+
+function makeAccessory(model, character, style) {
+  const group = new T.Group()
+  const [x, y, z, neck, front] = faces[character]
+  if (style === 'Glasses') {
+    const plum = 0x5c3769
+    for (const s of [-1, 1]) {
+      part(group, 'rim', plum, s * x, y, z, x * 0.87, 0.19, x * 0.87).rotation.x = Math.PI / 2
+      ball(group, 0xffefe0, s * x - x * 0.58, y + x * 0.51, z + 0.011, 0.02)
+    }
+    part(group, 'cushion', plum, 0, y + 0.013, z, 0.45 * x, 0.046, 0.052)
+  } else if (style === 'Bow tie') {
+    for (const s of [-1, 1])
+      part(group, 'bowLoop', 0xfe528a, s * 0.174, neck, front, 0.96, 0.88, 1).rotation.z = s * 0.19
+    ball(group, 0xffbd45, 0, neck, front + 0.048, 0.099)
+  } else if (style === 'Daisy') {
+    group.position.set(x * 1.72, y + 0.266, z * 0.66)
+    if (character === 'Main Character' || character === 'Butko') group.position.set(0.57, 1.345, 0.376)
+    if (character === 'Zip' || character === 'William') group.position.set(0.26, 1.51, 0.23)
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4
+      ball(group, 0xfffaf0, Math.sin(a) * 0.14, Math.cos(a) * 0.14, 0, 0.071, 0.12, 0.054).rotation.z = -a
+    }
+    ball(group, 0xffbc2c, 0, 0, 0.05, 0.109, 0.109, 0.066)
+  }
+  model.add(group)
+  return group
+}
+
+export function dress(model, outfit) {
+  const parts = model.userData
+  const style = outfit.hatStyle || 'Bat’s Gut'
+  if ((parts.hatStyle || 'Bat’s Gut') !== style) {
+    const old = parts.hat
+    parts.hat = makeHat(model, style)
+    parts.hat.position.copy(old.position)
+    old.removeFromParent()
+    parts.hatStyle = style
+  }
+  parts.hat.visible = outfit.hat
+  if (parts.worn !== outfit.accessory) {
+    parts.accessory?.removeFromParent()
+    parts.worn = outfit.accessory
+    parts.accessory = makeAccessory(model, outfit.character, outfit.accessory)
+  }
+}

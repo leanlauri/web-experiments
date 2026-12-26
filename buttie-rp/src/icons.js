@@ -1,4 +1,17 @@
 const shapes = {
+  crown:
+    '<path fill="#ffd348" d="M5 26 2 7l8 7 6-10 6 10 8-7-3 19Z"/><path d="M5 22h22"/><circle fill="#ef6594" cx="16" cy="16" r="3"/>',
+  party:
+    '<path d="M4 28 16 5l12 23Z" fill="#ff75ad"/><path d="m8 20 13-5 3 6-16 5Z" fill="#90f7dd"/><circle cx="16" cy="5" r="3.5" fill="#ffd94b"/>',
+  ball: '<circle cx="16" cy="16" r="13" fill="#ff7fa1"/><path d="M4 13Q13 23 29 12L29 18Q16 28 4 19Z" fill="#ffdd56"/><ellipse cx="11" cy="9" rx="3" ry="2" stroke="none"/>',
+  heart: '<path d="M16 28C-12 10 10-2 16 9 23-2 44 10 16 28Z" fill="#ff6496"/>',
+  taco: '<path d="M5 22Q1 14 8 13Q6 6 14 9Q18 1 23 10Q32 8 27 20" fill="#7ddc63"/><path d="M2 25A14 14 0 0 1 30 25Z" fill="#ffcf4f"/><path d="M9 21h1m8-5h1m3 5h1"/>',
+  pancakes:
+    '<g fill="#ffb24c"><rect x="3" y="18" width="26" height="9" rx="5"/><rect x="3" y="12" width="26" height="9" rx="5"/><rect x="3" y="6" width="26" height="9" rx="5"/></g><rect x="11" y="3" width="11" height="6" rx="2" fill="#fff486"/>',
+  berry:
+    '<path d="M16 30Q-9 9 16 7Q41 9 16 30Z" fill="#ff526d"/><path d="M16 7Q6 0 6 6L11 9 6 13 16 10 26 13 21 9 26 6Q26 0 16 7Z" fill="#83d969"/><path stroke="white" d="M11 16v1m9-1v1m-4 4v1"/>',
+  cupcake:
+    '<path d="M6 17H26L23 29H9Z" fill="#ba87ee"/><path d="M5 17Q1 11 9 10Q7 5 16 6Q25 5 23 10Q31 11 27 17Z" fill="#ffacbe"/><circle cx="16" cy="5" r="3.3" fill="#f45381"/>',
   plush:
     '<path fill="#ff91c9" d="M1 22C1 12 6 3 16 3s15 9 15 19c0 6-10 9-15 5-5 4-15 1-15-5Z"/><path fill="#ba87ee" stroke="none" d="M5 23C5 13 10 7 16 7s11 6 11 16c0 4-8 5-11 2-3 3-11 2-11-2Z"/><path fill="#80dfff" stroke="none" d="M9 24c0-7 2-13 7-13s7 6 7 13c-2 2-4 2-7 0-3 2-5 2-7 0Z"/><path d="M12 17v1m8-1v1m-5.5 1q1.5 2 3 0" fill="none" stroke-width="1.8"/>',
   stink:

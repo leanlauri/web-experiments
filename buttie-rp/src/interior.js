@@ -3,7 +3,7 @@ import { pieces } from './toys.js'
 import { furniture } from './house.js'
 
 // A cutaway playhouse. Batch the static Sculta pieces, keeping props that move separate.
-function roomBuilder(group) {
+export function roomBuilder(group) {
   const batches = new Map(),
     dummy = new T.Object3D()
   function put(shape, color, x, y, z, w, h = w, d = w, rx = 0, ry = 0, rz = 0) {
@@ -55,6 +55,48 @@ function makeTaco() {
   }
   finish()
   return taco
+}
+
+function snacks() {
+  const menu = { taco: makeTaco() }
+  for (const name of ['pancakes', 'cupcake', 'berry']) {
+    const snack = (menu[name] = new T.Group())
+    const { put, finish } = roomBuilder(snack)
+    if (name === 'pancakes') {
+      for (let i = 0; i < 3; i++) {
+        put('disc', 0xffc364, 0, 0.08 + i * 0.12, 0, 0.377, 0.12, 0.377)
+        put('disc', 0xd27a35, 0, 0.134 + i * 0.12, 0, 0.37, 0.038, 0.37)
+      }
+      put('cushion', lemon, 0, 0.424, 0, 0.248, 0.068, 0.19, 0, 0.6)
+      for (let i = 0; i < 3; i++) put('bead', 0x59429e, 0.23 * Math.sin(i), 0.435, 0.23 * Math.cos(i), 0.075)
+    } else if (name === 'cupcake') {
+      put('tub', violet, 0, 0.168, 0, 0.31, 0.34, 0.31)
+      for (let i = 0; i < 3; i++)
+        put('bead', i === 1 ? white : pink, 0, 0.36 + i * 0.103, 0, 0.34 - i * 0.08, 0.128, 0.34 - i * 0.08)
+      put('bead', 0xe93c58, 0, 0.72, 0, 0.093)
+    } else {
+      put('berry', 0xfa405b, 0, 0.352, 0, 1.24, 1.34, 1.24)
+      for (let i = 0; i < 7; i++) {
+        const a = (i * Math.PI * 2) / 7
+        put('bead', 0x72bd40, Math.sin(a) * 0.13, 0.64, Math.cos(a) * 0.13, 0.079, 0.052, 0.162, 0, a)
+        for (let j = 0; j < 2; j++) {
+          const r = j ? 0.34 : 0.264
+          put(
+            'bead',
+            vanilla,
+            r * Math.sin(a + j * 0.4),
+            0.236 + j * 0.201,
+            r * Math.cos(a + j * 0.4),
+            0.022,
+            0.037,
+            0.022,
+          )
+        }
+      }
+    }
+    finish()
+  }
+  return menu
 }
 
 export function makeInterior() {
@@ -160,6 +202,14 @@ export function makeInterior() {
   box(vanilla, 0, 2.24, -4.08, 0.32, 0.16, 3.94)
   windowAt(-5.3, 2.51, 2.86)
   windowAt(5.72, 2.5, 2.55)
+  // A star mat and toy-block arch mark the way into the playroom.
+  rug(0, -1.03, 1.1, 0.78, violet, vanilla)
+  put('star', lemon, 0, 0.12, -1.03, 0.83, 0.83, 0.3, -Math.PI / 2)
+  for (const side of [-1, 1])
+    for (let i = 0; i < 4; i++)
+      soft([aqua, rose, lemon, blue][i], side * 0.766, 0.27 + i * 0.54, -2.16, 0.44, 0.54, 0.26)
+  soft(rose, 0, 2.39, -2.16, 2.13, 0.48, 0.36)
+  put('star', lemon, 0, 2.45, -1.95, 0.69)
   // Bedroom, with a folded quilt, soft pillows, bedside lamp and shelves.
   rug(-4.83, -3.14, 3.07, 2.77, 0xf3a4cb, 0xfff2d9)
   soft(0xbd6e55, bed.x, 0.46, bed.z, bed.w, 0.78, bed.d)
@@ -286,16 +336,17 @@ export function makeInterior() {
     for (const end of [-1, 1]) disc(wood, table.x + s * 1.31, 0.56, table.z + end * 0.47, 0.103, 1.15, 0.103)
   soft(wood, table.x, 1.145, table.z, 3.67, 0.253, 1.57)
   box(0xffb55e, table.x, 1.245, table.z, 3.59, 0.11, 1.53)
-  const taco = makeTaco()
-  for (let i = -1; i <= 1; i++) {
-    const x = table.x + i * 1.13
-    disc(white, x, 1.321, table.z, 0.547, 0.062, 0.541)
-    rim(mint, x, 1.36, table.z, 0.522, 0.39, 0.516)
-    const snack = taco.clone()
-    snack.position.set(x, 1.37, table.z)
-    snack.rotation.y = -0.44 + i * 0.095
-    home.add(snack)
-  }
+  const menu = snacks()
+  Object.values(menu).forEach((food, i) => {
+    const x = table.x + (i - 1.5) * 0.874
+    disc(white, x, 1.321, table.z, 0.413, 0.062, 0.413)
+    rim(mint, x, 1.36, table.z, 0.402, 0.39, 0.402)
+    const plate = food.clone()
+    plate.position.set(x, 1.37, table.z)
+    plate.scale.setScalar(0.81)
+    plate.rotation.y = -0.28
+    home.add(plate, food)
+  })
   // The mat marks the way back out.
   soft(aqua, 0, 0.035, 5.44, 2.95, 0.11, 1.03)
   for (const s of [-1, 1]) box(white, s * 0.204, 0.102, 5.49, 0.641, 0.04, 0.147, 0, s * 0.56)
@@ -303,14 +354,14 @@ export function makeInterior() {
   const bubbles = new T.Group(),
     foam = new T.MeshStandardMaterial({ color: 0xbcefff, roughness: 0.26, transparent: true, opacity: 0.66 })
   for (let i = 0; i < 16; i++) bubbles.add(new T.Mesh(pieces.bead, foam))
-  home.add(bubbles, taco)
+  home.add(bubbles)
   function animate(player, t) {
-    const snack = player.activity === 'taco'
-    taco.visible = snack
+    const snack = menu[player.activity]
+    for (const food of Object.values(menu)) food.visible = snack === food
     if (snack) {
-      taco.position.set(player.x, 1.11 + 0.13 * Math.cos(t * 14), player.z + 0.716)
-      taco.rotation.z = 0.14 * Math.sin(t * 14)
-      taco.scale.setScalar(Math.min(1.25, Math.max(0, player.finish - t) * 1.8))
+      snack.position.set(player.x, 0.99 + 0.13 * Math.cos(t * 14), player.z + 0.84)
+      snack.rotation.z = 0.14 * Math.sin(t * 14)
+      snack.scale.setScalar(Math.min(1.34, Math.max(0, player.finish - t) * 1.8))
     }
     bubbles.visible = player.activity === 'wash' || player.activity === 'flush'
     if (bubbles.visible) {
