@@ -25,6 +25,21 @@ async function leave(page) {
 async function online(page, count) {
   await page.locator('#mode', { hasText: count + ' online' }).waitFor()
 }
+async function enterHouse(page, id) {
+  await page.locator('#doorway', { hasText: 'Buddy ' + id + ' · My door' }).click()
+  await page.locator('#use', { hasText: 'Enter home' }).waitFor()
+  await page.locator('.plaque.mine', { hasText: 'Buddy ' + id }).waitFor()
+  await page.click('#use')
+  await page.locator('#doorway', { hasText: 'Go outside' }).waitFor()
+  assert.equal(await page.locator('.plaque:visible').count(), 0)
+}
+async function eatTaco(page) {
+  await page.keyboard.down('d')
+  await page.locator('#use', { hasText: 'Eat a taco' }).waitFor()
+  await page.keyboard.up('d')
+  await page.keyboard.press('r')
+  await page.locator('#tip', { hasText: 'Crunch!' }).waitFor()
+}
 try {
   const a = await open()
   await a.click('#closet')
@@ -42,6 +57,11 @@ try {
   await a.locator('#tip', { hasText: 'Toot' }).waitFor()
   await a.keyboard.press('h')
   await a.waitForSelector('[data-action=hat][aria-pressed=false]')
+  await enterHouse(a, 1)
+  await eatTaco(a)
+  assert.equal(await a.locator('#bar').evaluate((el) => el.style.width), '35%')
+  await a.click('#doorway')
+  await a.locator('#use', { hasText: 'Enter home' }).waitFor()
   await leave(a)
   console.log('Local movement, actions and saved outfit passed')
   const b = await open()
@@ -61,6 +81,14 @@ try {
   await b.keyboard.press('f')
   await b.locator('#tip', { hasText: 'Toot' }).waitFor()
   await heard
+  await Promise.all([enterHouse(a, 1), enterHouse(b, 2)])
+  await eatTaco(b)
+  assert.equal(await a.locator('#bar').evaluate((el) => el.style.width), '25%')
+  await a.click('#doorway')
+  await a.locator('#use', { hasText: 'Enter home' }).waitFor()
+  await online(a, 2)
+  await b.locator('#doorway', { hasText: 'Go outside' }).waitFor()
+  console.log('Separate Buddy houses, kitchen tacos and return to the same village passed')
   await leave(b)
   await online(a, 1)
   await b.click('#quick')

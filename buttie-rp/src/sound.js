@@ -24,7 +24,14 @@ export function play(name) {
     tone.start(t)
     tone.stop(t + length + 0.02)
   }
-  if (name === 'fart') {
+  if (name === 'taco') {
+    for (let i = 0; i < 5; i++) note(400 + i * 85, 90, 0.091, 'triangle', i * 0.069, 0.17)
+  } else if (name === 'wash' || name === 'flush') {
+    for (let i = 0; i < 9; i++) note(200 + i * 39, 560 + i * 46, 0.23, 'sine', i * 0.093)
+  } else if (name === 'sleep') {
+    note(440, 290, 0.8)
+    note(330, 226, 1, 'sine', 0.66)
+  } else if (name === 'fart') {
     for (let i = 0; i < 8; i++) note(155 - i * 10, 66, 0.122, 'triangle', i * 0.047, 0.25)
     note(300, 660, 0.19, 'sine', 0.36)
   } else if (name === 'poop') {
@@ -32,7 +39,7 @@ export function play(name) {
     note(372, 762, 0.21, 'sine', 0.19)
     note(790, 1150, 0.24, 'sine', 0.32)
   } else if (name === 'jump') note(240, 680, 0.25)
-  else if (name === 'hat' || name === 'start')
+  else if (name === 'hat' || name === 'start' || name === 'enter')
     [523, 659, 784].forEach((freq, i) => note(freq, freq, 0.25, 'sine', i * 0.077))
   else note(430, 620, 0.13)
 }

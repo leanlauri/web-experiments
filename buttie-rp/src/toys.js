@@ -2,8 +2,8 @@ import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshSurfaceSampler } from 'three/addons/math/MeshSurfaceSampler.js'
 
-const pieces = {},
-  materials = new Map(),
+export const pieces = {}
+const materials = new Map(),
   plush = new Map()
 const black = 0x26162a
 let loading
@@ -151,7 +151,13 @@ function fabric(index, detailed) {
 export function rainbow(index = 0, detailed = false) {
   const model = new T.Group()
   model.add(fabric(index, detailed).clone())
-  eyes(model, 0.224, 1.012, 0.548, 0.081)
+  const awake = new T.Group(),
+    asleep = new T.Group()
+  eyes(awake, 0.224, 1.012, 0.548, 0.081)
+  for (const s of [-1, 1]) part(asleep, 'smile', black, s * 0.224, 1.012, 0.557, 0.79, 0.8, 0.86)
+  asleep.visible = false
+  model.add(awake, asleep)
+  model.userData.eyes = { awake, asleep }
   part(model, 'smile', black, 0, 0.976, 0.577)
   for (const s of [-1, 1]) {
     part(model, 'cheek', 0xff73ab, s * 0.355, 0.89, 0.553, 1.12).rotation.y = s * 0.15

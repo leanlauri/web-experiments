@@ -4,6 +4,12 @@
 
 Play as Buttie, the rainbow plush. Find your twin Butko and your friends Zip, Snorlax, William and Ferendina among the mushroom cottages. Running fills the stink meter. Friends who smell you run away. Fart to drop the meter by 55 points or poop to empty it. A pink heart means a friend is coming back.
 
+## Your cottage
+
+Your Buddy number matches the sign on your mushroom cottage. It stays yours until you leave that village. Walk up to the door or tap **My door**, then press **R** or tap **Enter home**. You keep your hat and your stink meter. Each of the eight players has a separate interior.
+
+Walk up to the bed to nap or sit on the sofa in the living room. In the kitchen, eating a taco adds 35 stink points. The toilet and bubble bath both clear the meter. Move to finish an activity early. Walk to the mat or tap **Go outside** to return to the village.
+
 ## Run locally
 
 Use Node.js 24 and npm. From this directory run `npm ci`, then `npm run dev`. Open the Vite URL (usually <http://127.0.0.1:5173/>). This starts the front end and a local Cloudflare Worker on port 8806. Local Practise also works with just `npm run dev:client`.
@@ -18,6 +24,7 @@ Use Node.js 24 and npm. From this directory run `npm ci`, then `npm run dev`. Op
 | Run | WASD or arrows | Left stick |
 | Turn | Q and E | Drag to look, then move |
 | Look around | Drag the scene | Drag the scene |
+| Enter, use furniture or go out | R | Tap the action prompt |
 | Jump | Space | Jump |
 | Fart | F | Fart |
 | Poop | P | Poop |

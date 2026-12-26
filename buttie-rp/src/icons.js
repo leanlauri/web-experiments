@@ -1,4 +1,6 @@
 const shapes = {
+  house:
+    '<path fill="#fff5ce" d="M5 14h22v15H5Z"/><path fill="#ff7a91" d="M2 14 16 2l14 12-3 3-11-9-11 9Z"/><path fill="#c47f49" d="M12 29v-7a4 4 0 0 1 8 0v7Z"/>',
   play: '<path d="M7 6Q7 1 12 4L29 14Q32 16 28 19L11 29Q7 31 7 26Z"/>',
   lock: '<path d="M8 13V9a8 8 0 0 1 16 0v5h-5V9a3 3 0 0 0-6 0v4Z"/><rect x="4" y="12" width="24" height="18" rx="5"/><path fill="#46233f" stroke="none" d="M14.4 22a3.1 3.1 0 1 1 3.2 0l.6 3.5h-4.4Z"/>',
   pad: '<path d="M16 7C8 4 5 6 3 13-2 30 4 30 10 23Q11 22 13 22h6q2 0 3 1c6 7 12 7 7-10Q26 3 16 7Z"/><path d="M7 14.5h7m-3.5-3.5v7" stroke-width="2.8"/><circle cx="21" cy="16" r="1" fill="#46233f"/><circle cx="25" cy="12" r="1" fill="#46233f"/>',

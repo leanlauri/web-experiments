@@ -1,4 +1,5 @@
 import './style.css'
+import { doors, interaction } from './house.js'
 import { addIcons, icon } from './icons.js'
 import { play, muted, toggleMute } from './sound.js'
 import { Game, smelly, step } from './village.js'
@@ -94,7 +95,9 @@ function help() {
     `
     <p>Run around to get stinky. When the meter turns lime green, your friends run away!</p>
     <p>Fart to let off some stink or poop to clear it all. Watch for hearts when friends come back.</p>
+    <p>Follow your Buddy number to your cottage, or tap My door. Tacos make you stinky. Take a bath or use the toilet to freshen up.</p>
     <div id="guide">
+      <kbd>R</kbd><span>Enter, use furniture or go out</span>
       <kbd>W A S D</kbd><span>Move or use the arrows</span>
       <kbd>Q / E</kbd><span>Turn in place or drag to look</span>
       <kbd>Space</kbd><span>Jump</span>
@@ -302,7 +305,9 @@ for (const button of actions) {
     button.blur()
   }
 }
-const bindings = { KeyF: 'fart', KeyP: 'poop', KeyH: 'hat', Space: 'jump' }
+$('#doorway').onclick = () => act(session?.atDoor ? 'use' : 'home')
+$('#use').onclick = () => act('use')
+const bindings = { KeyR: 'use', KeyF: 'fart', KeyP: 'poop', KeyH: 'hat', Space: 'jump' }
 window.addEventListener('keydown', (e) => {
   if (dialog.open || !session?.ready || e.metaKey || e.ctrlKey || e.altKey) return
   if (e.code === 'Escape') {
@@ -342,7 +347,7 @@ world.onpointerdown = (e) => {
   world.setPointerCapture(e.pointerId)
 }
 world.onpointermove = (e) => {
-  if (drag?.pointerId !== e.pointerId) return
+  if (drag?.pointerId !== e.pointerId || session?.inside) return
   yaw -= (e.clientX - drag.clientX) * 0.008
   pitch = Math.max(-0.91, Math.min(3.2, pitch + (e.clientY - drag.clientY) * 0.012))
   drag = e
@@ -357,7 +362,7 @@ function loop(s, now) {
   const dt = Math.max(0, Math.min(0.1, (now - s.last) / 1000))
   s.last = now
   s.turn = key('KeyQ') - key('KeyE')
-  yaw += s.turn * dt * 2.35
+  if (!s.inside) yaw += s.turn * dt * 2.35
   const x = key('KeyD', 'ArrowRight') - key('KeyA', 'ArrowLeft') + stickX
   const z = key('KeyS', 'ArrowDown') - key('KeyW', 'ArrowUp') + stickY
   s.dx = x * Math.cos(yaw) + z * Math.sin(yaw)
@@ -377,12 +382,39 @@ function loop(s, now) {
     leave()
     return
   }
+  if (p.inside !== s.inside) {
+    s.inside = p.inside
+    if (p.inside) yaw = pitch = 0
+    clearInput()
+  }
+  const action = interaction(p)
+  s.atDoor = action?.action === 'enter'
+  $('#doorway span').textContent =
+    'Buddy ' + p.id + (p.inside ? ' · Go outside' : s.atDoor ? ' · Enter home' : ' · My door')
+  $('#use').hidden = !action || !!p.activity
+  $('#use span').textContent = action?.label || ''
   const stinky = p.stink >= smelly
   if (stinky && !s.stinky) tip('Phew! Fart or poop to freshen up!')
   s.stinky = stinky
+  frame.events = frame.events.filter((event) => event.id === s.id || (!p.inside && !event.inside))
   for (const event of frame.events) {
     play(event.action)
     if (event.id !== s.id) continue
+    if (event.action === 'door' || event.action === 'exit') {
+      yaw = doors[p.id - 1].angle
+      pitch = 0
+      clearInput()
+      tip(event.action === 'door' ? 'Your front door' : 'Back in the village!', 1600)
+    }
+    const message = {
+      enter: 'Welcome home, Buddy ' + p.id + '!',
+      sleep: 'Zzz…',
+      sit: 'So cosy!',
+      taco: 'Crunch! +35 stink',
+      wash: 'Squeaky clean!',
+      flush: 'Whoosh! All fresh ♥',
+    }[event.action]
+    if (message) tip(message, 1950)
     if (event.action === 'hat') {
       saveHat(p.hat)
       tip(p.hat ? 'Bat’s Gut!' : 'Hat off!', 1400)

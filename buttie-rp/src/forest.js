@@ -397,9 +397,11 @@ export function forest(scene) {
   const fabrics = [0xff8493, 0xffd55d, 0x50c5f8, 0xbd87f5, 0xff946b].map(
     (color) => new T.MeshLambertMaterial({ color, side: T.DoubleSide }),
   )
-  for (let i = 0; i < houses.length; i++) {
-    const [x, z] = houses[i],
-      [u, v] = houses[(i + 1) % houses.length]
+  // String bunting in geographic order, independent of Buddy numbers.
+  const circle = [...houses].sort(([x, z], [u, v]) => Math.atan2(z, x) - Math.atan2(v, u))
+  for (let i = 0; i < circle.length; i++) {
+    const [x, z] = circle[i],
+      [u, v] = circle[(i + 1) % circle.length]
     const path = new T.QuadraticBezierCurve3(
       new T.Vector3(x, 4.7, z),
       new T.Vector3((x + u) / 2, 2.42, (z + v) / 2),

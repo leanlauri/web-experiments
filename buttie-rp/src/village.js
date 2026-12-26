@@ -1,13 +1,6 @@
 // The same simulation runs in local practise and in a Cloudflare room.
-export const houses = [
-  [-8, -8, 2.28, 0xff5555],
-  [1, -13, 2.1, 0xf29a39],
-  [9, -6, 2.45, 0xe94e67],
-  [13, 3, 1.94, 0xa581ed],
-  [6, 12, 2.15, 0xff7048],
-  [-7, 11, 2.4, 0xff84ac],
-  [-13, 2, 1.95, 0x54b8d5],
-]
+import { homes as houses, moveInside, useHome } from './house.js'
+export { houses }
 export const friends = [
   ['Butko', -3.75, 0.2],
   ['Zip', 6.25, -2.9],
@@ -15,9 +8,9 @@ export const friends = [
   ['William', 3.5, 0.45],
   ['Ferendina', 2.48, -5.4],
 ]
-export const limit = 8
+export const limit = houses.length
 export const smelly = 60
-export const cooldowns = { fart: 1.2, poop: 3, jump: 0.7, hat: 0.35 }
+export const cooldowns = { fart: 1.2, poop: 3, jump: 0.7, hat: 0.35, use: 0.45, home: 0.5 }
 export const step = 1 / 30
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 
@@ -73,6 +66,8 @@ export class Game {
       angle: 0,
       stink: 25,
       hat: false,
+      inside: false,
+      activity: '',
       dx: 0,
       dz: 0,
       until: {},
@@ -85,32 +80,42 @@ export class Game {
     const player = this.players.get(id)
     const input = readInput(data)
     if (!player || !input) return
-    const { dx, dz, action } = input
+    const { dx, dz } = input
+    let { action } = input
     player.turn = input.turn
     player.dx = dx
     player.dz = dz
     if (!action || player.until[action] > this.time) return
     player.until[action] = this.time + cooldowns[action]
-    if (action === 'jump') {
+    if (action === 'use' || action === 'home') {
+      action = useHome(player, action === 'home', this.time)
+      if (!action) return
+    } else if (action === 'jump') {
+      player.activity = ''
       if (player.y === 0) player.vy = 6.6
     } else if (action === 'hat') {
       player.hat = !player.hat
     } else {
       player.stink = action === 'poop' ? 0 : Math.max(0, player.stink - 55)
-      for (const friend of this.villagers) {
-        if (distance(friend, player) < 11) friend.happy = 3
-      }
+      player.activity = ''
+      if (!player.inside)
+        for (const friend of this.villagers) {
+          if (distance(friend, player) < 11) friend.happy = 3
+        }
     }
     const { x, y, z, angle } = player
-    this.events.push({ id, action, x, y, z, angle })
+    this.events.push({ id, action, x, y, z, angle, inside: player.inside })
   }
 
   tick(dt = step) {
     this.time += dt
     for (const p of this.players.values()) {
-      move(p, p.dx * 5, p.dz * 5, dt, 0.72)
+      if (p.inside) {
+        if (p.dx || p.dz || this.time >= p.finish) p.activity = ''
+        moveInside(p, dt)
+      } else move(p, p.dx * 5, p.dz * 5, dt, 0.72)
       if (p.turn && !p.dx && !p.dz) p.angle = (p.angle + p.turn * 2.35 * dt) % (2 * Math.PI)
-      p.stink = Math.min(100, p.stink + p.speed * dt * 2.1)
+      if (!p.inside) p.stink = Math.min(100, p.stink + p.speed * dt * 2.1)
       p.vy -= 19 * dt
       p.y = Math.max(0, p.y + p.vy * dt)
       if (!p.y) p.vy = 0
@@ -119,7 +124,7 @@ export class Game {
     this.villagers.forEach((v, i) => {
       v.happy = Math.max(0, v.happy - dt)
       const wasScared = v.scared
-      const players = [...this.players.values()]
+      const players = [...this.players.values()].filter((p) => !p.inside)
       const nearest = players.sort((a, b) => distance(a, v) - distance(b, v))[0]
       const threat = players.find((p) => p.stink >= smelly && distance(p, v) < (wasScared ? 10 : 6))
       v.scared = !!threat
@@ -160,5 +165,18 @@ export class Game {
       villagers: this.villagers,
       events: this.events.splice(0),
     }
+  }
+}
+
+// A player at home still occupies a village slot. Other clients only need that
+// slot to keep the sign up, never the positions or actions inside the cottage.
+export function privateFrame(frame, viewer) {
+  const atHome = frame.players.find((p) => p.id === viewer)?.inside
+  return {
+    ...frame,
+    players: frame.players.map((p) =>
+      p.id !== viewer && (p.inside || atHome) ? { id: p.id, inside: p.inside } : p,
+    ),
+    events: frame.events.filter((e) => e.id === viewer || (!atHome && !e.inside)),
   }
 }

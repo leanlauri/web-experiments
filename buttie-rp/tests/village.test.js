@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Game, distance, houses, limit, readInput, smelly } from '../src/village.js'
+import { doors, furniture, interaction } from '../src/house.js'
+import { Game, distance, houses, limit, readInput, smelly, privateFrame } from '../src/village.js'
 
 function tick(game, count) {
   for (let i = 0; i < count; i++) game.tick()
@@ -77,4 +78,112 @@ test('Room slots stay distinct when players leave and join', () => {
   game.players.delete(2)
   assert.equal(game.addPlayer().id, 2)
   assert.equal(game.players.size, limit)
+})
+
+const use = (game, p, action = 'use') => game.input(p.id, { dx: 0, dz: 0, action })
+
+test('All eight numbered doors only admit the matching Buddy, preserving their plush and hat', () => {
+  const game = new Game()
+  assert.equal(doors.length, 8)
+  for (let i = 0; i < 8; i++) {
+    const p = game.addPlayer()
+    use(game, p, 'hat')
+    Object.assign(p, doors[(i + 1) % 8])
+    use(game, p)
+    assert.equal(p.inside, false)
+    tick(game, 16)
+    use(game, p, 'home')
+    assert.equal(distance(p, doors[i]), 0)
+    use(game, p)
+    assert.equal(p.inside, true)
+    assert.equal(game.players.get(i + 1), p)
+    assert.equal(p.hat, true)
+    tick(game, 16)
+    use(game, p, 'home')
+    assert.equal(p.inside, false)
+    assert.equal(distance(p, doors[i]), 0)
+    assert.equal(p.hat, true)
+  }
+})
+
+test('Indoor actions, position and stink stay out of the street and other homes', () => {
+  const game = new Game(),
+    a = game.addPlayer(),
+    b = game.addPlayer()
+  use(game, a, 'home')
+  use(game, a)
+  a.stink = 100
+  tick(game, 25)
+  assert.ok(game.villagers.every((v) => !v.scared))
+  use(game, a, 'poop')
+  assert.ok(game.villagers.every((v) => !v.happy))
+  const frame = game.frame()
+  const outside = privateFrame(frame, b.id)
+  assert.deepEqual(outside.players[0], { id: 1, inside: true })
+  assert.ok(outside.events.every((e) => !e.inside))
+  assert.equal(privateFrame(frame, a.id).events.at(-1).action, 'poop')
+  use(game, b, 'home')
+  use(game, b)
+  tick(game, 25)
+  use(game, b, 'fart')
+  assert.equal(privateFrame(game.frame(), a.id).events.length, 0)
+})
+
+test('Every activity and the front mat can be reached from the entryway on foot', () => {
+  const routes = {
+    sleep: [
+      [-1, 0, 12],
+      [0, -1, 42],
+      [-1, 0, 8],
+    ],
+    flush: [
+      [1, 0, 12],
+      [0, -1, 42],
+    ],
+    wash: [
+      [1, 0, 12],
+      [0, -1, 35],
+      [1, 0, 28],
+    ],
+    sit: [[-1, 0, 17]],
+    taco: [[1, 0, 17]],
+    exit: [[0, 1, 16]],
+  }
+  for (const [activity, route] of Object.entries(routes)) {
+    const game = new Game(),
+      p = game.addPlayer()
+    use(game, p, 'home')
+    use(game, p)
+    for (const [dx, dz, count] of route) {
+      game.input(p.id, { dx, dz })
+      tick(game, count)
+    }
+    assert.equal(interaction(p)?.action, activity)
+    use(game, p)
+    if (activity === 'exit') {
+      assert.equal(p.inside, false)
+      continue
+    }
+    assert.equal(p.activity, activity)
+    if (activity === 'taco') assert.equal(p.stink, 60)
+    if (['wash', 'flush'].includes(activity)) assert.equal(p.stink, 0)
+    tick(game, 160)
+    assert.equal(p.activity, '')
+  }
+})
+
+test('Sliding along furniture cannot push a player across a room or outside the floor', () => {
+  const game = new Game(),
+    p = game.addPlayer()
+  use(game, p, 'home')
+  use(game, p)
+  for (let i = 0; i < 360; i++) {
+    game.input(p.id, { dx: Math.sin(i * 12.39), dz: Math.cos(i * 17.84) })
+    for (let j = 0; j < 20; j++) {
+      game.tick()
+      assert.ok(p.speed <= 4.301 && Math.abs(p.x) < 7.27 && Math.abs(p.z) < 5.33)
+      for (const item of furniture)
+        assert.ok(Math.abs(item.x - p.x) > item.w / 2 || Math.abs(item.z - p.z) > item.d / 2)
+    }
+  }
 })

@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers'
-import { Game, limit, step } from '../src/village.js'
+import { Game, limit, step, privateFrame } from '../src/village.js'
 
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const randomCode = () =>
@@ -83,9 +83,10 @@ export class Village extends DurableObject {
   update() {
     this.game.tick()
     this.game.tick()
-    const frame = JSON.stringify(this.game.frame(), (_, v) =>
-      typeof v === 'number' ? Math.round(v * 1000) / 1000 : v,
-    )
+    const frame = this.game.frame()
+    const serialize = (snapshot) =>
+      JSON.stringify(snapshot, (_, v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v))
+    const street = serialize(privateFrame(frame, null))
     for (const [socket, peer] of this.clients) {
       peer.packets = 0
       if (Date.now() - peer.last > 25000) {
@@ -94,7 +95,8 @@ export class Village extends DurableObject {
       }
       if (Date.now() - peer.last > 500) this.game.input(peer.id, { dx: 0, dz: 0 })
       try {
-        socket.send(frame)
+        const isHome = this.game.players.get(peer.id)?.inside
+        socket.send(isHome ? serialize(privateFrame(frame, peer.id)) : street)
       } catch {
         this.leave(socket)
       }

@@ -3,6 +3,9 @@ import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
 import { loadToys, rainbow, villager, swirl, ball } from './toys.js'
 import { forest } from './forest.js'
 import { houses, smelly } from './village.js'
+import { doors, furniture } from './house.js'
+import { makeInterior, playroomBackdrop } from './interior.js'
+import { icon } from './icons.js'
 
 function light(scene) {
   scene.add(new T.HemisphereLight(0xfffaff, 0xffd0c4, 1.47))
@@ -136,7 +139,7 @@ function softDisk() {
 
 export async function buildView(canvas) {
   await loadToys()
-  const renderer = new T.WebGLRenderer({ canvas, alpha: false })
+  const renderer = new T.WebGLRenderer({ canvas, alpha: false, antialias: true })
   const scene = new T.Scene()
   scene.background = new T.Color(0x89e4ff)
   scene.fog = new T.Fog(0xfff6d5, 11, 45)
@@ -155,10 +158,37 @@ export async function buildView(canvas) {
   const camera = new T.PerspectiveCamera(49, 1, 0.09, 72)
   const photo = lens(renderer, camera)
   const buildings = forest(scene)
+  const indoors = new T.Scene()
+  const roomCamera = new T.OrthographicCamera(-10, 10, 7, -7, 0.1, 80)
+  const roomSun = light(indoors)
+  roomSun.position.set(-5, 14, 7)
+  roomSun.castShadow = true
+  Object.assign(roomSun.shadow.camera, { left: -12, right: 12, top: 11, bottom: -11, near: 1, far: 36 })
+  roomSun.shadow.camera.updateProjectionMatrix()
+  roomSun.shadow.mapSize.set(2048, 2048)
+  roomSun.shadow.radius = 3.5
+  roomSun.shadow.normalBias = 0.026
+  indoors.background = playroomBackdrop()
+  const interior = makeInterior()
+  indoors.add(interior.home)
+  let inside = false
   const disk = softDisk()
+  const shade = disk.clone()
+  shade.rotation.x = -Math.PI / 2
+  shade.scale.set(7.5, 9, 1)
+  shade.position.y = -0.83
+  indoors.add(shade)
   const cast = new Map(),
     particles = []
   const labels = document.querySelector('#labels')
+  const signs = houses.map((_, i) => {
+    const plaque = document.createElement('span')
+    plaque.className = 'plaque'
+    plaque.innerHTML = icon('house') + 'Buddy ' + (i + 1)
+    plaque.hidden = true
+    labels.append(plaque)
+    return plaque
+  })
   const spot = new T.Vector3()
   const poo = swirl()
   const fleck = new T.Mesh(new T.IcosahedronGeometry(0.05, 0), new T.MeshBasicMaterial({ color: 0xfff3a5 }))
@@ -179,13 +209,15 @@ export async function buildView(canvas) {
   function remove(key) {
     const { model, shadow, label } = cast.get(key)
     label.remove()
-    scene.remove(model, shadow)
+    model.removeFromParent()
+    shadow.removeFromParent()
     cast.delete(key)
   }
   function effect(e) {
     if (!['fart', 'poop'].includes(e.action)) return
     const actor = cast.get(e.id)
-    if (actor) actor.squash = 0.43
+    if (!actor) return
+    actor.squash = 0.43
     const x = e.x - 0.74 * Math.sin(e.angle) + 1.27 * Math.cos(e.angle)
     const z = e.z - 0.74 * Math.cos(e.angle) - 1.27 * Math.sin(e.angle)
     if (e.action === 'poop') {
@@ -195,7 +227,7 @@ export async function buildView(canvas) {
       shadow.scale.setScalar(0.41)
       shadow.position.y = 0.018
       toy.add(shadow)
-      scene.add(toy)
+      actor.model.parent.add(toy)
       particles.push({ obj: toy, age: 0, ttl: 5, poop: true })
     }
     for (let i = 0; i < 22; i++) {
@@ -210,7 +242,7 @@ export async function buildView(canvas) {
         Math.random() - 0.5,
       ).multiplyScalar(puff ? 1.65 : 3)
       particles.push({ obj, age: 0, ttl: 0.8 + Math.random() * 0.86, velocity, puff })
-      scene.add(obj)
+      actor.model.parent.add(obj)
     }
   }
   const tags = []
@@ -222,21 +254,35 @@ export async function buildView(canvas) {
     const hop = data.happy && !data.scared ? 0.15 * Math.abs(Math.sin(t * 7)) : 0
     const bounce = Math.abs(Math.sin(actor.phase)) * Math.min(0.22, data.speed * 0.07) + hop
     const hover = data.name === 'William' ? 0.42 + 0.13 * Math.cos(t * 3) : 0
-    spot.set(data.x, (data.y || 0) + bounce + hover, data.z)
+    const seat = data.activity && furniture.find((item) => item.action === data.activity && item.y)
+    if (seat) spot.set(seat.x, seat.y, seat.z)
+    else spot.set(data.x, (data.y || 0) + bounce + hover, data.z)
     model.position.lerp(spot, blend)
     const turn = data.angle - model.rotation.y
     model.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * blend
     model.rotation.z = 0.025 * Math.sin(t * 2.7) + Math.sin(actor.phase) * Math.min(0.155, data.speed * 0.04)
+    const sleeping = data.activity === 'sleep'
+    model.rotation.x += ((sleeping ? -1.28 : 0) - model.rotation.x) * blend
+    if (self) {
+      model.userData.eyes.awake.visible = !sleeping
+      model.userData.eyes.asleep.visible = sleeping
+    }
+    if (sleeping) model.position.z += blend * 0.85
     const stretch = 0.016 * Math.sin(t * 3.1) + bounce * 0.24 - 0.14 * Math.sin(actor.squash * 14.6)
     model.scale.set(1 - stretch * 0.5, 1 + stretch, 1 - stretch * 0.5)
     if (model.userData.hat) {
       model.userData.hat.visible = !!data.hat
       model.userData.hat.rotation.z = -0.13 + 0.15 * Math.sin(t * 5 + actor.phase)
     }
-    shadow.position.set(model.position.x, 0.012, model.position.z)
+    shadow.position.set(model.position.x, inside ? 0.122 : 0.012, model.position.z)
     shadow.rotation.z = model.rotation.y
     shadow.scale.setScalar(1 - (data.y || 0) * 0.33)
     actor.fresh = false
+    if (self) {
+      label.hidden = true
+      shadow.visible = !seat
+      return
+    }
     const height = data.name
       ? data.name === 'Ferendina' || data.name === 'Snorlax'
         ? 2.54
@@ -256,7 +302,7 @@ export async function buildView(canvas) {
     label.hidden = !show
     if (show) {
       tags.push({ label, range, x: spot.x, y: spot.y })
-      const text = data.name ? data.name + (data.scared ? ' !' : data.happy ? ' ♥' : '') : 'Buttie ' + data.id
+      const text = data.name ? data.name + (data.scared ? ' !' : data.happy ? ' ♥' : '') : 'Buddy ' + data.id
       if (label.textContent !== text) label.textContent = text
       label.style.color = data.scared ? '#ffdc62' : data.happy ? '#ffb1d5' : 'white'
       label.style.transform =
@@ -280,45 +326,85 @@ export async function buildView(canvas) {
       camera.updateProjectionMatrix()
     }
     const me = cast.get(id) || addActor(id, rainbow(0, true))
+    if (p.inside !== inside || me.fresh) {
+      inside = p.inside
+      const space = inside ? indoors : scene
+      space.add(me.model, me.shadow)
+      me.fresh = true
+      renderer.shadowMap.needsUpdate = true
+      for (const { obj } of particles) obj.removeFromParent()
+      particles.length = 0
+      for (const actor of cast.values()) actor.label.hidden = true
+      for (const sign of signs) sign.hidden = true
+    }
+    if (frame.events.some((e) => e.id === id && e.action === 'door')) me.fresh = true
     drawActor(p, me, dt, t, true)
     const { x, z } = me.model.position
     const dist = camera.aspect < 0.82 ? 6.35 : 5.86
-    const height = 1.14 + pitch + p.y * 0.38
-    camera.position.set(x + Math.sin(yaw) * dist, height, z + Math.cos(yaw) * dist)
-    camera.lookAt(x, 1.46 + p.y * 0.38, z)
-    camera.updateMatrixWorld()
-    buildings.forEach((building, i) => {
-      const [hx, hz, r] = houses[i]
-      const along = (hx - x) * Math.sin(yaw) + (hz - z) * Math.cos(yaw)
-      const across = (hx - x) * Math.cos(yaw) - (hz - z) * Math.sin(yaw)
-      building.visible = along < 0 || along > dist + r * 1.5 || Math.abs(across) > r + 0.4
-    })
-    for (const key of cast.keys())
-      if (typeof key === 'number' && !frame.players.some((player) => player.id === key)) remove(key)
-    for (const player of frame.players) {
-      if (player.id === id) continue
-      drawActor(player, cast.get(player.id) || addActor(player.id, rainbow(player.id)), dt, t, false)
-    }
-    for (const v of frame.villagers) {
-      drawActor(v, cast.get(v.name) || addActor(v.name, villager(v.name)), dt, t, false)
-    }
-    // A name behind a closer plush should never be printed across its face.
-    tags.sort((a, b) => a.range - b.range)
-    for (let i = 1; i < tags.length; i++) {
-      const tag = tags[i]
-      for (let j = 0; j < i; j++) {
-        const front = tags[j]
-        if (
-          Math.abs(front.x - tag.x) * camera.aspect < 0.26 &&
-          tag.y < front.y + 0.07 &&
-          tag.y > front.y - 0.46
-        ) {
-          tag.label.hidden = true
-          break
+    if (!inside) {
+      const height = 1.14 + pitch + p.y * 0.38
+      camera.position.set(x + Math.sin(yaw) * dist, height, z + Math.cos(yaw) * dist)
+      camera.lookAt(x, 1.46 + p.y * 0.38, z)
+      camera.updateMatrixWorld()
+      buildings.forEach((building, i) => {
+        const [hx, hz, r] = houses[i]
+        const along = (hx - x) * Math.sin(yaw) + (hz - z) * Math.cos(yaw)
+        const across = (hx - x) * Math.cos(yaw) - (hz - z) * Math.sin(yaw)
+        building.visible = along < 0 || along > dist + r * 1.5 || Math.abs(across) > r + 0.4
+        const sign = signs[i],
+          door = doors[i]
+        const occupant = frame.players.find((pl) => pl.id === i + 1)
+        const range = Math.hypot(x - hx, z - hz)
+        const signHeight = r * 1.32 + T.MathUtils.smoothstep(range, 5, 12) * 3.11
+        spot.set(door.x - Math.sin(door.angle) * 1.12, signHeight, door.z - Math.cos(door.angle) * 1.12)
+        const facing =
+          (camera.position.x - hx) * Math.sin(door.angle) + (camera.position.z - hz) * Math.cos(door.angle)
+        spot.project(camera)
+        sign.hidden =
+          !occupant ||
+          !building.visible ||
+          facing < r ||
+          spot.z > 1 ||
+          spot.z < 0 ||
+          Math.abs(spot.x) > 1 - 90 / innerWidth
+        if (!sign.hidden) {
+          sign.classList.toggle('mine', i + 1 === id)
+          sign.style.transform =
+            'translate(' +
+            ((spot.x + 1) * innerWidth) / 2 +
+            'px,' +
+            ((1 - spot.y) * innerHeight) / 2 +
+            'px) translate(-50%,-50%)'
+        }
+      })
+      for (const key of cast.keys())
+        if (typeof key === 'number' && !frame.players.some((player) => player.id === key && !player.inside))
+          remove(key)
+      for (const player of frame.players) {
+        if (player.id === id || player.inside) continue
+        drawActor(player, cast.get(player.id) || addActor(player.id, rainbow(player.id)), dt, t, false)
+      }
+      for (const v of frame.villagers) {
+        drawActor(v, cast.get(v.name) || addActor(v.name, villager(v.name)), dt, t, false)
+      }
+      // A name behind a closer plush should never be printed across its face.
+      tags.sort((a, b) => a.range - b.range)
+      for (let i = 1; i < tags.length; i++) {
+        const tag = tags[i]
+        for (let j = 0; j < i; j++) {
+          const front = tags[j]
+          if (
+            Math.abs(front.x - tag.x) * camera.aspect < 0.26 &&
+            tag.y < front.y + 0.07 &&
+            tag.y > front.y - 0.46
+          ) {
+            tag.label.hidden = true
+            break
+          }
         }
       }
+      tags.length = 0
     }
-    tags.length = 0
     for (const e of frame.events) effect(e)
     frame.events.length = 0
     for (let i = particles.length - 1; i >= 0; i--) {
@@ -327,13 +413,13 @@ export async function buildView(canvas) {
       particle.age += dt
       const u = particle.age / particle.ttl
       if (u >= 1) {
-        scene.remove(obj)
+        obj.removeFromParent()
         particles.splice(i, 1)
         continue
       }
       if (particle.poop) {
         obj.rotation.y = yaw
-        obj.position.y = Math.max(0, Math.sin(u * 19) * Math.max(0, 0.7 - u * 3))
+        obj.position.y = (inside ? 0.11 : 0) + Math.max(0, Math.sin(u * 19) * Math.max(0, 0.7 - u * 3))
         obj.scale.setScalar(Math.min(1, (1 - u) * 7))
       } else {
         obj.position.addScaledVector(particle.velocity, dt)
@@ -341,6 +427,19 @@ export async function buildView(canvas) {
         if (!particle.puff) particle.velocity.y -= dt * 3.8
         obj.scale.setScalar(Math.sin(Math.PI * u) ** 0.5)
       }
+    }
+    if (inside) {
+      // A front cutaway keeps every room readable. Follow closer on narrow screens.
+      const halfHeight = Math.max(7.85, Math.min(9.4, 9.65 / camera.aspect))
+      const halfWidth = halfHeight * camera.aspect
+      Object.assign(roomCamera, { left: -halfWidth, right: halfWidth, top: halfHeight, bottom: -halfHeight })
+      roomCamera.updateProjectionMatrix()
+      const pan = T.MathUtils.clamp(x * 1.12, Math.min(0, halfWidth - 8.8), Math.max(0, 8.8 - halfWidth))
+      roomCamera.position.set(pan, 17.26, 18.3)
+      roomCamera.lookAt(pan, 0.76, 0.5)
+      interior.animate(p, frame.time)
+      renderer.render(indoors, roomCamera)
+      return
     }
     for (let i = 0; i < motes.count; i++) {
       const stink = p.stink >= smelly && i < 10
@@ -360,8 +459,9 @@ export async function buildView(canvas) {
     photo(scene, dist)
   }
   function reset() {
+    for (const sign of signs) sign.hidden = true
     for (const key of cast.keys()) remove(key)
-    for (const { obj } of particles) scene.remove(obj)
+    for (const { obj } of particles) obj.removeFromParent()
     particles.length = 0
   }
   return { render, reset }
