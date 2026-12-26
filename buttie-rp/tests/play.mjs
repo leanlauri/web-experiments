@@ -1,5 +1,6 @@
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
+import { playWithController, joinWithController, fartWithController } from './controller.mjs'
 
 const url = process.env.GAME_URL || 'http://127.0.0.1:5173/'
 const browser = await chromium.launch({
@@ -41,6 +42,9 @@ async function eatTaco(page) {
   await page.locator('#tip', { hasText: 'Crunch!' }).waitFor()
 }
 try {
+  const local = await open()
+  await playWithController(local)
+  await local.close()
   const a = await open()
   await a.click('#closet')
   await a.waitForFunction(() => document.querySelector('#outfit')?.width > 300)
@@ -71,15 +75,12 @@ try {
   await online(a, 1)
   const code = (await a.textContent('#code')).split(' ')[1]
   assert.match(code, /^[A-Z2-9]{6}$/)
-  await b.click('#private')
-  await b.fill('input', code.toLowerCase())
-  await b.click('form button')
+  await joinWithController(b, code)
   await Promise.all([online(a, 2), online(b, 2)])
   const heard = (await hostSocket).waitForEvent('framereceived', ({ payload }) =>
     JSON.parse(payload).events?.some((e) => e.id === 2 && e.action === 'fart'),
   )
-  await b.keyboard.press('f')
-  await b.locator('#tip', { hasText: 'Toot' }).waitFor()
+  await fartWithController(b)
   await heard
   await Promise.all([enterHouse(a, 1), enterHouse(b, 2)])
   await eatTaco(b)
@@ -89,6 +90,12 @@ try {
   await online(a, 2)
   await b.locator('#doorway', { hasText: 'Go outside' }).waitFor()
   console.log('Separate Buddy houses, kitchen tacos and return to the same village passed')
+  await leave(b)
+  await online(a, 1)
+  await b.click('#private')
+  await b.fill('input', code.toLowerCase())
+  await b.click('form button')
+  await Promise.all([online(a, 2), online(b, 2)])
   await leave(b)
   await online(a, 1)
   await b.click('#quick')

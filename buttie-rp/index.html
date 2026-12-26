@@ -24,6 +24,7 @@
           <button id="private" class="big blue" data-icon="lock">Private Match</button>
           <button id="local" class="big pink" data-icon="pad">Local Practise</button>
         </div>
+        <div class="pad-hint"><kbd data-pad="jump"></kbd> Select <kbd data-pad="use"></kbd> Back</div>
         <button id="closet" class="cream" data-icon="bat">Dress up</button>
       </section>
       <div id="hud" hidden>
@@ -33,7 +34,9 @@
             <div><span id="stinkTitle">Stink</span><span id="pals"></span></div>
             <div class="track"><div id="bar"></div></div>
           </div>
-          <button class="gold" id="doorway" data-icon="house"><span></span></button>
+          <button class="gold" id="doorway" data-icon="house">
+            <span></span><kbd data-pad="home"></kbd>
+          </button>
           <button class="cream" hidden id="code" title="Copy room code"></button>
           <div id="mode"></div>
         </aside>
@@ -50,7 +53,9 @@
       <div id="top">
         <button class="round cream" id="sound" aria-label="Mute sounds"></button>
         <button class="round cream" id="help" aria-label="How to play" data-icon="help"></button>
-        <button class="round cream" id="menu" aria-label="Game menu" data-icon="pause" hidden></button>
+        <button class="round cream" id="menu" aria-label="Game menu" data-icon="pause" hidden>
+          <kbd data-pad="menu"></kbd>
+        </button>
       </div>
       <dialog aria-labelledby="heading">
         <button class="round cream" aria-label="Close" id="close" data-icon="close"></button>

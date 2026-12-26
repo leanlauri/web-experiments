@@ -1,0 +1,110 @@
+import assert from 'node:assert/strict'
+
+// Supply only the browser's Gamepad API. All actions go through the running game's polling loop.
+async function connect(page) {
+  await page.bringToFront()
+  await page.evaluate(() => {
+    window.pad = {
+      index: 0,
+      id: 'Xbox Wireless Controller',
+      connected: true,
+      mapping: 'standard',
+      axes: [0, 0, 0, 0],
+      buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })),
+    }
+    Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [window.pad] })
+  })
+  await page.waitForSelector('body.using-pad', { state: 'attached' })
+}
+
+async function press(page, ...buttons) {
+  await page.evaluate(async (buttons) => {
+    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+    await frame()
+    for (const button of buttons) {
+      window.pad.buttons[button].pressed = true
+      await frame()
+      window.pad.buttons[button].pressed = false
+      await frame()
+    }
+  }, buttons)
+}
+
+const [a, b, x, y, lb, rb] = [0, 1, 2, 3, 4, 5]
+const [view, menu, center, up, down, left, right] = [8, 9, 11, 12, 13, 14, 15]
+
+export async function playWithController(page) {
+  await connect(page)
+  await page.waitForSelector('#quick:focus')
+  await press(page, view)
+  await page.waitForSelector('#sound[aria-label="Turn on sounds"]')
+  await press(page, view, down, down, down, a)
+  await page.waitForSelector('#toggle:focus')
+  await press(page, a, b, up, a)
+  await page.waitForSelector('[data-action=hat][aria-pressed=true]')
+  assert.equal(await page.textContent('[data-action=jump] kbd'), 'A')
+  await page.evaluate(() => (window.pad.axes = [0, -1, 0.3, 0.2]))
+  await page.waitForFunction(() => parseFloat(document.querySelector('#bar').style.width) > 28)
+  await page.evaluate(() => window.pad.axes.fill(0))
+  await press(page, center, a)
+  await page.waitForSelector('[data-action=jump].cooling')
+  await press(page, y)
+  await page.waitForFunction(() => document.querySelector('#bar').style.width === '0%')
+  await press(page, x)
+  await page.locator('#tip', { hasText: 'Toot' }).waitFor()
+  await press(page, lb)
+  await page.waitForSelector('[data-action=hat][aria-pressed=false]')
+  await press(page, rb)
+  await page.locator('#use', { hasText: 'Enter home' }).waitFor()
+  await press(page, b)
+  await page.locator('#doorway', { hasText: 'Go outside' }).waitFor()
+  await page.evaluate(() => (window.pad.axes[0] = 1))
+  await page.locator('#use', { hasText: 'Eat a taco' }).waitFor()
+  await page.evaluate(() => (window.pad.axes[0] = 0))
+  await press(page, b)
+  await page.locator('#tip', { hasText: 'Crunch!' }).waitFor()
+  await press(page, menu, down, a)
+  await page.locator('#guide', { hasText: 'Right stick' }).waitFor()
+  await press(page, b, menu, down, down, a)
+  await page.waitForSelector('#local:focus')
+  await page.evaluate(() => (window.pad.connected = false))
+  await page.waitForSelector('body.using-pad', { state: 'detached' })
+  assert.equal(await page.textContent('[data-action=jump] kbd'), 'Space')
+  console.log('Controller movement, dress up, actions, cottage, pause, help and disconnect passed')
+}
+
+export async function joinWithController(page, code) {
+  await connect(page)
+  await press(page, down, a, down, a)
+  await page.waitForSelector('#roomKeys')
+  await press(page, a, x)
+  assert.equal(await page.inputValue('input'), '')
+  await press(page, b)
+  await page.waitForSelector('input:focus')
+  await press(page, a)
+  let current = 0
+  for (const char of code) {
+    const target = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'.indexOf(char)
+    const row = Math.floor(target / 8) - Math.floor(current / 8)
+    const column = (target % 8) - (current % 8)
+    await press(
+      page,
+      ...Array(Math.abs(row)).fill(row > 0 ? down : up),
+      ...Array(Math.abs(column)).fill(column > 0 ? right : left),
+      a,
+    )
+    current = target
+  }
+  assert.equal(await page.inputValue('input'), code)
+  await page.waitForSelector('button[type=submit]:focus')
+  await press(page, a)
+}
+
+export async function fartWithController(page) {
+  await press(page, x)
+  await page.locator('#tip', { hasText: 'Toot' }).waitFor()
+  await page.keyboard.press('h')
+  await page.waitForSelector('body.using-pad', { state: 'detached' })
+  await page.waitForSelector('[data-action=hat][aria-pressed=true]')
+  console.log('Controller room keypad, multiplayer action and keyboard handoff passed')
+}

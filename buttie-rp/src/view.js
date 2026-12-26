@@ -17,7 +17,7 @@ function light(scene) {
   return sun
 }
 
-export async function fittingRoom(canvas, hasHat) {
+export async function fittingRoom(canvas, hasHat, rotationInput) {
   await loadToys()
   if (!canvas.isConnected) return
   const scene = new T.Scene()
@@ -27,6 +27,7 @@ export async function fittingRoom(canvas, hasHat) {
   scene.add(model)
   light(scene)
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true })
+  let previousTime = performance.now()
   let last = 0,
     yaw = -0.16,
     dragging = false
@@ -57,6 +58,8 @@ export async function fittingRoom(canvas, hasHat) {
       camera.aspect = w / h
       camera.updateProjectionMatrix()
     }
+    yaw += rotationInput() * Math.min(0.1, (t - previousTime) / 1000) * 3
+    previousTime = t
     model.userData.hat.visible = hasHat()
     model.rotation.y = yaw + Math.sin(t * 0.001) * 0.13
     model.position.y = Math.sin(t * 0.003) * 0.04

@@ -655,3 +655,84 @@ kbd {
     gap: 6px;
   }
 }
+
+.pad-hint,
+[data-pad] {
+  display: none;
+}
+.using-pad .pad-hint {
+  position: absolute;
+  bottom: max(env(safe-area-inset-bottom), var(--gap));
+  left: var(--gap);
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  font: 400 clamp(16px, 1.43vw, 23px) var(--display);
+  color: white;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.2em var(--ink);
+  text-shadow: 0 3px 4px #48193963;
+}
+.using-pad .pad-hint kbd {
+  -webkit-text-stroke: 0;
+  color: var(--ink);
+  text-shadow: none;
+  min-width: 1.75em;
+  background: #fff9dd;
+}
+.using-pad :is(button, input):focus {
+  outline: 4px solid white;
+  outline-offset: 4px;
+  filter: drop-shadow(0 0 4px #562246);
+}
+.using-pad dialog :is(button, input):focus {
+  outline: 4px solid #a34add;
+  outline-offset: 2px;
+  filter: none;
+}
+.using-pad #stick {
+  display: none;
+}
+.using-pad [data-pad],
+.using-pad #use kbd,
+.using-pad #actions kbd {
+  display: inline-block;
+}
+.using-pad #menu kbd {
+  position: absolute;
+  top: 93%;
+  font-size: 0.54em;
+}
+.using-pad #doorway kbd {
+  font-size: 0.74em;
+}
+.using-pad #actions kbd,
+.using-pad #use kbd {
+  min-width: 1.8em;
+  font-size: max(14px, 0.8em);
+  line-height: 1.2;
+}
+#roomKeys {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 9px 5px;
+}
+#content #roomKeys button {
+  height: clamp(29px, 5.1vh, 40px);
+  font-size: clamp(16px, 4.4vw, 20px);
+  border-width: 2px;
+  border-radius: 11px;
+}
+#roomKeys #erase {
+  grid-column: 1/-1;
+}
+#content #roomKeys button:focus {
+  outline-width: 3px;
+  outline-offset: 1px;
+}
+@media (max-aspect-ratio: 1/1) {
+  .using-pad .pad-hint {
+    bottom: 38%;
+    font-size: 15px;
+  }
+}

@@ -1,4 +1,5 @@
 import './style.css'
+import { controls, readController, controllerHelp, usingController, focusMenu } from './controller.js'
 import { doors, interaction } from './house.js'
 import { addIcons, icon } from './icons.js'
 import { play, muted, toggleMute } from './sound.js'
@@ -77,11 +78,13 @@ function modal(title, html) {
   content.innerHTML = html
   addIcons(content)
   if (!dialog.open) dialog.showModal()
+  focusMenu()
 }
 function close() {
   dialog.close()
   content.replaceChildren()
   if (session && !session.ready) leave()
+  else focusMenu()
 }
 $('#close').onclick = close
 dialog.oncancel = (e) => {
@@ -96,15 +99,18 @@ function help() {
     <p>Run around to get stinky. When the meter turns lime green, your friends run away!</p>
     <p>Fart to let off some stink or poop to clear it all. Watch for hearts when friends come back.</p>
     <p>Follow your Buddy number to your cottage, or tap My door. Tacos make you stinky. Take a bath or use the toilet to freshen up.</p>
-    <div id="guide">
+    <div id="guide">${
+      controllerHelp() ||
+      `
       <kbd>R</kbd><span>Enter, use furniture or go out</span>
       <kbd>W A S D</kbd><span>Move or use the arrows</span>
       <kbd>Q / E</kbd><span>Turn in place or drag to look</span>
       <kbd>Space</kbd><span>Jump</span>
       <kbd>F / P</kbd><span>Fart or poop</span>
-      <kbd>H</kbd><span>Toggle Bat’s Gut</span>
+      <kbd>H</kbd><span>Toggle Bat’s Gut</span>`
+    }
     </div>
-    <p>On touchscreens, use the stick and tap the action buttons.</p>
+    <p>${usingController() ? 'Use the right stick to scroll. Press the right face button to go back.' : 'On touchscreens, use the stick and tap the action buttons. Press a button on a connected controller to switch.'}</p>
     <button class="gold">Got it!</button>`,
   )
   $('#content button').onclick = close
@@ -132,7 +138,11 @@ $('#closet').onclick = async () => {
   $('#done').onclick = close
   try {
     const { fittingRoom } = await import('./view.js')
-    await fittingRoom(canvas, () => hat)
+    await fittingRoom(
+      canvas,
+      () => hat,
+      () => controls.lookX,
+    )
   } catch (error) {
     if (canvas.isConnected) showError('The 3D preview needs WebGL 2. Try enabling graphics acceleration.')
     console.error(error)
@@ -151,7 +161,7 @@ function privateMatch() {
     <form>
       <input placeholder="Room code" maxlength="6" autocomplete="off" minlength="6" required
         pattern="[A-HJ-NP-Za-hj-np-z2-9]{6}" title="Enter the six characters from your friend’s room" aria-label="Room code">
-      <button class="blue" data-icon="play">Join room</button>
+      <button type="submit" class="blue" data-icon="play">Join room</button>
     </form>`,
   )
   $('#create').onclick = () => start('create')
@@ -212,6 +222,7 @@ function leave() {
   $('#home').hidden = false
   dialog.close()
   content.replaceChildren()
+  focusMenu()
 }
 function online(s, mode) {
   const url = new URL('/buttie-rp/api/' + mode, import.meta.env.VITE_MULTIPLAYER_ORIGIN || location.href)
@@ -279,13 +290,14 @@ function enter(s) {
   $('#code').textContent = 'Room ' + s.code + ' · Copy'
   play('start')
   tip(
-    matchMedia('(pointer:coarse)').matches
-      ? 'Drag to turn · Use the stick to run'
-      : 'WASD to run · Drag or Q/E to turn',
+    usingController()
+      ? 'Left stick to run · Right stick to look'
+      : matchMedia('(pointer:coarse)').matches
+        ? 'Drag to turn · Use the stick to run'
+        : 'WASD to run · Drag or Q/E to turn',
     4200,
   )
   s.last = performance.now()
-  requestAnimationFrame((now) => loop(s, now))
 }
 
 function send(action) {
@@ -357,16 +369,42 @@ world.onlostpointercapture = () => {
 }
 const key = (...codes) => Number(codes.some((code) => keys.has(code)))
 
+function update(now) {
+  requestAnimationFrame(update)
+  readController(now, session?.ready)
+  if (session?.ready) loop(session, now)
+}
+requestAnimationFrame(update)
+
 function loop(s, now) {
-  if (s !== session) return
   const dt = Math.max(0, Math.min(0.1, (now - s.last) / 1000))
   s.last = now
-  s.turn = key('KeyQ') - key('KeyE')
-  if (!s.inside) yaw += s.turn * dt * 2.35
-  const x = key('KeyD', 'ArrowRight') - key('KeyA', 'ArrowLeft') + stickX
-  const z = key('KeyS', 'ArrowDown') - key('KeyW', 'ArrowUp') + stickY
+  const { pressed, lookX, lookY } = controls
+  if (pressed.menu) {
+    menu()
+    return
+  }
+  s.turn = Math.min(1, Math.max(-1, key('KeyQ') - key('KeyE') - lookX))
+  if (!s.inside) {
+    yaw += s.turn * dt * 2.35
+    pitch = Math.max(-0.91, Math.min(3.2, pitch + lookY * dt * 3.1))
+    if (pressed.center) {
+      const player = s.frame.players.find((p) => p.id === s.id)
+      if (player) yaw = player.angle + Math.PI
+      pitch = 0
+    }
+  }
+  const x = key('KeyD', 'ArrowRight') - key('KeyA', 'ArrowLeft') + stickX + controls.x
+  const z = key('KeyS', 'ArrowDown') - key('KeyW', 'ArrowUp') + stickY + controls.z
   s.dx = x * Math.cos(yaw) + z * Math.sin(yaw)
   s.dz = -x * Math.sin(yaw) + z * Math.cos(yaw)
+  if (pressed.home) $('#doorway').click()
+  else if (pressed.use && !$('#use').hidden) act('use')
+  else {
+    for (const button of actions) {
+      if (pressed[button.dataset.action]) act(button.dataset.action)
+    }
+  }
   if (s.local && !dialog.open) {
     send()
     s.accumulator += dt
@@ -436,5 +474,4 @@ function loop(s, now) {
     if (action === 'hat') button.setAttribute('aria-pressed', String(p.hat))
   }
   view.render(frame, s.id, yaw, pitch, dt, now / 1000)
-  requestAnimationFrame((time) => loop(s, time))
 }

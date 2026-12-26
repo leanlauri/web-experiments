@@ -19,17 +19,25 @@ Use Node.js 24 and npm. From this directory run `npm ci`, then `npm run dev`. Op
 - **Local Practise** runs the village simulation in your browser. The menu pauses this mode. Online villages continue while the menu is open.
 - **Dress up** lets you turn Buttie and try on the Bat’s Gut hat. Your hat and mute choices stay on this device.
 
-| Action | Keyboard or mouse | Touch |
-| --- | --- | --- |
-| Run | WASD or arrows | Left stick |
-| Turn | Q and E | Drag to look, then move |
-| Look around | Drag the scene | Drag the scene |
-| Enter, use furniture or go out | R | Tap the action prompt |
-| Jump | Space | Jump |
-| Fart | F | Fart |
-| Poop | P | Poop |
-| Toggle hat | H | Hat |
-| Menu | Escape | Pause button |
+## Controls
+
+Connect a controller and press a button while the game tab is active. The game uses the browser’s standard gamepad mapping and shows button prompts for the active controller. Use the left stick or D-pad to navigate, the bottom face button to select and the right face button to go back. Switch to a keyboard, mouse or touchscreen at any time.
+
+| Action | Xbox | PlayStation | Keyboard or mouse | Touch |
+| --- | --- | --- | --- | --- |
+| Run | Left stick or D-pad | Left stick or D-pad | WASD or arrows | Left stick |
+| Turn or look around | Right stick | Right stick | Q and E or drag | Drag the scene |
+| Centre the camera behind Buttie | Press right stick | R3 | — | — |
+| Enter, use furniture or go out | B | Circle | R | Tap the action prompt |
+| Jump | A | Cross | Space | Jump |
+| Fart | X | Square | F | Fart |
+| Poop | Y | Triangle | P | Poop |
+| Toggle hat | LB | L1 | H | Hat |
+| Go to your door or outside | RB | R1 | Click the house button | Tap the house button |
+| Toggle sound | View | Share | Click the speaker | Tap the speaker |
+| Menu | Menu | Options | Escape | Pause button |
+
+In **Private Match**, select the room code field to open the controller keypad. Use X on Xbox or Square on PlayStation to delete a character. After six characters, press select to join. Use the right stick to scroll long menus or turn Buttie in **Dress up**.
 
 ## Cloudflare
 
@@ -43,7 +51,7 @@ The repository build also copies `dist/` under `/web-experiments/buttie-rp/`. A 
 
 ## Verification and artwork
 
-- `npm test` exercises the shared simulation.
-- With the dev server running, use `npx playwright install chromium` and `npm run test:e2e`. Set `CHROME_CHANNEL=chrome` to use an installed Chrome. Set `GAME_URL` to test another local instance.
+- `npm test` exercises the shared simulation and controller input.
+- The browser tests include a simulated controller and a two-player private match. With the dev server running, use `npx playwright install chromium` and `npm run test:e2e`. Set `CHROME_CHANNEL=chrome` to use an installed Chrome. Set `GAME_URL` to test another local instance.
 - `npm run model` regenerates `public/toys.glb` with the Sculta CLI. The exported mesh is checked into the project so builds need no modeling tools. The game adds the rainbow bands, fur, facial details, accessories and animation in Three.js.
 - [Artwork prompts](model/artwork.md) record the source of the title illustration and logo.

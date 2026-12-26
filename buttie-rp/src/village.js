@@ -9,6 +9,7 @@ export const friends = [
   ['Ferendina', 2.48, -5.4],
 ]
 export const limit = houses.length
+export const roomAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 export const smelly = 60
 export const cooldowns = { fart: 1.2, poop: 3, jump: 0.7, hat: 0.35, use: 0.15, home: 0.15 }
 export const step = 1 / 30
@@ -41,7 +42,7 @@ export function readInput(data) {
   return {
     dx: data.dx / factor,
     dz: data.dz / factor,
-    turn: Math.sign(Number.isFinite(data.turn) ? data.turn : 0),
+    turn: Number.isFinite(data.turn) ? Math.min(1, Math.max(-1, data.turn)) : 0,
     action: typeof data.action === 'string' && Object.hasOwn(cooldowns, data.action) ? data.action : '',
   }
 }

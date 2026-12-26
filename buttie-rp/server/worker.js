@@ -1,9 +1,8 @@
 import { DurableObject } from 'cloudflare:workers'
-import { Game, limit, step, privateFrame } from '../src/village.js'
+import { Game, limit, step, privateFrame, roomAlphabet } from '../src/village.js'
 
-const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const randomCode = () =>
-  Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => alphabet[b % 32]).join('')
+  Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => roomAlphabet[b % roomAlphabet.length]).join('')
 const fail = (status, error) => Response.json({ error }, { status })
 const mount = '/buttie-rp'
 const prefix = mount + '/api/'
