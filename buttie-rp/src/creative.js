@@ -77,10 +77,10 @@ export function artDesk(sheet, report, work, group, absent) {
     peers = [],
     away,
     cards
-  function refreshArtists() {
+  function refreshArtists(first) {
     away = absent()
     cards = [...peers, ...plushCards.filter((card) => card.artist !== away)]
-    offset = 0
+    offset = Math.max(0, cards.indexOf(first))
     renderWall()
   }
   function renderWall() {
@@ -129,7 +129,10 @@ export function artDesk(sheet, report, work, group, absent) {
   }
   if (!group.local)
     group.watch((other) => {
+      // An empty reply to opening the desk can arrive after a page turn.
+      if (!other.length && !peers.length) return
       peers = other
+      // Show newly shared work at the front of the wall.
       refreshArtists()
     })
   if (group.privateRoom)
@@ -233,7 +236,8 @@ export function artDesk(sheet, report, work, group, absent) {
   }
   $('#report').onclick = report
   return () => {
-    if (away !== absent()) refreshArtists()
+    // Keep the first visible artist in place when a classmate returns.
+    if (away !== absent()) refreshArtists(cards[offset])
   }
 }
 

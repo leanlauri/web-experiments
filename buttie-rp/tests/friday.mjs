@@ -11,7 +11,7 @@ const browser = await chromium.launch({
   channel: process.env.CHROME_CHANNEL,
   args: ['--enable-unsafe-swiftshader'],
 })
-let timer
+let timer, villageSocket
 try {
   const page = await browser.newPage({
     viewport: { width: 390, height: 844 },
@@ -29,6 +29,7 @@ try {
   game.time = 4 * cycle - 30
   const p = game.addPlayer()
   await page.routeWebSocket('**/api/create', (socket) => {
+    villageSocket = socket
     socket.onMessage((msg) => game.input(p.id, JSON.parse(msg)))
     socket.send(JSON.stringify({ id: p.id, room: 'ABCDEF', code: 'ABCDEF' }))
     timer = setInterval(() => {
@@ -129,8 +130,19 @@ try {
   await page.locator('#register', { hasText: 'Saturday' }).waitFor()
   await page.waitForSelector('#art')
   assert.equal(await page.locator('#fridayFun, #fridayActivity').count(), 0)
-  assert.deepEqual(errors, [])
   console.log('Rainbow Rush, Friday certificate and Saturday rollover passed')
+  await page.tap('#art')
+  await page.tap('#nextArt')
+  const artists = page.locator('[data-artist]')
+  const secondPage = await artists.allTextContents()
+  // The initial reply can take longer than the first page turn.
+  villageSocket.send(JSON.stringify({ artWall: [] }))
+  await page.tap('#nextArt')
+  assert.notDeepEqual(await artists.allTextContents(), secondPage)
+  await page.tap('#prevArt')
+  assert.deepEqual(await artists.allTextContents(), secondPage)
+  assert.deepEqual(errors, [])
+  console.log('A delayed Art reply kept the same page of portraits')
 } finally {
   clearInterval(timer)
   await browser.close()
