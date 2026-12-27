@@ -1,5 +1,5 @@
 import './style.css'
-import { daylight, isFriday } from './daylight.js'
+import { countdown, daylight, isFriday } from './daylight.js'
 import { schoolStatus, schoolYaw } from './attendance.js'
 import { classMessage } from './classHud.js'
 import { trails, outside } from './trails.js'
@@ -124,6 +124,7 @@ function help() {
     <p>Before sunset, try one question, make art, play music or run with the class. Remote learning in your playroom counts too. Miss the last bell and the slingshot comes for you. Weekends are free!</p>
     <p>Follow the yellow signs to Forest School. Earn any three A+ grades for your certificate! Try Maths, Reading, Nature, Art or Music. You can also play Class tag, Star hunt and Freeze dance with the whole class. Your plush has a white ring.</p>
     <p>Tap My door to find your cottage. Pick a snack at the table, or take a bath to freshen up.</p>
+    <p>Each day has six hours of sunshine. Each hour takes one real minute. Night lasts 40 seconds.</p>
     <p>At night, go inside your cottage and choose Sleep until morning. Move or press Wake up to get up early. By day, take a short nap beside the bed.</p>
     <p>Butko follows you and copies you! Meet Butko to think of a craft, pass a ball or sit quietly.</p>
     <p>In the playroom, walk to a toy or pick Toys &amp; crafts. Use the gold button to keep playing. Move to get up. You can also find the toys and Full screen in the game menu.</p>
@@ -352,7 +353,7 @@ function register() {
         : late
           ? 'Late · Try one activity'
           : due
-            ? 'Try one activity · ' + seconds + 's left'
+            ? 'Try one activity · ' + countdown(seconds) + ' left'
             : 'After school')
   if (el.textContent !== text) el.textContent = text
   el.classList.toggle('present', done)
@@ -982,11 +983,9 @@ function loop(s, now) {
   if (s.night !== clock.night || s.seconds !== clock.seconds) {
     const timer = $('#clock')
     timer.classList.toggle('night', clock.night)
-    timer.innerHTML =
-      icon(clock.night ? 'moon' : 'sun') +
-      (clock.night ? 'Night · Dawn in ' : 'Day · Night in ') +
-      clock.seconds +
-      's'
+    timer.innerHTML = clock.night
+      ? icon('moon') + 'Night · Dawn in ' + clock.seconds + 's'
+      : icon('sun') + 'Day · Night in ' + countdown(clock.seconds)
     if (s.night !== undefined && s.night !== clock.night)
       tip(
         clock.night ? 'Bedtime! You can sleep in your cottage.' : 'Good morning, ' + p.displayName + '!',

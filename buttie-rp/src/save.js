@@ -1,5 +1,6 @@
 import { Game, characters, friends, limit, returnWindowMs } from './village.js'
 import { games } from './classGames.js'
+import { dayLength, cycle } from './daylight.js'
 
 export const saveKey = 'buttie-last-game-v1'
 let temporary
@@ -12,6 +13,7 @@ export function saveGame(s, yaw, pitch) {
   if (!player) return
   const mode = player.classroom?.mode
   const data = JSON.stringify({
+    dayLength,
     time,
     player,
     villagers,
@@ -33,6 +35,30 @@ export function saveGame(s, yaw, pitch) {
 
 function placed(p) {
   return Number.isFinite(p?.x) && Number.isFinite(p?.z)
+}
+
+// Older saves started 35 seconds into an 80-second day, with the same
+// 40-second night. Keep the weekday and time since dawn or sunset. Move
+// absolute timestamps together so a running activity keeps its duration.
+function extendOldDay(data) {
+  const { player, roomGame } = data
+  const oldClock = Math.round(data.time * 1000) / 1000 + 35
+  const day = Math.floor(oldClock / 120)
+  const shift = 35 + day * (cycle - 120) + (oldClock % 120 >= 80 ? dayLength - 80 : 0)
+  data.time += shift
+  data.dayLength = dayLength
+  function move(obj, ...keys) {
+    for (const key of keys) if (Number.isFinite(obj?.[key])) obj[key] += shift
+  }
+  move(player, 'ballAt', 'thinking')
+  if (player.finish) move(player, 'finish')
+  move(player.until, ...Object.keys(player.until))
+  move(player.toys, 'start', 'stackedAt', 'turnedAt', 'hungUntil')
+  move(player.outing, 'start')
+  move(player.sling, 'start')
+  move(player.classroom, 'until')
+  move(roomGame, 'start', 'since', 'moved', 'next')
+  if (roomGame?.ready) move(roomGame.ready, ...Object.keys(roomGame.ready))
 }
 
 export function lastGame() {
@@ -57,6 +83,7 @@ export function lastGame() {
       return
     const c = player.classroom
     if (c && (!placed(c) || (!Number.isFinite(c.until) && !Object.hasOwn(games, c.mode)))) return
+    if (data.dayLength === undefined) extendOldDay(data)
     if (
       !data.online ||
       !(bookmark?.until > Date.now()) ||

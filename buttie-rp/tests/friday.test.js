@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Game, privateFrame, step } from '../src/village.js'
 import { pads } from '../src/classGames.js'
-import { isFriday } from '../src/daylight.js'
+import { isFriday, dayLength, cycle } from '../src/daylight.js'
 
 function enter(game, action) {
   const pupil = game.addPlayer()
@@ -12,11 +12,11 @@ function enter(game, action) {
 
 test('Friday fun runs from Friday dawn to Saturday dawn every week', () => {
   for (const week of [0, 1, 7]) {
-    const dawn = 445 + week * 840
-    for (const offset of [-0.001, 0, 85, 119.999, 120]) {
+    const dawn = (4 + week * 7) * cycle
+    for (const offset of [-0.001, 0, dayLength, cycle - 0.001, cycle]) {
       const game = new Game()
       game.time = dawn + offset
-      const friday = offset >= 0 && offset < 120
+      const friday = offset >= 0 && offset < cycle
       assert.equal(isFriday(game.time), friday)
       const pupil = enter(game, 'goSchool')
       game.input(pupil.id, { dx: 0, dz: 0, action: 'classRun', kind: 'rush' })
@@ -35,7 +35,7 @@ test('Friday fun runs from Friday dawn to Saturday dawn every week', () => {
 
 test('Rainbow Rush shares targets but awards each child just once per round', () => {
   const game = new Game()
-  game.time = 445
+  game.time = 4 * cycle
   const a = enter(game, 'goSchool')
   const b = enter(game, 'goSchool')
   const home = enter(game, 'remote')
@@ -68,7 +68,7 @@ test('Rainbow Rush shares targets but awards each child just once per round', ()
   }
   assert.equal(visited.size, 3)
   assert.ok(!b.classroom.won)
-  game.time = 565 - step
+  game.time = 5 * cycle - step
   game.tick()
   assert.equal(game.games.rush, undefined)
   for (const child of [a, b]) {

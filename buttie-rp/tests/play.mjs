@@ -1,4 +1,5 @@
 import { slowVoices, watchSockets, interrupt, checkIdle } from './continuity.mjs'
+import { cycle } from '../src/daylight.js'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { playWithController, joinWithController, fartWithController } from './controller.mjs'
@@ -412,7 +413,7 @@ try {
       return clock && Number(clock.textContent.match(/\d+/)[0]) >= 15
     },
     null,
-    { timeout: 105000 },
+    { timeout: (cycle + 15) * 1000 },
   )
   await b.waitForSelector('#clock.night')
   await a.locator('#use', { hasText: 'Enter home' }).click()

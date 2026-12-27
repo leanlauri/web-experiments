@@ -75,7 +75,7 @@ Walk up to the bed to nap or sit on the sofa in the living room. At the kitchen 
 
 ## Bedtime
 
-The village clock counts down to night and dawn. A new village starts with 45 seconds of daylight. After that, each night lasts 40 seconds and each day lasts 80 seconds.
+The village clock counts down to night and dawn. Every day, including the first Monday, has six game hours of sunshine. Each hour takes one real minute, so the daylight countdown starts at **6:00**. Each night lasts 40 seconds.
 
 At night enter your cottage and choose **Sleep until morning** at the entrance or beside the bed. Press **R**, use the right face button on your controller or tap the prompt. Your plush wakes up at dawn. Choose **Wake up** or move to get up early. In multiplayer, everyone shares the clock and friends can keep playing while you sleep. During daylight the bed still offers a four-second nap.
 

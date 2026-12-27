@@ -1,3 +1,4 @@
+import { dayLength } from '../src/daylight.js'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { watchSockets } from './continuity.mjs'
@@ -16,6 +17,7 @@ async function open(mobile) {
   })
   page.setDefaultTimeout(12000)
   page.on('pageerror', (e) => errors.push(e.message))
+  await page.addInitScript(() => Object.defineProperty(navigator, 'getGamepads', { value: () => [] }))
   await watchSockets(page)
   await page.goto(url)
   return page
@@ -24,6 +26,7 @@ try {
   const local = await open(false)
   await local.click('#local')
   await local.click('#skip')
+  await local.locator('#clock', { hasText: /Day · Night in (6:00|5:5\d)/ }).waitFor()
   await local.click('#schoolDay')
   assert.equal(await local.locator('#skipSchool').count(), 0)
   await local.click('#breakfast')
@@ -47,6 +50,8 @@ try {
   await b.fill('input', code)
   await b.click('form button')
   await b.click('#skip')
+  for (const pupil of [a, b])
+    await pupil.locator('#clock', { hasText: /Day · Night in (6:00|5:\d\d)/ }).waitFor()
   await a.locator('#schoolDay', { hasText: 'Monday · School time' }).tap()
   await a.tap('#breakfast')
   await a.tap('[data-food=pancakes]')
@@ -109,7 +114,7 @@ try {
   })
   await a.locator('#classStatus', { hasText: 'tagged you!' }).waitFor()
   console.log('Art and Music A+ grades, saved tune progress and a plush tagging the player passed')
-  await b.waitForSelector('#hud[data-school=sling]', { timeout: 52000 })
+  await b.waitForSelector('#hud[data-school=sling]', { timeout: (dayLength + 15) * 1000 })
   await b.keyboard.press('t')
   await b.waitForSelector('#hud[data-school=timeout]')
   await b.locator('#classStatus', { hasText: 'Time out' }).waitFor()

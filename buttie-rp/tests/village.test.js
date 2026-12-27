@@ -1,5 +1,5 @@
 import test from 'node:test'
-import { daylight } from '../src/daylight.js'
+import { countdown, daylight, dayLength, cycle } from '../src/daylight.js'
 import { trails, school, worldRadius, villageRadius, loopRadius, outside, trees } from '../src/trails.js'
 import assert from 'node:assert/strict'
 import { doors, furniture, interaction } from '../src/house.js'
@@ -198,8 +198,8 @@ test('Sliding along furniture cannot push a player across a room or outside the 
   use(game, p, 'home')
   use(game, p)
   // Two full weekend days of uninterrupted movement in the cottage.
-  game.time = 565
-  for (let i = 0; i < 360; i++) {
+  game.time = 5 * cycle
+  for (let i = 0; i < (2 * cycle * 30) / 20; i++) {
     game.input(p.id, { dx: Math.sin(i * 12.39), dz: Math.cos(i * 17.84) })
     for (let j = 0; j < 20; j++) {
       game.tick()
@@ -469,17 +469,26 @@ test('Trail shortcuts preserve players and stink, reject invalid routes and stay
   assert.equal(distance(p, pos), 0)
 })
 
-test('Sunset and dawn follow the shared room clock on every cycle', () => {
+test('Every village day has six one-minute hours, then 40 seconds of night', () => {
   const game = new Game()
-  assert.deepEqual(daylight(0), { night: false, seconds: 45, next: 45, darkness: 0 })
-  tick(game, 45 * 30)
-  assert.deepEqual(daylight(game.time), { night: true, seconds: 40, next: 85, darkness: 0.5 })
-  assert.equal(daylight(51).darkness, 1)
-  assert.equal(daylight(84.9).night, true)
-  assert.equal(daylight(85).night, false)
-  assert.equal(daylight(85).seconds, 80)
-  assert.equal(daylight(165).night, true)
-  assert.equal(daylight(205).night, false)
+  assert.deepEqual(daylight(0), { night: false, seconds: 360, next: 360, darkness: 0 })
+  for (let hour = 0; hour < 6; hour++) {
+    const clock = daylight(game.time)
+    assert.equal(clock.night, false)
+    assert.equal(countdown(clock.seconds), 6 - hour + ':00')
+    tick(game, 60 * 30)
+  }
+  assert.equal(daylight(45).night, false)
+  assert.equal(countdown(daylight(300.1).seconds), '1:00')
+  assert.equal(countdown(daylight(359.9).seconds), '0:01')
+  assert.deepEqual(daylight(game.time), { night: true, seconds: 40, next: 400, darkness: 0.5 })
+  assert.equal(daylight(366).darkness, 1)
+  assert.equal(daylight(399.999).night, true)
+  tick(game, 40 * 30)
+  assert.deepEqual(daylight(game.time), { night: false, seconds: 360, next: 760, darkness: 0.5 })
+  assert.equal(daylight(759.999).night, false)
+  assert.equal(daylight(760).night, true)
+  assert.equal(daylight(800).night, false)
 })
 
 test('Nighttime sleep lasts until dawn while another player can roam outside', () => {
@@ -490,15 +499,15 @@ test('Nighttime sleep lasts until dawn while another player can roam outside', (
   use(game, sleeper)
   assert.equal(interaction(sleeper), null)
   game.frame() // Flush the public walk to the door before testing indoor privacy.
-  game.time = 58
+  game.time = cycle - 27
   const prompt = () => interaction(sleeper, undefined, game.time)?.label
   assert.equal(prompt(), 'Sleep until morning')
   use(game, sleeper, 'stink')
   use(game, sleeper)
   assert.equal(prompt(), 'Wake up')
-  assert.equal(sleeper.finish, 85)
+  assert.equal(sleeper.finish, cycle)
   assert.equal(sleeper.stink, 100)
-  assert.equal(game.time, 58)
+  assert.equal(game.time, cycle - 27)
   const frame = privateFrame(game.frame(), walker.id)
   assert.equal(frame.players[0].activity, undefined)
   assert.ok(frame.events.every((e) => e.id !== sleeper.id))
@@ -522,7 +531,7 @@ test('Nighttime sleep lasts until dawn while another player can roam outside', (
 test('Sleep is optional, respects nearby furniture, and can end by prompt or movement', () => {
   const game = new Game(),
     p = game.addPlayer()
-  game.time = 60
+  game.time = dayLength + 15
   use(game, p, 'home')
   assert.equal(interaction(p, undefined, game.time).action, 'enter')
   use(game, p)

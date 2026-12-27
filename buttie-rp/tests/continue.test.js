@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { cycle, daylight, schoolDate } from '../src/daylight.js'
 import { Game, limit, privateFrame } from '../src/village.js'
 import { Visits, gracePeriod } from '../server/visits.js'
 import { lastGame, restoreLocal, saveGame, saveKey } from '../src/save.js'
@@ -24,7 +25,7 @@ function storage(t) {
 test('A local save restores the school day, class score and gallery, without held inputs or old events', (t) => {
   storage(t)
   const game = new Game()
-  game.time = 459
+  game.time = 4 * cycle + 14
   const p = game.addPlayer()
   game.gallery.set(p, 5)
   for (const [action, kind] of [['goSchool'], ['work', 'question'], ['classRun', 'rush']])
@@ -47,6 +48,45 @@ test('A local save restores the school day, class score and gallery, without hel
   restored.tick()
   assert.equal(me.classroom.x, p.classroom.x)
   assert.equal(me.speed, 0)
+})
+
+test('Continue keeps the weekday and active timers when opening a shorter-day save', (t) => {
+  const values = storage(t)
+  const game = new Game()
+  const player = game.addPlayer()
+  function oldSave(time) {
+    values.set(saveKey, JSON.stringify({ time, player, villagers: game.villagers, yaw: 0, pitch: 0 }))
+    return restoreLocal(lastGame())
+  }
+  // Friday, fourteen seconds after dawn. The train and the twins are still playing.
+  Object.assign(player, {
+    attended: 4,
+    inside: true,
+    playroom: true,
+    activity: 'train',
+    toys: { start: 455, speed: 1 },
+    thinking: 462,
+    finish: 0,
+  })
+  const friday = oldSave(459)
+  const me = friday.players.get(1)
+  assert.equal(schoolDate(friday.time).name, 'Friday')
+  assert.equal(me.attended, schoolDate(friday.time).day)
+  assert.equal(daylight(friday.time).seconds, 346)
+  assert.equal(friday.time - me.toys.start, 4)
+  assert.equal(me.thinking - friday.time, 3)
+  friday.tick()
+  assert.equal(me.activity, 'train')
+  saveGame({ local: true, id: 1, game: friday, frame: friday.frame() }, 0, 0)
+  assert.equal(lastGame().time, friday.time)
+
+  // Old Friday sunset was at 525 and Saturday dawn at 565.
+  Object.assign(player, { playroom: false, activity: 'sleep', finish: 565 })
+  const night = oldSave(545)
+  assert.equal(daylight(night.time).night, true)
+  assert.equal(daylight(night.time).seconds, 20)
+  assert.equal(night.players.get(1).finish, daylight(night.time).next)
+  assert.equal(schoolDate(oldSave(565).time).name, 'Saturday')
 })
 
 test('Only the current player can be saved. Corrupt saves and invalid room addresses are ignored', (t) => {

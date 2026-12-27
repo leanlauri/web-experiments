@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { Game, privateFrame } from '../src/village.js'
+import { cycle } from '../src/daylight.js'
 import { pads } from '../src/classGames.js'
 
 // A real village simulation on a controlled clock, so the browser can see
@@ -22,8 +23,9 @@ try {
     console.error(e.message)
   })
   page.setDefaultTimeout(10000)
+  await page.addInitScript(() => Object.defineProperty(navigator, 'getGamepads', { value: () => [] }))
   const game = new Game()
-  game.time = 415
+  game.time = 4 * cycle - 30
   const p = game.addPlayer()
   await page.routeWebSocket('**/api/create', (socket) => {
     socket.onMessage((msg) => game.input(p.id, JSON.parse(msg)))
@@ -42,7 +44,8 @@ try {
   await page.tap('#learn')
   await page.locator('#register', { hasText: 'Thursday' }).waitFor()
   assert.equal(await page.locator('#fridayFun').count(), 0)
-  game.time = 445
+  game.time = 4 * cycle
+  await page.locator('#register', { hasText: /Friday · Try one activity · (6:00|5:5\d) left/ }).waitFor()
   await page.tap('#fridayFun')
   assert.equal(await page.locator('#rush').count(), 0)
   await page.tap('#pairs')
@@ -120,7 +123,7 @@ try {
   await page.tap('#report')
   await page.tap('#fridayFun')
   await page.tap('#cakes')
-  game.time = 565
+  game.time = 5 * cycle
   await page.locator('#register', { hasText: 'Saturday' }).waitFor()
   await page.waitForSelector('#art')
   assert.equal(await page.locator('#fridayFun, #fridayActivity').count(), 0)

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Game, privateFrame, step } from '../src/village.js'
 import { atSchool, trails } from '../src/trails.js'
-import { schoolDate } from '../src/daylight.js'
+import { schoolDate, dayLength, cycle } from '../src/daylight.js'
 import { schoolStatus } from '../src/attendance.js'
 import { runner } from '../src/classGames.js'
 
@@ -39,10 +39,10 @@ test('Skipping after breakfast launches just that pair immediately and never twi
   assert.equal(schoolStatus(p, game.time).done, false)
   act(game, p, 'skipSchool')
   assert.ok(!p.sling)
-  game.time = 45 - step
+  game.time = dayLength - step
   game.tick()
   assert.ok(!p.sling && friend.sling)
-  game.time = 85
+  game.time = cycle
   const next = schoolStatus(p, game.time)
   assert.ok(next.due && !next.canSkip && !next.late)
 })
@@ -71,7 +71,7 @@ test('After a kitchen or picnic breakfast, going to class or learning remotely a
 test('A breakfast refusal close to sunset keeps its original launch time. Weekends stay free.', () => {
   const game = new Game()
   const p = game.addPlayer()
-  game.time = 43
+  game.time = dayLength - 2
   game.input(p.id, { dx: 0, dz: 0, action: 'breakfast', food: 'taco' })
   advance(game, 1.5)
   act(game, p, 'skipSchool')
@@ -79,7 +79,7 @@ test('A breakfast refusal close to sunset keeps its original launch time. Weeken
   advance(game, 1)
   assert.equal(p.sling.start, start)
   advance(game, 9)
-  game.time = 5 * 120
+  game.time = 5 * cycle
   act(game, p, 'homeDay')
   game.input(p.id, { dx: 1, dz: 0 })
   advance(game, 0.5)
@@ -114,10 +114,10 @@ test('Dawn advances the school week, weekends are free and the next Monday is a 
       act(game, p, 'work', 'question')
       assert.equal(p.attended, day)
     }
-    game.time = day * 120 + 45 - step
+    game.time = day * cycle + dayLength - step
     game.tick()
     assert.equal(p.sling, undefined)
-    game.time = day * 120 + 85
+    game.time = (day + 1) * cycle
   }
 })
 
@@ -131,7 +131,7 @@ test('One question attempt, drawing or music note counts at school or remotely. 
       return p
     },
   )
-  game.time = 45 - step
+  game.time = dayLength - step
   game.tick()
   pupils.forEach((p, i) => {
     assert.equal(!!p.sling, i >= 6)
@@ -144,11 +144,11 @@ test('One question attempt, drawing or music note counts at school or remotely. 
 test('A missed weekday launches both twins, enforces one time out, then opens school and returns control', () => {
   for (let day = 0; day < 5; day++) {
     const game = new Game()
-    game.time = day * 120
+    game.time = day * cycle
     const p = game.addPlayer()
     act(game, p, 'remote')
     act(game, p, 'train')
-    game.time += 45 - step
+    game.time += dayLength - step
     game.tick()
     assert.ok(p.sling)
     assert.ok(!p.playroom && !p.inside && !p.toys)
@@ -180,7 +180,7 @@ test('A missed weekday launches both twins, enforces one time out, then opens sc
 test('A full room can miss the same bell, finish time out and start tag with space for every twin', () => {
   const game = new Game()
   const players = Array.from({ length: 8 }, () => game.addPlayer())
-  game.time = 45 - step
+  game.time = dayLength - step
   game.tick()
   assert.ok(players.every((p) => p.sling))
   advance(game, 4)
@@ -231,10 +231,10 @@ test('Class tag uses shared positions, hides private activities and marks only a
 
 test('Joining during the last moments of the opening day leaves time to see the story', () => {
   const game = new Game()
-  game.time = 42
+  game.time = dayLength - 3
   const p = game.addPlayer()
   advance(game, 3)
   assert.equal(p.sling, undefined)
-  game.time = 85
+  game.time = cycle
   assert.ok(schoolStatus(p, game.time).due)
 })
