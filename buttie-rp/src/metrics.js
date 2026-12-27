@@ -18,6 +18,9 @@ export const levels = {
 }
 export const games = {
   free: 'Free roam',
+  brush: 'Brush teeth',
+  piano: 'Piano duet',
+  read: 'Library',
   train: 'Train',
   blocks: 'Building blocks',
   tent: 'Tent',

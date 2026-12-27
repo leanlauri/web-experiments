@@ -1,0 +1,112 @@
+import { chromium } from 'playwright'
+import assert from 'node:assert/strict'
+import { isolateAnalytics } from './isolateAnalytics.mjs'
+import { newcomers, twinName } from '../src/family.js'
+import { rooms } from '../src/house.js'
+
+const url = process.env.GAME_URL || 'http://127.0.0.1:5173/'
+const browser = await chromium.launch({
+  channel: process.env.CHROME_CHANNEL,
+  args: ['--enable-unsafe-swiftshader'],
+})
+const errors = []
+async function open(phone = false) {
+  const page = await browser.newPage(
+    phone
+      ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
+      : { viewport: { width: 1100, height: 720 } },
+  )
+  page.on('pageerror', (err) => {
+    errors.push(err.message)
+    console.error(err.message)
+  })
+  page.setDefaultTimeout(12500)
+  await page.addInitScript(() => Object.defineProperty(navigator, 'getGamepads', { value: () => [] }))
+  await isolateAnalytics(page)
+  await page.goto(url)
+  return page
+}
+const click = async (p, ...selectors) => {
+  for (const selector of selectors) await p.click(selector)
+}
+try {
+  const a = await open(true)
+  await click(a, '#closet')
+  await a.waitForFunction(() => document.querySelector('#outfit')?.width > 300)
+  for (const name of [...newcomers, 'Butko', 'Butmin']) {
+    await a.tap('[data-character="' + name + '"]')
+    assert.equal(await a.textContent('#pair'), 'My twin · ' + twinName(name))
+    await a.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    )
+  }
+  await click(a, '#done', '#private', '#create', '#skip')
+  await a.waitForSelector('#world[aria-label="Playing as Butmin"]')
+  const code = (await a.textContent('#code')).split(' ')[1]
+  await click(a, '#doorway')
+  await a.locator('#use', { hasText: 'Enter home' }).tap()
+  const prompts = [
+    'Take a nap',
+    'Brush teeth',
+    'Sit on sofa',
+    'Choose food',
+    'Take a nap',
+    'Take a nap',
+    'Read a story',
+    'Play the piano',
+    'Meet Butsley',
+  ]
+  for (const i of [1, 4, 5, 6, 7, 0, 2, 3, 8]) {
+    await a.locator('#trail', { hasText: 'Rooms' }).tap()
+    const choice = a.locator('[data-room="' + i + '"]')
+    assert.equal(await choice.textContent(), rooms[i][0])
+    await choice.tap()
+    const prompt = a.locator('#use', { hasText: prompts[i] })
+    await prompt.waitFor()
+    if ([1, 4, 5, 6, 7].includes(i)) {
+      await prompt.tap()
+      if (i === 4 || i === 5) await a.locator('#use', { hasText: 'Wake up' }).waitFor()
+      else await prompt.waitFor({ state: 'hidden' })
+    }
+  }
+  console.log('Wardrobe, twins, all nine room shortcuts, extra beds, brushing, story and piano passed')
+  await click(a, '#schoolDay', '#attend')
+  await a.locator('#teacher', { hasText: "Okay class, we've got some new characters." }).waitFor()
+  await click(a, '#clubs', '#garden')
+  for (let round = 0; round < 3; round++) {
+    for (const name of ['Seed', 'Water', 'Sun', 'Pick'])
+      await a.click('[data-pick][aria-label="' + name + '"]')
+  }
+  await a.locator('.award', { hasText: 'A+' }).waitFor()
+  await a.locator('#register', { hasText: 'Present' }).waitFor()
+  await click(a, '#clubs')
+  await a.waitForSelector('#garden .grade')
+  await click(a, '#mail')
+  await a.locator('#classStatus', { hasText: 'Class post' }).waitFor()
+  await a.locator('#quietCorner', { hasText: 'Angry Rainbow' }).waitFor()
+  console.log('Mrs. Key, a club grade, attendance, Class post and the quiet corner passed')
+  await click(a, '#use', '#art')
+  const b = await open()
+  await click(b, '#private')
+  await b.fill('input', code)
+  await click(b, 'form button', '#skip', '#schoolDay', '#attend', '#art')
+  await click(a, '[data-artist="Butsley"]', '#shareArt')
+  const picture = b.locator('#artCards canvas[aria-label="Butmin painted a picture"]')
+  await picture.waitFor()
+  assert.ok(
+    await picture.evaluate((canvas) =>
+      canvas
+        .getContext('2d')
+        .getImageData(0, 0, 304, 144)
+        .data.some((x) => x),
+    ),
+  )
+  await click(a, '#report')
+  await picture.waitFor({ state: 'detached' })
+  await click(a, '#close', '#menu', '#exit')
+  await click(b, '#close', '#menu', '#exit')
+  assert.deepEqual(errors, [])
+  console.log('Private portrait received by a second player and removed on leaving Art')
+} finally {
+  await browser.close()
+}

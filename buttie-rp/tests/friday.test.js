@@ -44,7 +44,7 @@ test('Rainbow Rush shares targets but awards each child just once per round', ()
   const room = game.games.rush
   assert.equal(home.classroom, undefined)
   assert.equal(privateFrame(game.frame(), home.id).games, undefined)
-  assert.equal(room.bots.length, 4)
+  assert.equal(room.bots.length, 9)
   assert.equal(a.attended, undefined)
   const visited = new Set()
   for (let i = 0; i < 3; i++) {

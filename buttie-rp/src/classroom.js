@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { classroom } from './school.js'
 import { roomBuilder } from './interior.js'
-import { playerToy, dress, pieces } from './toys.js'
+import { twinOf } from './family.js'
+import { mrsKey, playerToy, dress, pieces } from './toys.js'
 import { paintingKey } from './creative.js'
 import { schoolYaw, pullTime } from './attendance.js'
 import { classmates, runner, starSpots, danceBeat, pads } from './classGames.js'
@@ -62,20 +63,24 @@ export function schoolExpress(scene) {
 // The same windows and chalkboard as the opening scene, seen from the floor.
 export function makeClassroom(scene, disk) {
   classroom(scene, true)
+  const teacher = mrsKey()
+  teacher.position.set(0, 0.085, -2.61)
+  teacher.scale.setScalar(0.97)
+  scene.add(teacher)
   const { put, finish } = roomBuilder(scene)
   for (let i = 0; i < 28; i++)
     put('panel', i % 2 ? 0xf9bd79 : 0xffcb8b, 0, -0.112, -3.3 + i * 0.68, 32, 0.21, 0.681)
   for (const [i, color] of [0x367dbd, 0x68d2df, cream, 0x83dbc7].entries()) {
-    put('disc', color, 0, 0.005 + i * 0.009, 2, 5.78 - i * 0.2, 0.018, 3.48 - i * 0.16)
+    put('disc', color, 0, 0.005 + i * 0.009, 3, 8.53 - i * 0.2, 0.018, 4.65 - i * 0.16)
   }
   for (let i = 0; i < 24; i++) {
     const a = (2 * Math.PI * i) / 24
     put(
       'star',
       i % 2 ? cream : gold,
-      4.84 * Math.sin(a),
+      7.62 * Math.sin(a),
       0.062,
-      2 + 2.55 * Math.cos(a),
+      3 + 3.75 * Math.cos(a),
       0.32,
       0.32,
       0.11,
@@ -87,7 +92,7 @@ export function makeClassroom(scene, disk) {
   // outside its playable edge so nobody gets stuck behind a chair.
   for (const side of [-1, 1]) {
     for (let i = 0; i < 3; i++) {
-      const x = side * 7.52,
+      const x = side * 10.1,
         z = -0.76 + i * 2.77
       for (const dx of [-0.85, 0.85])
         for (const dz of [-0.48, 0.48]) put('panel', wood, x + dx, 0.51, z + dz, 0.14, 1.02, 0.14)
@@ -113,6 +118,19 @@ export function makeClassroom(scene, disk) {
   for (const s of [-1, 1]) put('bead', red, 5.25 + s * 1.46, 2.48, -2.68, 0.082)
   finish()
 
+  const benchSeat = roomBuilder(scene)
+  benchSeat.put('cushion', red, -7.42, 0.51, -2.48, 1.98, 0.49, 1.26)
+  benchSeat.put('cushion', 0xffa995, -7.42, 1, -2.998, 1.98, 1.21, 0.22)
+  for (const x of [-8, -6.84]) benchSeat.put('panel', wood, x, 0.19, -2.45, 0.27, 0.39, 0.85)
+  benchSeat.finish()
+  const letter = new T.Mesh(pieces.cheek, new T.MeshBasicMaterial({ color: 0xff215c }))
+  const outline = new T.Mesh(pieces.cheek, new T.MeshBasicMaterial({ color: 0xffffff }))
+  outline.scale.set(1.23, 1.23, 0.6)
+  outline.position.z = -0.014
+  letter.scale.setScalar(11)
+  letter.rotation.x = -0.64
+  letter.add(outline)
+  scene.add(letter)
   const paper = document.createElement('canvas')
   paper.width = 760
   paper.height = 266
@@ -245,6 +263,11 @@ export function makeClassroom(scene, disk) {
     const t = frame.time
     const sitting = !!c.until
     const room = frame.games?.[c.mode]
+    teacher.rotation.y = 0.18 * Math.sin(t * 1.6)
+    teacher.rotation.z = 0.046 * Math.sin(t * 3)
+    const friend = room?.bots[c.recipient]
+    letter.visible = !!friend
+    if (friend) letter.position.set(friend.x, 2 + 0.14 * Math.sin(t * 6), friend.z)
     bench.visible = sitting
     tagger.visible = false
     spot.visible = !sitting
@@ -282,11 +305,11 @@ export function makeClassroom(scene, disk) {
         r.x,
         r.z,
         r.angle,
-        beat?.freeze ? 0 : 3,
+        beat?.freeze || r.rest ? 0 : 3,
         0.72,
         room?.it === -1 - i,
         null,
-        false,
+        !!r.rest,
         t,
         dt,
       )
@@ -309,29 +332,29 @@ export function makeClassroom(scene, disk) {
         t,
         dt,
       )
-      const side = until ? 1.5 : x > 4 ? -1.42 : 1.42
+      const side = until ? 1.5 : x > 6.7 ? -1.42 : 1.42
       place(
         self ? 'twin' : -pl.id,
-        'Butko',
+        twinOf(pl.character),
         x + side,
         z - 0.14,
         angle,
         pl.speed,
         0.71,
         false,
-        pl,
+        { ...pl, character: twinOf(pl.character) },
         !!until,
         t,
         dt,
       )
     }
-    const h = sitting ? Math.max(3, 2.45 / aspect) : Math.max(5.85, Math.min(13.5, 7.1 / aspect))
+    const h = sitting ? Math.max(3, 2.45 / aspect) : Math.max(6.78, Math.min(14, 9.3 / aspect))
     const w = h * aspect
-    const pan = sitting ? 0 : T.MathUtils.clamp(c.x, Math.min(0, w - 7.5), Math.max(0, 7.5 - w))
+    const pan = sitting ? 0 : T.MathUtils.clamp(c.x, Math.min(0, w - 9.4), Math.max(0, 9.4 - w))
     Object.assign(camera, { left: -w, right: w, top: h, bottom: -h })
     camera.updateProjectionMatrix()
     camera.position.set(pan, sitting ? 5.8 : 15, 19)
-    camera.lookAt(pan, sitting ? 1.55 : 1, 1.22)
+    camera.lookAt(pan, sitting ? 1.55 : 1, sitting ? 1.22 : 2.31)
     camera.updateMatrixWorld()
   }
 }

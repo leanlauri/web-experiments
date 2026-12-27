@@ -1,15 +1,17 @@
 import './style.css'
+import { twinName } from './family.js'
 import { countdown, daylight, isFriday } from './daylight.js'
 import { schoolStatus, schoolYaw } from './attendance.js'
+import { classmates } from './classGames.js'
 import { classMessage } from './classHud.js'
-import { trails, outside } from './trails.js'
-import { startLessons } from './lessons.js'
+import { atSchool, trails, outside } from './trails.js'
+import { startLessons, welcomeClass } from './lessons.js'
 import { surroundings, activity } from './outdoors.js'
 import { drawMap } from './trailMap.js'
 import { controls, readController, controllerHelp, usingController, focusMenu } from './controller.js'
 import { accessories, hats, nickname, defaultName, homeLabel } from './profile.js'
 import { stories, boxes, projects } from './play.js'
-import { neighbours, interaction, foods } from './house.js'
+import { rooms, neighbours, interaction, foods } from './house.js'
 import { plans } from './plans.js'
 import { starCount, stars, forecast } from './travel.js'
 import { addIcons, icon } from './icons.js'
@@ -105,7 +107,13 @@ function clearInput() {
 }
 window.addEventListener('blur', clearInput)
 
+function closeWall() {
+  if (!session?.wall) return
+  delete session.wall
+  send('artBoard', { kind: 'close' })
+}
 function modal(title, html) {
+  closeWall()
   clearInput()
   $('#heading').textContent = title
   content.innerHTML = html
@@ -115,6 +123,7 @@ function modal(title, html) {
   focusMenu()
 }
 function close() {
+  closeWall()
   dialog.close()
   content.replaceChildren()
   if (session && !session.ready) leave()
@@ -133,20 +142,20 @@ function help() {
     <p>Press Stink to make nearby friends run away! Running and eating tacos won’t make you stinky.</p>
     <p>Fart to let off some stink. Pooping leaves the meter just where it was! Watch for hearts when friends come back.</p>
     <p>Follow a path between cottages or pick a Forest walk. Use the gold button to play with the things around you. Walk up to a tree or a trail sign to discover more.</p>
-    <p>Monday to Friday is school time! Tap the day or press L to have breakfast with Butko. Choose Skip school after breakfast and the slingshot sends you both to school for a six-second time out!</p>
+    <p>Monday to Friday is school time! Tap the day or press L to have breakfast with ${companion()}. Choose Skip school after breakfast and the slingshot sends you both to school for a six-second time out!</p>
     <p>Before sunset, try one question, make art, play music or run with the class. Remote learning in your playroom counts too. Miss the last bell and the slingshot comes for you. Weekends are free!</p>
-    <p>Follow the yellow signs to Forest School. Earn any three A+ grades for your certificate! Try Maths, Reading, Nature, Art or Music. You can also play Class tag, Star hunt and Freeze dance with the whole class. Your plush has a white ring.</p>
-    <p>Tap My door to find your cottage. Pick a snack at the table, or take a bath to freshen up.</p>
+    <p>Follow the yellow signs to Forest School. Earn any three A+ grades for your certificate! Try Maths, Reading, Nature, Art or Music. Open More activities for Mrs. Key’s club and Class post. You can also play Class tag, Star hunt and Freeze dance with the whole class. Your plush has a white ring.</p>
+    <p>Tap My door to find your cottage. Pick Rooms inside to visit the bedrooms, play piano, read a book or brush your teeth. Pick a snack at the table, or take a bath to freshen up.</p>
     <p>Use Friends &amp; trips (V) to find a friend’s house. Plan a playdate or sleepover on weekends and half-terms. On half-term days you can fly to Finland or Spain. Look for snow in Finland in winter!</p>
     <p>Each day has six hours of sunshine. Each hour takes one real minute. Night lasts 40 seconds.</p>
     <p>At night, go inside your cottage and choose Sleep until morning. Move or press Wake up to get up early. By day, take a short nap beside the bed.</p>
-    <p>Butko follows you and copies you! Meet Butko to think of a craft, pass a ball or sit quietly.</p>
+    <p>${companion()} follows you and copies you! Meet ${companion()} to think of a craft, pass a ball or sit quietly.</p>
     <p>In the playroom, walk to a toy or pick Toys &amp; crafts. Use the gold button to keep playing. Move to get up. You can also find the toys and Full screen in the game menu.</p>
     <p>Open Characters to change your name, hat and accessories.</p>
     <div id="guide">${
       controllerHelp() ||
       `
-      <kbd>T</kbd><span>Forest walk or return to village</span>
+      <kbd>T</kbd><span>Forest walk or choose a room indoors</span>
       <kbd>R</kbd><span>Enter, use furniture or go out</span>
       <kbd>W A S D</kbd><span>Move or use the arrows</span>
       <kbd>Q / E</kbd><span>Turn in place or drag to look</span>
@@ -163,6 +172,7 @@ function help() {
   $('#content button').onclick = close
 }
 $('#help').onclick = help
+const companion = () => twinName(outfit.character)
 const hatIcon = (style) => (style === 'Crown' ? 'crown' : style === 'Party hat' ? 'party' : 'bat')
 $('#closet').onclick = () => chooseCharacter()
 async function chooseCharacter(wardrobe = false) {
@@ -182,6 +192,7 @@ async function chooseCharacter(wardrobe = false) {
     wardrobe ? 'Wardrobe' : 'Characters',
     `
     <canvas id="outfit" aria-label="Drag to turn your character"></canvas>
+    ${wardrobe ? '' : `<p id="pair" aria-live="polite">My twin · ${companion()}</p>`}
     <div id="characters" role="group" aria-label="${wardrobe ? 'Hats and accessories' : 'Choose a character'}">
       ${choices}
     </div>
@@ -214,6 +225,7 @@ async function chooseCharacter(wardrobe = false) {
         other.className = other === choice ? 'gold' : 'cream'
         other.setAttribute('aria-pressed', String(other === choice))
       }
+      if ($('#pair')) $('#pair').textContent = 'My twin · ' + companion()
       send(undefined, outfit)
     }
   }
@@ -299,7 +311,7 @@ function forestMenu(p, more = false) {
       ${trail === 4 && !more ? '<button class="gold" id="goClass" data-icon="school">Go to class</button>' : ''}
       ${buttons}
       ${trail >= 0 ? `<button class="cream" id="more" data-icon="trees">${more ? 'Back to ' + area.place : 'More forest fun'}</button>` : ''}
-      <button class="cream" id="outdoorTwin" data-icon="plush">Meet Butko</button>
+      <button class="cream" id="outdoorTwin" data-icon="plush">Meet ${companion()}</button>
     </div>`,
   )
   for (const item of content.querySelectorAll('[data-forest]')) {
@@ -327,11 +339,13 @@ function timetable() {
   const { name, day, free, done, late, due, canSkip } = schoolStatus(p, session.frame.time)
   if (free) return travel('homeDay')
   if (canSkip) session.breakfastPrompt = day
-  let note = 'The bell has rung. You can still practise with Butko.'
+  let note = 'The bell has rung. You can still practise with ' + companion() + '.'
   if (done) note = 'You’re marked present! You can keep playing or learn something else.'
-  else if (late) note = 'You arrived late. Try one activity with Butko to get your Present stamp!'
+  else if (late)
+    note = 'You arrived late. Try one activity with ' + companion() + ' to get your Present stamp!'
   else if (canSkip) note = 'Breakfast finished! Are we going to school?'
-  else if (due) note = 'Try one activity before sunset. You can have breakfast with Butko first!'
+  else if (due)
+    note = 'Try one activity before sunset. You can have breakfast with ' + companion() + ' first!'
   if (isFriday(session.frame.time)) note += ' Look for Friday fun!'
   modal(
     name + (due ? ' · School time' : ''),
@@ -340,7 +354,7 @@ function timetable() {
     ${due && !canSkip ? '<button class="green" id="breakfast" data-icon="pancakes">Have breakfast</button>' : ''}
     <button class="gold" id="attend" data-icon="school">Go to school</button>
     <button class="blue" id="learn" data-icon="book">Remote learning</button>
-    <p>Learn with Butko in your playroom. Even one try at a question counts for attendance!</p>
+    <p>Learn with ${companion()} in your playroom. Even one try at a question counts for attendance!</p>
     ${
       canSkip
         ? '<button class="pink" id="skipSchool" data-icon="slingshot">Skip school</button><p>Skip school and the slingshot will send you both straight to time out!</p>'
@@ -380,6 +394,20 @@ function study(p, remote = false) {
   play('bell')
   session.refreshLessons = startLessons({
     friday: () => isFriday(session.frame.time),
+    twin: companion(),
+    roster: characters.join('|'),
+    day: () => schoolStatus(pupil(), session.frame.time).day,
+    artClass: {
+      character: p.character,
+      day: schoolStatus(p, session.frame.time).day,
+      privateRoom: !!session.code,
+      local: session.local,
+      send,
+      watch(callback) {
+        session.wall = callback
+        send('artBoard', { kind: 'open' })
+      },
+    },
     show: modal,
     close,
     remote,
@@ -400,6 +428,14 @@ function study(p, remote = false) {
     yard: () => forestMenu(p),
   })
 }
+function floorPlan() {
+  modal(
+    'Where shall we go?',
+    `<div id="floorPlan">${rooms.map(([name, icon], i) => `<button data-room="${i}" class="${['pink', 'blue', 'green', 'gold'][i % 4]}" data-icon="${icon}">${name}</button>`).join('')}</div><p>Walk between rooms, or pick one to hop there together.</p>`,
+  )
+  for (const b of content.querySelectorAll('[data-room]'))
+    b.onclick = () => travel('room', undefined, Number(b.dataset.room))
+}
 function foodMenu(shortcut = false) {
   const { due, canSkip } = schoolStatus(pupil(), session.frame.time)
   modal(
@@ -419,7 +455,7 @@ function foodMenu(shortcut = false) {
 }
 function twinMenu(inRoom) {
   modal(
-    'Your twin, Butko',
+    'Your twin, ' + companion(),
     `
     <p>${inRoom ? 'What shall we do together?' : 'Say hello here or head home together to the playroom.'}</p>
     <button class="gold" data-twin="hello" data-icon="plush">Say hello</button>
@@ -557,7 +593,7 @@ $('#continueGame').onclick = () => {
 function offerSolo(save) {
   modal(
     'Continue solo?',
-    `<p>We couldn’t get back into your village. You can pick up where you left off with Butko in Local Practise.</p>
+    `<p>We couldn’t get back into your village. You can pick up where you left off with ${twinName(save.player.character)} in Local Practise.</p>
     <button id="solo" class="green" data-icon="continue">Continue solo</button>
     ${save.bookmark ? '<button id="retryVillage" class="blue">Try again online</button>' : ''}
     <button id="toMenu" class="cream">Back to menu</button>`,
@@ -622,6 +658,7 @@ function leave(showCredit = false) {
   refreshContinue()
   $('#fullscreen').hidden = true
   $('#mode').classList.remove('reconnecting')
+  $('#quietCorner').hidden = true
   delete hud.dataset.school
   $('#classStatus').hidden = true
   session = null
@@ -636,6 +673,9 @@ function leave(showCredit = false) {
 function online(s, mode, visit, save) {
   s.connection = connectVillage(mode, {
     welcome: visit,
+    onWall(cards) {
+      s.wall?.(cards.filter((c) => c.id !== s.id))
+    },
     bookmark: save?.bookmark,
     clearInput,
     sendInput: (fresh) => send(undefined, fresh ? outfit : undefined),
@@ -664,6 +704,7 @@ function online(s, mode, visit, save) {
       if (welcome.bookmark) s.bookmark = { room: welcome.room, key: welcome.bookmark }
       if (s.reconnecting) {
         s.reconnecting = false
+        if (s.wall) send('artBoard', { kind: 'open' })
         $('#mode').classList.remove('reconnecting')
         clearInput()
         if (fresh && s.ready) {
@@ -676,8 +717,34 @@ function online(s, mode, visit, save) {
       // Never replay effects from a movie, schoolwork or a lost connection.
       if (sequence || $('#lessons')) data.events = []
       else if (!fresh) data.events.unshift(...(s.frame?.events.slice(-24) || []))
+      const before = pupil()
       s.frame = data
       const me = pupil()
+      // Announce a new pupil once when their character arrives at the desk or in this game.
+      if (
+        me &&
+        !sequence &&
+        !me.sling &&
+        !me.classroom?.until &&
+        atSchool(me) &&
+        ($('#lessons') || me.classroom)
+      ) {
+        s.roll ??= new Set()
+        let arrived = false
+        for (const child of data.players) {
+          if (child === me || !child.character || child.sling || !atSchool(child)) continue
+          const key = child.id + '-' + child.character
+          if (!s.roll.has(key)) {
+            s.roll.add(key)
+            if (before && before.classroom?.mode === me.classroom?.mode) arrived = true
+          }
+        }
+        if (arrived) {
+          const caption = $('#teacher span')
+          if (caption) caption.textContent = 'Mrs. Key · ' + welcomeClass()
+          else if (me.classroom) tip('Mrs. Key · ' + welcomeClass(), 3600)
+        }
+      }
       if (me?.visit === undefined && me?.toys?.gallery) s.gallery = me.toys.gallery
       if (!s.ready) enter(s, !fresh, save)
     },
@@ -831,7 +898,7 @@ function act(action) {
     return
   }
   if (action === 'trail') {
-    if (p.inside) return
+    if (p.inside) return floorPlan()
     if (!outside(p)) return trailMenu()
     return send('village')
   }
@@ -951,7 +1018,7 @@ function update(now) {
     session.last = now
     session.refreshLessons?.()
     register()
-    view.showLesson(now, session.cheer, $('dialog').offsetHeight)
+    view.showLesson(now, session.cheer, $('dialog').offsetHeight, current.character)
   } else if (session?.ready) loop(session, now)
 }
 requestAnimationFrame(update)
@@ -1074,16 +1141,24 @@ function loop(s, now) {
     }
     s.school = state
     hud.dataset.school = state
+    $('#quietCorner').hidden = true
     $('#classStatus').hidden = !state
   }
   if (state) {
     const c = p.classroom
     const panel = $('#classStatus')
+    const bench = frame.games?.[c?.mode]?.bots.findIndex((b) => b.rest)
+    const rest = $('#quietCorner')
+    rest.hidden = !(bench >= 0)
+    if (!rest.hidden) {
+      const reason = classmates[bench] + ' · Time out · ' + frame.games[c.mode].bots[bench].rest
+      if (rest.textContent !== reason) rest.textContent = reason
+    }
     const message =
       state === 'sling'
         ? 'You’re late! School slingshot!'
         : state === 'timeout'
-          ? 'Time out · ' + Math.ceil(c.until - frame.time) + 's · Breathe with Butko'
+          ? 'Time out · ' + Math.ceil(c.until - frame.time) + 's · Breathe with ' + companion()
           : classMessage(frame, p, s.cues, tip, panel)
     if (panel.textContent !== message) panel.textContent = message
   }
@@ -1114,8 +1189,8 @@ function loop(s, now) {
     const info = day.season + ' · ' + weather + '\n★ ' + n + ' / ' + stars.length
     if ($('#tripInfo').textContent !== info) $('#tripInfo').textContent = info
   }
-  $('#trail').hidden = p.inside || !!state || !!p.trip
-  $('#trail span').textContent = outside(p) ? 'Back to village' : 'Forest walk'
+  $('#trail').hidden = p.playroom || !!state || !!p.trip
+  $('#trail span').textContent = p.inside ? 'Rooms' : outside(p) ? 'Back to village' : 'Forest walk'
   $('#playroom').hidden = !p.inside
   $('#playroom span').textContent = p.playroom ? 'Back to house' : 'Playroom'
   s.atDoor = action?.action === 'enter'
@@ -1148,7 +1223,10 @@ function loop(s, now) {
       pitch = 0
       const { kind } = event
       const sign = kind === 'sign' && trails[p.outing?.trail]
-      tip(sign ? 'This way to ' + sign.name + '!' : activity(kind).message, 2800)
+      tip(
+        sign ? 'This way to ' + sign.name + '!' : activity(kind).message.replace('Butko', companion()),
+        2800,
+      )
     }
     if (event.action === 'trail' || event.action === 'village') {
       const walk = event.action === 'trail'
@@ -1180,7 +1258,7 @@ function loop(s, now) {
       sleepover: 'Tap Sleepover for a dance or lights out!',
       bedtime: 'Sweet dreams! ♥',
       party: 'Dance with ' + host + '!',
-      holiday: 'Run through five gold stars with Butko!',
+      holiday: 'Run through five gold stars with ' + companion() + '!',
       enter: 'Welcome home, ' + p.displayName + '!',
       playroom: 'Pick a toy or walk up to it!',
       train: 'All aboard! Move to hop off.',
@@ -1193,11 +1271,11 @@ function loop(s, now) {
       made: 'Look what we made!',
       hang: 'Up on our wall!',
       think: 'Same idea! A ' + projects[p.idea]?.title.toLowerCase() + '!',
-      book: stories[toys?.book]?.[2],
-      page: stories[toys?.book]?.[3],
+      book: stories[toys?.book]?.[2]?.replace('Butko', companion()),
+      page: stories[toys?.book]?.[3]?.replace('Butko', companion()),
       back: 'Back in the house',
       hello: 'Hi, ' + p.displayName + '! ♥',
-      catch: 'Pass the ball back to Butko!',
+      catch: 'Pass the ball back to ' + companion() + '!',
       pass: p.passes % 5 === 0 ? p.passes + ' passes! ♥' : '',
       quiet: 'Move when you’re ready ♥',
       finish: 'See you soon! ♥',
@@ -1208,10 +1286,13 @@ function loop(s, now) {
       wake: 'Wide awake!',
       sit: 'So cosy!',
       taco: 'Crunch! Taco time!',
+      brush: 'Brush, brush, brush! Sparkly smiles!',
+      piano: 'A duet with ' + companion() + '!',
+      read: stories[p.libraryPage]?.slice(2).join(' ').replace('Butko', companion()),
       wash: 'Squeaky clean!',
       flush: 'Whoosh! All fresh ♥',
     }[event.action]
-    if (message) tip(message, ['book', 'page', 'think'].includes(event.action) ? 6000 : 1950)
+    if (message) tip(message, ['read', 'book', 'page', 'think'].includes(event.action) ? 6000 : 1950)
     if (['shelve', 'leaveTent'].includes(event.action)) tip('', 0)
     if (event.action === 'hat') {
       saveHat(p.hat)

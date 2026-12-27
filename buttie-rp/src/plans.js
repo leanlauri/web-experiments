@@ -112,7 +112,7 @@ export function plans(s, p, modal, travel, choice) {
     show(
       'Go on holiday',
       `<strong class="season">${heading}</strong>
-       <p>Collect five gold stars with Butko. You’ll come home when half-term ends.</p>
+       <p>Collect five gold stars with your twin. You’ll come home when half-term ends.</p>
        ${countries
          .map((name, i) => {
            const { weather, snow } = forecast(name, time)

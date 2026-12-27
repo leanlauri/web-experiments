@@ -1,3 +1,4 @@
+import { ArtBoard } from './artBoard.js'
 import { Game, appSwitchMs, limit, returnWindowMs } from '../src/village.js'
 import { defaultName } from '../src/profile.js'
 
@@ -8,6 +9,7 @@ export const gracePeriod = returnWindowMs
 export class Visits {
   game = new Game()
   peers = new Map()
+  board = new ArtBoard(this.peers)
   // These players have left. They don't count towards capacity or reserve a number.
   departed = new Map()
 
@@ -63,6 +65,7 @@ export class Visits {
 
   detach(peer, socket, now, left = false) {
     if (peer.socket !== socket) return
+    this.board.leave(peer)
     peer.socket = null
     const p = peer.player
     p.dx = p.dz = p.turn = p.speed = 0

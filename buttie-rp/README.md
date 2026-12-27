@@ -8,17 +8,17 @@ The opening and the farewell after **Leave village** credit Olivia Auronen. Tap 
 
 ## Continue your last game
 
-After your first game, choose **Continue** on the title screen to jump back in with Butko. The game saves in this browser every few seconds, when you switch apps and when you leave. It remembers your spot, the village clock, your toys and your school attendance. Choose **Local Practise**, **Private Server** or **Quick Play** to start another game. Your last save changes once you enter the new village.
+After your first game, choose **Continue** on the title screen to jump back in with your twin. The game saves in this browser every few seconds, when you switch apps and when you leave. It remembers your spot, the village clock, your toys and your school attendance. Choose **Local Practise**, **Private Server** or **Quick Play** to start another game. Your last save changes once you enter the new village.
 
 For multiplayer, **Continue** tries the same village for up to five minutes after you leave. Friends can keep playing while you’re away. If someone takes your number you get a free one. If the village is full, closed or unavailable, **Continue solo** lets you carry on in Local Practise from your saved spot. Other players stay in their own game.
 
-Open **Characters** to play as the original rainbow plush (**Main Character**), Butko, Zip, Snorlax, William or Ferrandina. You can also choose **Change character** in the game menu. Your Butty number, cottage and hat stay with you when you switch.
+Open **Characters** to play as the original rainbow plush (**Main Character**), Butko, Zip, Snorlax, William, Ferrandina, Butmin, Butsley, Bear, Bao Bun or Angry Rainbow. Butty and Butko are one pair of twins. Butmin and Butsley are another pair in the same family. Choose either twin and their sibling follows. You can also choose **Change character** in the game menu. Your Butty number, cottage and hat stay with you when you switch.
 
 You start fresh. Only pressing **Stink** fills the meter and scares nearby friends. Fart to drop the meter by 55 points. Pooping leaves the meter unchanged. A pink heart means a friend is coming back.
 
 ## Friends, playdates and holidays
 
-Look for the big pink house signs for **Ferrandina**, **Zip**, **Snorlax** and **William**. They walk home at dusk and come out again in the morning. Walk to a door or choose **Friends & trips** (V) and pick a friend. **Find house** takes you to the porch. **Visit** brings your friend home to greet you and Butko. All four cottages have the same kitchen, bedroom, bathroom, living room and playroom as yours. Your own wall of artwork stays at home.
+Look for the big pink house signs for **Ferrandina**, **Zip**, **Snorlax** and **William**. They walk home at dusk and come out again in the morning. Walk to a door or choose **Friends & trips** (V) and pick a friend. **Find house** takes you to the porch. **Visit** brings your friend home to greet you and Butko. All four cottages have the same nine rooms as yours. Your own wall of artwork stays at home.
 
 On weekends and during half-term, choose **Playdate** to take the train together, read or play with toys. Tap the pink visit button to **Dance together**. Choose **Sleepover**, then **Lights out** to tuck everyone in. If you’re playing alone in Local Practise or a Private Server, lights out takes you to night and you can choose **Sleep until morning**. In a shared game, only the cottage goes dark and you wake up at the village’s next dawn.
 
@@ -44,17 +44,20 @@ Read a trail sign to face the path to its clearing. Get close to a tree to shake
 
 ## Forest School
 
-The village week begins on Monday and changes at dawn. Monday to Friday during term, tap **School time** or press **L**. Choose **Go to school** or **Remote learning** in your playroom. Remote learning lets you do Maths, Reading, Nature, Art or Music at home with Butko. You can also find it under **Toys & crafts**. Weekends and half-terms are free days. Tap **Home** to head straight to your cottage.
+The village week begins on Monday and changes at dawn. Monday to Friday during term, tap **School time** or press **L**. Choose **Go to school** or **Remote learning** in your playroom. Remote learning lets you do Maths, Reading, Nature, Art, Music and Mrs. Key’s club challenges at home with your twin. You can also find it under **Toys & crafts**. Weekends and half-terms are free days. Tap **Home** to head straight to your cottage.
 
 Choose **Have breakfast** or eat at the kitchen table. A picnic of pancakes, apples or berries counts too. After you eat, choose **Go to school**, **Remote learning** or **Skip school**. Skipping launches you and Butko straight to Forest School in the slingshot! Closing the choice leaves it available under **School time**.
 
 Try one activity before sunset to get a **Present** stamp for the day. One question attempt counts, even if you need a hint. You can also draw, play a matching note or run across the classroom. Just opening a lesson or watching the story doesn’t count. Each player gets their own attendance record for the visit.
 
-- **Art** lets you paint with a finger or mouse, stamp smiling stars and undo strokes. Save a picture with at least three colours for an A+ and hang it by the classroom window on this device.
+- **Art** lets you paint with a finger or mouse, stamp smiling stars and undo strokes. Use the arrows to see everyone’s portraits. Tap an artist to draw their portrait on your paper. In Quick Play, classmates see your chosen portrait stamp. In a Private Server, choose **Share with class** to show a small colour copy of your drawing to other pupils in Art until you leave the activity. The server keeps this copy in memory only. Save a picture with at least three colours for an A+ and hang it by the classroom window on this device.
 - **Music** lets you listen and play the coloured bells in order. Complete all four tunes for an A+. You can come back to the next tune later.
 
-The bottom row at Forest School is for whole-class games. Butko, Zip, William, Ferrandina and Snorlax join in. Other players in the same village can pick the same game to play together. Look for the white ring under your plush. Move with the stick, arrows or WASD. Choose **Lessons** to return to the desk or **Schoolyard** to step outside.
+Choose **More activities** for Mrs. Key’s club. Finish a sequence in Pattern lab, spell pictures in Word builder, pay exact prices in Star shop, tend plants in Grow a garden or solve character riddles in Who am I? Three challenges earn an A+ for that activity. Mrs. Key recommends a different activity each school day.
 
+In the bigger classroom, Mrs. Key welcomes new pupils. Nine classmates play alongside you and your twin. Sometimes a plush sits out for six seconds for being late or throwing a paper plane. They rejoin automatically. Other players in the same village can pick the same game to play together. Look for the white ring under your plush. Move with the stick, arrows or WASD. Choose **Lessons** to return to the desk or **Schoolyard** to step outside.
+
+- **Class post** is under **More activities**. Deliver a card to the classmate under the pink heart. Deliver three for an A+.
 - **Class tag** gives a red star to whoever is It. Run up to another child to pass the star. Now run away! After a short head start, they can tag you back. A plush takes over if the tagger leaves or stands still for six seconds. Make three tags for an A+.
 - **Star hunt** is a team game. Run over the gold stars to collect them. They pop back up after a few seconds. Find three yourself and help the class collect twelve in total for an A+.
 - **Freeze dance** gives the whole class the same beat. Move while the music plays, then stop when the lights turn blue and **Freeze!** appears. Three good stops earn an A+. The countdown works with sound off too.
@@ -67,7 +70,7 @@ Every in-game Friday, choose **Friday fun!** on the subject screen. The specials
 
 If you still haven't tried an activity at sunset, the slingshot comes for you then. There's only one ride per school day. Take six seconds of quiet time together on the pink bench, then pick a lesson to turn **Late** into **Present**. Players who join at night or with less than 20 seconds of daylight left start their school routine the next school day.
 
-Choose **Forest walk → Forest School** and follow the yellow signs. Choose **Go to class** in the schoolyard or **Enter Forest School** at the door. Maths, Reading and Nature each have three questions. Get them all right for an A+ in that subject. A missed answer gives you a hint and as many tries as you need. Any three A+ grades unlock a certificate with your name and Butko’s. It grows as you earn more grades, up to eleven in all.
+Choose **Forest walk → Forest School** and follow the yellow signs. Choose **Go to class** in the schoolyard or **Enter Forest School** at the door. Maths, Reading and Nature each have three questions. Get them all right for an A+ in that subject. A missed answer gives you a hint and as many tries as you need. Any three A+ grades unlock a certificate with your name and your twin’s. It grows as you earn more grades, up to seventeen in all.
 
 Your progress stays in this browser between visits. You can practise a completed subject without losing its grade. Other players can keep exploring while you study. Choose **Story** on the subject screen to replay the opening scene.
 
@@ -81,7 +84,9 @@ Open **Characters → Wardrobe** to combine the Bat’s Gut, crown or party hat 
 
 Your Butty number matches the sign on your mushroom cottage. It stays yours until you leave that village. Walk up to the door or tap **My door**, then press **R** or tap **Enter home**. You keep your hat and your stink meter. Each of the eight players has a separate interior.
 
-Walk up to the bed to nap or sit on the sofa in the living room. At the kitchen table, choose a taco, pancakes, a strawberry or a cupcake. None of the snacks make you stinky. The toilet and bubble bath both clear the meter. Move to finish an activity early. Walk to the mat or tap **Go outside** to return to the village.
+Walk between the rooms or choose **Rooms** (T or left stick click) for a shortcut. There are three bedrooms, including the Moon and Star bedrooms in the side wings. Visit the library for stories or the music room for a piano duet. Choose **Bathroom** and press **Brush teeth** at the sink to brush together.
+
+Walk up to a bed to nap or sit on the sofa in the living room. At the kitchen table, choose a taco, pancakes, a strawberry or a cupcake. None of the snacks make you stinky. The toilet and bubble bath both clear the meter. Move to finish an activity early. Walk to the mat or tap **Go outside** to return to the village.
 
 ## Bedtime
 
@@ -89,13 +94,13 @@ The village clock counts down to night and dawn. Every day, including the first 
 
 At night enter your cottage and choose **Sleep until morning** at the entrance or beside the bed. Press **R**, use the right face button on your controller or tap the prompt. Your plush wakes up at dawn. Choose **Wake up** or move to get up early. In multiplayer, everyone shares the clock and friends can keep playing while you sleep. During daylight the bed still offers a four-second nap.
 
-## Play with Butko
+## Play with your twin
 
-Each player has their own Butko. Your twin follows you around the village, down the forest paths and through your cottage. Butko copies your jumps, your outfit and your silly tricks, shares your snacks and curls up with you at bedtime.
+Your twin follows you around the village, down the forest paths and through your cottage. Your twin copies your jumps, your outfit and your silly tricks, shares your snacks and curls up with you at bedtime.
 
-Choose **Meet Butko** outside or in the playroom. **Think together** gives both twins the same idea. Press the gold prompt while the thought bubbles are up to make it together. **Arts & crafts** lets you choose any of the three projects.
+Choose **Meet** with your twin’s name outside or in the playroom. **Think together** gives both twins the same idea. Press the gold prompt while the thought bubbles are up to make it together. **Arts & crafts** lets you choose any of the three projects.
 
-In catch, wait for the ball and use **Pass back**. Butko always waits for you. The counter shows how many times you have returned the ball. Move to finish playing. Quiet time lasts until you move or choose **Get up**. Use **Back to house** or the front mat to return to the hallway.
+In catch, wait for the ball and use **Pass back**. Your twin always waits for you. The counter shows how many times you have returned the ball. Move to finish playing. Quiet time lasts until you move or choose **Get up**. Use **Back to house** or the front mat to return to the hallway.
 
 ## Toys and crafts
 
@@ -168,10 +173,11 @@ The same-origin Worker validates batches, limits reported time to elapsed sessio
 - `npm test` exercises the shared simulation, controller input and analytics timing and retries.
 - `npm run test:analytics` runs all three modes against a temporary local Worker and test collector with a random test key. The other browser suites intercept analytics requests so their simulated players stay out of the live dashboard.
 - `npm run test:continue` checks saving, reloading, starting fresh, returning to a private or public village, and continuing solo when an online save expires.
+- `npm run test:family` checks the new characters on mobile, room shortcuts, twin activities, Mrs. Key’s club, Class post, time out and sharing a portrait with another player.
 - `npm run test:friends` checks the four house signs and playrooms on a phone-sized screen, a weekend sleepover and two players travelling on a winter half-term.
 - The browser tests include a simulated controller and a two-player private match. With the dev server running, use `npx playwright install chromium` and `npm run test:e2e`. Set `CHROME_CHANNEL=chrome` to use an installed Chrome. Set `GAME_URL` to test another local instance.
 - `npm run test:mobile` tests inviting a friend, returning after a mobile page unload, losing the connection during an app switch and leaving deliberately. To run it in WebKit, use `npx playwright install webkit` and `BROWSER=webkit npm run test:mobile`.
-- `npm run test:school` plays through a school day with two browsers, including creative grades, the slingshot, the three everyday class games, the certificate and remote learning.
+- `npm run test:school` plays through a school day with two browsers, including creative grades, the slingshot, the original three class games, the certificate and remote learning.
 - `npm run test:friday` uses a controlled village clock in a mobile browser to test Friday dawn, all three specials, their certificate and the return to weekend play.
 - `npm run model` regenerates `public/toys.glb` with the Sculta CLI. The exported mesh is checked into the project so builds need no modeling tools. The game adds the rainbow bands, fur, facial details, accessories and animation in Three.js.
 - [Artwork prompts](model/artwork.md) record the source of the title illustration and logo.

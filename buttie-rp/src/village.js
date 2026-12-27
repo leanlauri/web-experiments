@@ -1,9 +1,11 @@
 // The same simulation runs in local practise and in a Cloudflare room.
+import { newcomers } from './family.js'
 import { daylight, schoolDate, calendar, cycle, dayLength, nextDay, isFriday } from './daylight.js'
 import { countries, walkOnHoliday } from './travel.js'
 import { markWork, goToSchool, launch, fly, schoolStatus } from './attendance.js'
 import { runInClass, moveInClass, updateGames } from './classGames.js'
 import {
+  rooms,
   relocate,
   homes,
   neighbours,
@@ -27,7 +29,7 @@ const green = [
   [2.48, -5.4],
 ]
 export const friends = neighbours.map(({ name }, i) => [name, ...green[i]])
-export const characters = ['Main Character', 'Butko', ...friends.map(([name]) => name)]
+export const characters = ['Main Character', 'Butko', ...friends.map(([name]) => name), ...newcomers]
 export const limit = homes.length
 export const appSwitchMs = 30_000
 export const returnWindowMs = 5 * 60 * 1000
@@ -35,6 +37,7 @@ export const roomAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 export const smelly = 60
 const twinActions = { playroom: 0.22, hello: 1, quiet: 0.35, catch: 0.35, pass: 0.2, finish: 0.2 }
 export const cooldowns = {
+  room: 0.1,
   porch: 0.2,
   visit: 0.2,
   playdate: 0.2,
@@ -298,7 +301,12 @@ export class Game {
       const switching = action === 'explore' && input.kind !== player.outing?.kind
       if (!switching && player.until[action] > this.time) return
       if (action === 'classRun') return runInClass(player, input.kind, this.time)
-      if (action === 'calendar') {
+      if (action === 'room') {
+        if (!player.inside || !Number.isInteger(input.choice) || !rooms[input.choice]) return
+        const [name, , x, z] = rooms[input.choice]
+        relocate(player, x, z, name === 'Playroom')
+        player.until.room = this.time + cooldowns.room
+      } else if (action === 'calendar') {
         const date = schoolStatus(player, this.time)
         const target = nextDay(date.day, input.kind)
         if (!canAdvance || this.players.size !== 1 || date.due || !target) return

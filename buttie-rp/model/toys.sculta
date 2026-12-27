@@ -29,3 +29,8 @@ schoolDoor = extrude2d([(-.5,0),(.5,0),(.5,.58),(.483,.689),(.433,.79),(.354,.87
 forestLeaf = loft([(-.07,[(.06*cos(i*pi/8),.04*sin(i*pi/8)) for i in range(16)]),(0,[(.34*cos(i*pi/8),.1*sin(i*pi/8)) for i in range(16)]),(.4,[(.47*cos(i*pi/8),.13*sin(i*pi/8)) for i in range(16)]),(.82,[(.21*cos(i*pi/8),.08*sin(i*pi/8)) for i in range(16)]),(1,[(.015*cos(i*pi/8),.01*sin(i*pi/8)) for i in range(16)])]) | smooth()
 waterDrop = loft([(-.48,bellRing(.09)),(-.39,bellRing(.26)),(-.2,bellRing(.33)),(0,bellRing(.28)),(.42,bellRing(.04)),(.52,bellRing(.012))]) | smooth()
 slingFork = tube(bezier([(-2.45,0,3.55),(-2.38,0,0.28),(2.38,0,0.28),(2.45,0,3.55)],segs=42),r=.21) | smooth()
+shackle = tube(bezier([(-.52,0,0),(-.52,0,1.05),(.52,0,1.05),(.52,0,0)],segs=36),r=.131) | smooth()
+keyhole = extrude2d([(-.075,.02),(-.15,-.27),(.15,-.27),(.075,.02)],-.015,.015) | rot(90,0,0)
+bao = loft([(0,bellRing(.5)),(.06,bellRing(.84)),(.31,bellRing(1.02)),(.67,bellRing(.99)),(1.02,bellRing(.64)),(1.14,bellRing(.28)),(1.15,bellRing(.08))]) | subsurf(levels=2) | smooth()
+fang = extrude2d([(-.049,0),(0,-.093),(.049,0)],-.018,.018) | rot(90,0,0)
+brushHandle = tube(bezier([(-.21,0,0),(.03,.02,.025),(.37,0,.13),(.65,0,.17)],segs=20),r=.055) | smooth()

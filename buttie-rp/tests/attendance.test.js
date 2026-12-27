@@ -223,7 +223,7 @@ test('Class tag uses shared positions, hides private activities and marks only a
   assert.equal(privateFrame(frame, b.id).players[0].classroom.x, a.classroom.x)
   assert.equal(privateFrame(frame, c.id).players[0].classroom, undefined)
   advance(game, 3)
-  assert.ok(a.classroom.x <= 5.68)
+  assert.equal(a.classroom.x, 8.18)
   act(game, a, 'yard')
   assert.ok(atSchool(a) && !a.classroom)
   assert.ok(b.classroom)

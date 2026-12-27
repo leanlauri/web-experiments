@@ -1,3 +1,4 @@
+import { clubs } from './clubs.js'
 import { schoolDate, calendar, daylight, isFriday } from './daylight.js'
 import { atSchool, school } from './trails.js'
 
@@ -18,7 +19,11 @@ export function schoolStatus(p, time) {
 
 export function markWork(p, kind, time) {
   if (!p.playroom && !atSchool(p)) return
-  if (!['question', 'art', 'music'].includes(kind) && !(isFriday(time) && ['pairs', 'cakes'].includes(kind)))
+  if (
+    !Object.hasOwn(clubs, kind) &&
+    !['question', 'art', 'music'].includes(kind) &&
+    !(isFriday(time) && ['pairs', 'cakes'].includes(kind))
+  )
     return
   p.attended = schoolDate(time).day
 }

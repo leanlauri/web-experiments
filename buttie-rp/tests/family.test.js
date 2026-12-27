@@ -1,0 +1,181 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { Game, step } from '../src/village.js'
+import { rooms, openFloor, interaction, bedFor } from '../src/house.js'
+import { newcomers, twinOf } from '../src/family.js'
+import { classmates } from '../src/classGames.js'
+import { clubRound, clubs } from '../src/clubs.js'
+import { subjects, width, height } from '../src/portraits.js'
+import { ArtBoard } from '../server/artBoard.js'
+import { dayLength } from '../src/daylight.js'
+function input(g, p, action, options = {}) {
+  g.input(p.id, { dx: 0, dz: 0, action, ...options })
+}
+
+test('Both pairs of siblings are reciprocal and all the new pupils join the class', () => {
+  for (const character of ['Main Character', 'Butko', 'Butmin', 'Butsley']) {
+    assert.notEqual(twinOf(character), character)
+    assert.equal(twinOf(twinOf(character)), character)
+  }
+  for (const name of newcomers) assert.ok(classmates.includes(name))
+})
+
+test('All room destinations connect by open floor. A room shortcut cannot take you into another house', () => {
+  const g = new Game(),
+    p = g.addPlayer()
+  input(g, p, 'room', { choice: 1 })
+  assert.ok(!p.inside)
+  input(g, p, 'home')
+  input(g, p, 'use')
+  const queue = [[0, 3]],
+    visited = new Set()
+  for (const [x, z] of queue) {
+    for (const [u, v] of [
+      [x + 0.25, z],
+      [x - 0.25, z],
+      [x, z + 0.25],
+      [x, z - 0.25],
+    ]) {
+      const key = u + ',' + v
+      if (visited.has(key) || !openFloor(u, v, false)) continue
+      queue.push([u, v])
+      visited.add(key)
+    }
+  }
+  for (const [choice, [name, , x, z]] of rooms.entries()) {
+    if (name !== 'Playroom')
+      assert.ok(
+        queue.some(([a, b]) => Math.hypot(a - x, b - z) < 0.25),
+        name,
+      )
+    input(g, p, 'room', { choice })
+    assert.equal(p.x, x)
+    assert.equal(p.z, z)
+    assert.ok(openFloor(p.x, p.z, p.playroom))
+    assert.ok(interaction(p, p.twin), name)
+    for (let i = 0; i < 8; i++) g.tick()
+  }
+  input(g, p, 'room', { choice: 900 })
+  assert.ok(p.playroom)
+  input(g, p, 'room', { choice: 1 })
+  input(g, p, 'stink')
+  input(g, p, 'use')
+  assert.equal(p.activity, 'brush')
+  assert.equal(p.stink, 100)
+  for (let i = 0; i < 130; i++) g.tick()
+  assert.equal(p.activity, '')
+})
+
+test('Night and daytime sleep use the chosen bed and leave both twins on the floor', () => {
+  for (const choice of [0, 4, 5])
+    for (const night of [true, false]) {
+      const g = new Game()
+      if (night) g.time = dayLength + 1
+      const p = g.addPlayer()
+      input(g, p, 'home')
+      input(g, p, 'use')
+      input(g, p, 'room', { choice })
+      const bed = bedFor(p)
+      assert.ok(Math.abs(bed.x - rooms[choice][2]) < 3)
+      input(g, p, 'use')
+      assert.equal(p.activity, 'sleep')
+      assert.equal(bedFor(p), bed)
+      assert.equal(p.finish - g.time, night ? 39 : 4)
+      for (let i = 0; i < 10; i++) g.tick()
+      input(g, p, 'use')
+      assert.equal(p.activity, '')
+      assert.ok(openFloor(p.x, p.z, false))
+      assert.ok(openFloor(p.twin.x, p.twin.z, false))
+    }
+})
+
+test('The club rounds are solvable, earn attendance at a desk, and vary their tasks', () => {
+  for (const id of Object.keys(clubs)) {
+    const g = new Game(),
+      p = g.addPlayer()
+    input(g, p, 'work', { kind: id })
+    assert.equal(p.attended, undefined)
+    input(g, p, 'remote')
+    input(g, p, 'work', { kind: id })
+    assert.equal(p.attended, 0)
+    const rounds = new Set()
+    for (let day = 0; day < 25; day++) {
+      const round = clubRound(id, day, day % 3)
+      if (round.target) assert.ok(round.choices.includes(1) && round.target > 0)
+      else for (const answer of round.answer) assert.ok(round.choices.includes(answer), id)
+      rounds.add(JSON.stringify(round))
+    }
+    assert.ok(rounds.size >= 3)
+  }
+})
+
+test('Time out rotates between classmates. Players can deliver mail for a grade without targeting the bench', () => {
+  const g = new Game(),
+    p = g.addPlayer()
+  input(g, p, 'goSchool')
+  input(g, p, 'classRun', { kind: 'mail' })
+  g.tick()
+  const { bots } = g.games.mail
+  const reasons = new Set(),
+    children = new Set()
+  for (let i = 0; i < (26 * classmates.length) / step; i++) {
+    g.tick()
+    const seated = bots.filter((b) => b.rest)
+    assert.ok(seated.length <= 1)
+    if (seated.length) {
+      const child = seated[0]
+      reasons.add(child.rest)
+      children.add(classmates[bots.indexOf(child)])
+      assert.equal(child.x, -7.42)
+      assert.notEqual(bots[p.classroom.recipient], child)
+    }
+  }
+  assert.equal(reasons.size, 2)
+  assert.equal(children.size, classmates.length)
+  assert.equal(p.attended, undefined)
+  for (let i = 1; i <= 3; i++) {
+    const { x, z } = bots[p.classroom.recipient]
+    Object.assign(p.classroom, { x, z })
+    input(g, p, undefined, { dx: 0.4 })
+    g.tick()
+    assert.equal(p.classroom.score, i)
+  }
+  assert.ok(p.classroom.won)
+  assert.equal(p.attended, 0)
+})
+
+test('A private picture is a fixed palette grid, visible only to pupils in Art until the artist leaves', () => {
+  const g = new Game()
+  const peers = new Map()
+  const board = new ArtBoard(peers)
+  function student() {
+    const messages = []
+    const player = g.addPlayer()
+    const peer = { player, messages, socket: { send: (m) => messages.push(JSON.parse(m).artWall) } }
+    peers.set(player.id, peer)
+    return peer
+  }
+  const a = student(),
+    b = student(),
+    other = student()
+  const open = { kind: 'open' }
+  board.handle(a, open, true)
+  assert.equal(a.messages.length, 0)
+  input(g, a.player, 'goSchool')
+  input(g, b.player, 'remote')
+  board.handle(a, open, true)
+  board.handle(b, open, true)
+  const picture = { kind: 'picture', pixels: '2'.repeat(width * height) }
+  board.handle(a, picture, false)
+  board.handle(a, { ...picture, pixels: '0'.repeat(width * height - 1) + 'x' }, true)
+  board.handle(a, { kind: 'portrait', choice: subjects.length }, false)
+  assert.deepEqual(b.messages, [[]])
+  board.handle(a, picture, true)
+  assert.equal(b.messages.at(-1)[0].pixels, picture.pixels)
+  assert.equal(other.messages.length, 0)
+  assert.ok(!JSON.stringify(g.frame()).includes(picture.pixels))
+  board.leave(a)
+  assert.deepEqual(b.messages.at(-1), [])
+  board.handle(b, { kind: 'portrait', choice: 2 }, false)
+  assert.equal(b.messages.at(-1)[0].subject, 2)
+})

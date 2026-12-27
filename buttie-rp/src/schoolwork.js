@@ -1,3 +1,4 @@
+import { clubs } from './clubs.js'
 import { games } from './classGames.js'
 
 // Each exercise has three choices and one hint. A pupil can correct a mistake
@@ -100,6 +101,7 @@ export const activities = {
   pairs: { name: 'Twin Pairs', icon: 'plush', goal: 'Match 4 pairs' },
   cakes: { name: 'Cupcake Club', icon: 'cupcake', goal: 'Serve 3 cakes' },
   ...games,
+  ...clubs,
 }
 
 // Keep the original three scores intact, even when two tabs are playing.

@@ -21,6 +21,10 @@ export function classMessage(frame, pupil, cues, tip, panel) {
   } else if (score && cues.score !== score) play('made')
   cues.score = score
   const progress = won ? 'A+!' : Math.min(score, 3) + '/3'
+  if (mode === 'mail') {
+    panel.dataset.cue = 'run'
+    return 'Find ' + classmates[pupil.classroom.recipient] + ' ♥\nClass post · ' + progress
+  }
   if (mode === 'rush') {
     const pad = pads[room.target]
     if (room.round !== cues.round) play('note' + room.target)

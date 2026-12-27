@@ -29,7 +29,7 @@ export function takeVisit() {
 
 export function connectVillage(
   mode,
-  { sendInput, onFrame, offline, refused, clearInput, welcome, bookmark },
+  { sendInput, onWall, onFrame, offline, refused, clearInput, welcome, bookmark },
 ) {
   const base = new URL('/buttie-rp/api/', import.meta.env.VITE_MULTIPLAYER_ORIGIN || location.href)
   base.protocol = base.protocol === 'https:' ? 'wss:' : 'ws:'
@@ -77,6 +77,7 @@ export function connectVillage(
       if (socket !== ws) return
       const packet = JSON.parse(data)
       deadline = Date.now() + 10000
+      if (packet.artWall) return onWall(packet.artWall)
       if (packet.id) {
         bookmark = null
         welcome = packet

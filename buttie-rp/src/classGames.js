@@ -1,3 +1,4 @@
+import { newcomers } from './family.js'
 import { schoolDate, isFriday } from './daylight.js'
 import { atSchool } from './trails.js'
 
@@ -20,6 +21,12 @@ export const games = {
     goal: '3 freezes',
     help: 'Move to the music, then stop when it says Freeze!',
   },
+  mail: {
+    name: 'Class post',
+    icon: 'heart',
+    goal: 'Deliver 3 cards',
+    help: 'Run to the plush with a pink heart to deliver a card!',
+  },
   rush: {
     name: 'Rainbow Rush',
     icon: 'rainbow',
@@ -29,15 +36,15 @@ export const games = {
 }
 export const headStart = 1.35
 export const danceDistance = 1.5
-export const classmates = ['Zip', 'William', 'Ferrandina', 'Snorlax']
+export const classmates = ['Zip', 'William', 'Ferrandina', 'Snorlax', ...newcomers]
 
 // When no one is chasing, the plushies run looping paths around the rug.
 export function runner(i, time) {
-  const t = time * (0.63 + i * 0.075) + i * 2.1
+  const t = time * (0.63 + (i % 4) * 0.075) + i * 2.1
   const w = 3.8 + 0.46 * i
   return {
     x: w * Math.sin(t),
-    z: 2 + 2.48 * Math.cos(t * 1.5 + i),
+    z: (i >= 4 ? 4.7 : 2) + 2.48 * Math.cos(t * 1.5 + i),
     angle: Math.atan2(w * Math.cos(t), -3.72 * Math.sin(t * 1.5 + i)),
   }
 }
@@ -62,8 +69,8 @@ export function moveInClass(p, time, dt) {
   }
   const x = c.x,
     z = c.z
-  c.x = Math.min(5.68, Math.max(-5.68, x + p.dx * dt * 5.6))
-  c.z = Math.min(5.45, Math.max(-1.56, z + p.dz * dt * 5.6))
+  c.x = Math.min(8.18, Math.max(-8.18, x + p.dx * dt * 5.6))
+  c.z = Math.min(7.45, Math.max(-1.56, z + p.dz * dt * 5.6))
   if (p.dx || p.dz) c.angle = Math.atan2(p.dx, p.dz)
   const step = Math.hypot(c.x - x, c.z - z)
   p.speed = step / dt
@@ -91,7 +98,7 @@ function runTo(bot, target, step) {
   bot.z += dz * fraction
 }
 
-// Positive IDs are players, negative IDs are the four plush classmates.
+// Positive IDs are players, negative IDs are the plush classmates.
 // Only one player or plush wears the red star at a time.
 function tag(room, pupils, time, dt) {
   const { bots } = room
@@ -104,11 +111,13 @@ function tag(room, pupils, time, dt) {
   const it = pupils.find((p) => p.id === room.it)
   // Hand the star to a plush if the tagger leaves or stands still.
   if (it?.speed) room.moved = time
-  if (room.it > 0 && (!it || time - Math.max(room.moved ?? 0, room.since) > 6))
-    pass(-1 - (Math.floor(time / 6) % bots.length))
+  if (room.it > 0 && (!it || time - Math.max(room.moved ?? 0, room.since) > 6)) {
+    const index = Math.floor(time / 6) % bots.length
+    pass(-1 - (bots[index].rest ? (index + 1) % bots.length : index))
+  }
   const ready = !room.from || time - room.since >= headStart
   bots.forEach((bot, i) => {
-    if (room.it !== -1 - i) runTo(bot, runner(i, time), 3.65 * dt)
+    if (!bot.rest && room.it !== -1 - i) runTo(bot, runner(i, time), 3.65 * dt)
   })
   if (!ready) return
   if (room.it < 0) {
@@ -120,7 +129,7 @@ function tag(room, pupils, time, dt) {
   }
   if (!it.speed) return
   const friend = pupils.find((p) => p !== it && distance(it.classroom, p.classroom) < 1.32)
-  const hit = bots.findIndex((bot) => distance(it.classroom, bot) < 1.32)
+  const hit = bots.findIndex((bot) => !bot.rest && distance(it.classroom, bot) < 1.32)
   if (!friend && hit < 0) return
   score(it, time)
   pass(friend?.id ?? -1 - hit, it.id)
@@ -146,6 +155,8 @@ function hunt(room, pupils, time, dt) {
   }
   // Each helper searches a different lane, leaving room for the children.
   room.bots.forEach((bot, i) => {
+    if (bot.rest) return
+    if (i >= 4) return runTo(bot, runner(i, time), dt * 2.7)
     const z = 1.85 + 2.45 * Math.sin(time * 0.75 + i * 1.6)
     runTo(bot, { x: starSpots[i].x, z }, dt * 1.95)
     collect(bot, 0.44)
@@ -166,9 +177,10 @@ function dance(room, pupils, time, dt) {
   const { round, phase, freeze } = danceBeat(room, time)
   if (!freeze)
     room.bots.forEach((bot, i) => {
+      if (bot.rest) return
       const swing = phase * Math.PI + (i * Math.PI) / 2
-      bot.x = (i - 1.5) * 2.84 + 0.58 * Math.sin(swing)
-      bot.z = 0.2 + 0.7 * Math.cos(swing * 0.5)
+      bot.x = (i < 4 ? (i - 1.5) * 2.84 : (i - 6) * 3.25) + 0.58 * Math.sin(swing)
+      bot.z = (i < 4 ? 0.2 : 6.43) + 0.7 * Math.cos(swing * 0.5)
       bot.angle = 0.8 * Math.sin(swing * 0.5)
     })
   for (const p of pupils) {
@@ -203,6 +215,8 @@ function rush(room, pupils, time, dt) {
   const pad = pads[room.target]
   // The plushies make a cheering semicircle, leaving the target clear.
   room.bots.forEach((bot, i) => {
+    if (bot.rest) return
+    if (i >= 4) return runTo(bot, runner(i, time), dt * 3.1)
     const a = i * 0.96 + 0.15
     const x = pad.x - Math.sign(pad.x) * 2.1 * Math.sin(a)
     const z = pad.z + 1.48 * Math.cos(a)
@@ -219,7 +233,45 @@ function rush(room, pupils, time, dt) {
   room.round = round
 }
 
-const play = { tag, hunt, dance, rush }
+// The whole class sees the same short breaks. A seated child can't be It,
+// collect a star or be picked as the next delivery.
+function quietCorner(room, time) {
+  const elapsed = time - room.start
+  const turn = Math.floor(elapsed / 26)
+  const child = (classmates.length - 1 + turn * 5) % classmates.length
+  const onBreak = elapsed % 26 >= 4 && elapsed % 26 < 10
+  room.bots.forEach((bot, i) => {
+    if (!onBreak || i !== child) {
+      if (bot.rest) {
+        delete bot.rest
+        Object.assign(bot, runner(i, time))
+      }
+      return
+    }
+    if (room.it === -1 - i) room.it = 0
+    bot.rest = turn % 2 ? 'Threw a paper plane' : 'Late for school'
+    Object.assign(bot, { x: -7.42, z: -2.36, angle: 0 })
+  })
+}
+
+function mail(room, pupils, time, dt) {
+  room.bots.forEach((bot, i) => {
+    if (bot.rest) return
+    const a = (i / room.bots.length) * Math.PI * 2 + 0.21 * (time - room.start)
+    runTo(bot, { x: 6.62 * Math.sin(a), z: 3 + 3.46 * Math.cos(a) }, dt * 3.32)
+  })
+  for (const p of pupils) {
+    const c = p.classroom
+    c.recipient ??= 4
+    if (room.bots[c.recipient].rest) c.recipient = (c.recipient + 1) % room.bots.length
+    if (p.speed && distance(c, room.bots[c.recipient]) < 1.46) {
+      score(p, time)
+      c.recipient = (c.recipient + 4) % room.bots.length
+      if (room.bots[c.recipient].rest) c.recipient = (c.recipient + 1) % room.bots.length
+    }
+  }
+}
+const play = { tag, hunt, dance, rush, mail }
 export function updateGames(rooms, players, time, dt) {
   for (const mode of Object.keys(games)) {
     const pupils = players.filter((p) => p.classroom?.mode === mode)
@@ -228,6 +280,9 @@ export function updateGames(rooms, players, time, dt) {
       continue
     }
     const room = (rooms[mode] ??= { start: time, bots: classmates.map((_, i) => runner(i, time)) })
+    // Continue games saved before the class grew.
+    while (room.bots.length < classmates.length) room.bots.push(runner(room.bots.length, time))
+    quietCorner(room, time)
     play[mode](room, pupils, time, dt)
     for (const p of pupils) {
       const c = p.classroom

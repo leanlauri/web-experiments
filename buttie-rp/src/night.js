@@ -122,7 +122,7 @@ export function bedtime(home, bed) {
     home.add(letter)
     return letter
   })
-  return (sleeping, t, darkness) => {
+  return (sleeping, t, darkness, pillow = bed) => {
     const glow = darkness * (0.96 + 0.04 * Math.cos(t * 2))
     lamp.intensity = glow * 6
     shade.material.emissiveIntensity = glow
@@ -130,7 +130,11 @@ export function bedtime(home, bed) {
       letter.visible = sleeping
       if (!sleeping) return
       const u = (t * 0.33 + i / 3) % 1
-      letter.position.set(bed.x + 0.76 + 0.55 * u + 0.105 * Math.sin(u * 7), 2.27 + 1.53 * u, bed.z - 0.42)
+      letter.position.set(
+        pillow.x + 0.76 + 0.55 * u + 0.105 * Math.sin(u * 7),
+        2.27 + 1.53 * u,
+        pillow.z - 0.42,
+      )
       letter.material.rotation = 0.18 * Math.sin(t * 1.6 + i)
       letter.material.opacity = Math.min(1, 8 * u, 5 * (1 - u))
       letter.scale.setScalar(0.29 + 0.36 * u)

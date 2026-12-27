@@ -1,4 +1,5 @@
-import { stations, playPrompt, playWith, playActions } from './play.js'
+import { twinName } from './family.js'
+import { stories, stations, playPrompt, playWith, playActions } from './play.js'
 import { outdoorPrompt } from './outdoors.js'
 import { daylight } from './daylight.js'
 
@@ -38,6 +39,49 @@ export const furniture = [
   { action: 'sit', label: 'Sit on sofa', x: -5.15, z: 1.27, w: 4.07, d: 1.84, y: 0.72, duration: 5 },
   { action: 'food', label: 'Choose food', x: 4.84, z: 3.93, w: 3.55, d: 1.54, duration: 1.4 },
 ]
+export const beds = [furniture[0], ...[-1, 1].map((s) => ({ ...furniture[0], x: s * 15.46 }))]
+export const sink = {
+  action: 'brush',
+  label: 'Brush teeth',
+  x: 9.29,
+  z: -5.16,
+  w: 2.41,
+  d: 1.55,
+  duration: 4,
+}
+export const library = {
+  action: 'read',
+  label: 'Read a story',
+  x: -14.9,
+  z: 1.03,
+  w: 4.45,
+  d: 1.53,
+  duration: 7,
+}
+export const piano = {
+  action: 'piano',
+  label: 'Play the piano',
+  x: 15.03,
+  z: 1.39,
+  w: 4.36,
+  d: 2.16,
+  duration: 4,
+}
+furniture.push(...beds.slice(1), sink, library, piano)
+export const rooms = [
+  ['Bedroom', 'moon', -2.94, -2.62],
+  ['Bathroom', 'duck', 9.29, -3.39],
+  ['Living room', 'heart', -3.23, 3.01],
+  ['Kitchen', 'taco', 2.24, 2.85],
+  ['Moon bedroom', 'moon', -13.11, -2.92],
+  ['Star bedroom', 'star', 13.11, -2.92],
+  ['Library', 'book', -14.9, 3.01],
+  ['Music room', 'music', 15.03, 3.55],
+  ['Playroom', 'blocks', 0, 2.4],
+]
+export function bedFor(p) {
+  return beds.find((b) => Math.abs(p.x - b.x) < 4) ?? beds[0]
+}
 const obstacles = [
   ...furniture,
   { x: -2.92, z: -5.1, w: 1.28, d: 1.3 }, // nightstand
@@ -45,7 +89,11 @@ const obstacles = [
   { x: 5.51, z: 0.86, w: 4.9, d: 1.36 }, // kitchen
   { x: 0, z: -4.08, w: 0.21, d: 3.84 },
 
-  ...[-1, 1].map((side) => ({ x: side * 5.45, z: 0, w: 5.1, d: 0.24 })),
+  ...[-1, 1].flatMap((side) => [
+    { x: side * 6.95, z: 0, w: 8.1, d: 0.24 },
+    { x: side * 15.8, z: 0, w: 4.4, d: 0.24 },
+    { x: side * 11, z: -4.3, w: 0.24, d: 3.4 },
+  ]),
 ]
 const exit = { action: 'exit', label: 'Go outside' }
 const enter = { action: 'enter', label: 'Enter home' }
@@ -56,7 +104,7 @@ function edgeDistance(p, item) {
     Math.max(0, Math.abs(p.z - item.z) - item.d / 2),
   )
 }
-const twinPrompt = { action: 'twin', label: 'Meet Butko' }
+const twinPrompt = (p) => ({ action: 'twin', label: 'Meet ' + twinName(p.character) })
 export function interaction(p, twin, time = 0) {
   if (!p.inside) {
     const door = doors[p.id - 1]
@@ -65,7 +113,7 @@ export function interaction(p, twin, time = 0) {
     if (choice >= 0) return { action: 'knock', choice, label: 'Visit ' + neighbours[choice].name }
     const forest = outdoorPrompt(p)
     if (forest) return forest
-    if (twin && Math.hypot(p.x - twin.x, p.z - twin.z) < 3.6) return twinPrompt
+    if (twin && Math.hypot(p.x - twin.x, p.z - twin.z) < 3.6) return twinPrompt(p)
     return null
   }
   if (p.playroom) {
@@ -76,7 +124,7 @@ export function interaction(p, twin, time = 0) {
     const label = playPrompt(p)
     if (label) return { action: 'next', label }
     const station = stations.find((item) => edgeDistance(p, item) <= 1.45)
-    return station || twinPrompt
+    return station || twinPrompt(p)
   }
   if (p.activity === 'sleep') return { action: 'wake', label: 'Wake up' }
   if (p.activity) return null
@@ -94,7 +142,7 @@ export function interaction(p, twin, time = 0) {
   // At bedtime the open floor also offers a shortcut. Nearby furniture keeps its own prompt.
   if (!nearest || nearest.action === 'sleep') {
     const clock = daylight(time)
-    if (clock.night) return { action: 'sleep', label: 'Sleep until morning', until: clock.next }
+    if (clock.night) return { ...(nearest ?? beds[0]), label: 'Sleep until morning', until: clock.next }
   }
   return nearest
 }
@@ -181,21 +229,33 @@ export function useHome(p, shortcut, time, cooldown, choice) {
     p.finish = target.until ?? time + target.duration
     if (action === 'sleep' && target.until) {
       // The bedtime shortcut leaves the player beside the bed on waking.
-      const bed = furniture[0]
-      Object.assign(p, { x: bed.x + bed.w / 2 + 0.68, z: bed.z + 0.35, dx: 0, dz: 0, speed: 0 })
+      const bed = target
+      Object.assign(p, {
+        x: bed.x - Math.sign(bed.x) * (bed.w / 2 + 0.68),
+        z: bed.z + 0.35,
+        dx: 0,
+        dz: 0,
+        speed: 0,
+      })
     }
     p.angle = 0
     p.vy = p.y = 0
+    if (action === 'read') p.libraryPage = ((p.libraryPage ?? -1) + 1) % stories.length
     if (action === 'wash' || action === 'flush') p.stink = 0
   }
   p.until[action] = time + cooldown
   return action
 }
 
+const cottageBounds = { x: [-17.26, 17.26], z: [-5.32, 6.72] }
+const playBounds = { x: [-5.95, 5.95], z: [-4.12, 4.12] }
 export function openFloor(x, z, playroom) {
+  const limits = playroom ? playBounds : cottageBounds
   return (
-    Math.abs(x) <= (playroom ? 5.95 : 7.26) &&
-    Math.abs(z) <= (playroom ? 4.12 : 5.32) &&
+    x >= limits.x[0] &&
+    x <= limits.x[1] &&
+    z >= limits.z[0] &&
+    z <= limits.z[1] &&
     !(playroom ? stations : obstacles).some((item) => edgeDistance({ x, z }, item) < 0.59)
   )
 }
@@ -208,8 +268,8 @@ export function moveInside(p, dt) {
     const delta = p['d' + axis] * 4.3 * dt
     if (!delta) continue
     const previous = p[axis]
-    const bound = p.playroom ? (axis === 'x' ? 5.95 : 4.12) : axis === 'x' ? 7.26 : 5.32
-    p[axis] = clamp(p[axis] + delta, -bound, bound)
+    const bounds = p.playroom ? playBounds : cottageBounds
+    p[axis] = clamp(previous + delta, ...bounds[axis])
     if (!openFloor(p.x, p.z, p.playroom)) p[axis] = previous
   }
   p.speed = Math.hypot(p.x - x, p.z - z) / dt

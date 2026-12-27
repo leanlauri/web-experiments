@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { classroom } from './school.js'
 import { schoolLine, wakeAt } from './schoolStory.js'
-import { pieces, rainbow, villager, ball } from './toys.js'
+import { twinOf } from './family.js'
+import { mrsKey, playerToy, pieces, rainbow, villager, ball } from './toys.js'
 
 const { smoothstep, lerp } = T.MathUtils
 const tau = Math.PI * 2
@@ -129,7 +130,28 @@ export function makeSchoolStory(scene, disk) {
     scene.add(shape)
     return shape
   })
-  return (camera, time, still, elapsed = time) => {
+  const teacher = mrsKey()
+  teacher.position.set(0, 0.01, -0.36)
+  teacher.scale.setScalar(0.81)
+  scene.add(teacher)
+  let pair, team
+  return (camera, time, still, elapsed = time, character) => {
+    teacher.visible = !!character
+    if (character && pair !== character) {
+      team?.forEach((toy) => toy.removeFromParent())
+      pair = character
+      team = [playerToy(character), playerToy(twinOf(character))]
+      scene.add(...team)
+    }
+    teacher.rotation.z = 0.067 * Math.sin(time * 2.7)
+    team?.forEach((toy, i) => {
+      toy.visible = !!character
+      const side = i ? 1 : -1
+      toy.position.set(side * 1.63, 0.02 + 0.24 * hop(time - wakeAt, 0, 0.79, 1), 0.093)
+      toy.rotation.y = -side * 0.22
+      toy.rotation.z = side * 0.067 * Math.cos(time * 3)
+      toy.scale.setScalar(0.75)
+    })
     const awake = time >= wakeAt
     const t = still ? (awake ? wakeAt + 4.2 : 0) : time
     const u = t - wakeAt
@@ -147,6 +169,7 @@ export function makeSchoolStory(scene, disk) {
     camera.updateMatrixWorld()
     twins.forEach(({ plush, mouth, shadow }, i) => {
       const side = i ? 1 : -1
+      plush.visible = !character
       const speaking = line?.speaker === 'Butty & Butko' || line?.speaker === (i ? 'Butko' : 'Butty')
       const talk = speaking && !still ? Math.sin(Math.PI * smoothstep(t, line.start, line.end)) : 0
       const beat = 0.5 + 0.5 * Math.sin(23 * elapsed + 0.7 * Math.sin(elapsed * 7) + i)
@@ -166,7 +189,7 @@ export function makeSchoolStory(scene, disk) {
       blink(plush, !awake || Math.abs(jumpTime - 1.42) < 0.082 || Math.abs(jumpTime - 3.86) < 0.095)
       mouth.visible = speaking && !still
       mouth.scale.y = 0.4 + beat * Math.max(0.55, talk) * 0.85
-      shadow.position.set(x, 0.014, 0)
+      shadow.position.set(character ? side * 1.63 : x, 0.014, 0)
       shadow.scale.setScalar(1 - height * 0.306)
     })
     const roll = smoothstep(u, 0.72, 2)

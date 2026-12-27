@@ -1,3 +1,4 @@
+import { bands } from './family.js'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshSurfaceSampler } from 'three/addons/math/MeshSurfaceSampler.js'
@@ -79,28 +80,24 @@ function bat(parent) {
   return hat
 }
 
-const palettes = [
-  [0x58c9ff, 0xb47aed, 0xff89c4],
-  [0x86e9c2, 0xff91b7, 0xffb259],
-  [0xffc2ea, 0xff8c84, 0xffda73],
-  [0xb69bff, 0x7ad4f9, 0x71edc6],
-  [0xffee8d, 0xfda771, 0xf26da0],
-  [0x8edeff, 0x8290ed, 0xb89ffa],
-  [0xffae86, 0xffdf71, 0x81dca2],
-  [0xf8b0ff, 0xc98dff, 0x97e2fc],
-  [0xa1de9d, 0x73cafa, 0x9c95fe],
-]
+const rainbowNames = Object.keys(bands)
 
 // Sample the loft surface in object space so the nap follows every squash and turn.
-function fabric(index, detailed) {
-  const key = index * 2 + Number(detailed)
+function fabric(character, detailed) {
+  const key = character + Number(detailed)
   if (plush.has(key)) return plush.get(key)
-  const palette = palettes[index].map((value) => new T.Color(value))
+  const palette = bands[character].map((value) => new T.Color(value))
   const body = pieces.pillow.clone()
   const p = new T.Vector3(),
     n = new T.Vector3()
   const colorAt = ({ x, y, z }) => {
     const radius = Math.hypot(x, Math.max(0, y - 0.38) * 0.7) + 0.13 * Math.max(0, 0.68 - y)
+    if (palette.length === 4) {
+      const edge = Math.max(radius, 0.99 - Math.abs(z) * 0.64)
+      if (character === 'Angry Rainbow')
+        return palette[y < 0.45 && Math.hypot(x, y * 0.8) < 0.53 ? 0 : edge < 0.67 ? 1 : edge < 0.855 ? 2 : 3]
+      return palette[y < 0.14 || radius < 0.53 ? 0 : edge < 0.685 ? 1 : edge < 0.84 ? 2 : 3]
+    }
     return palette[y < 0.14 || radius < 0.59 ? 0 : radius < 0.832 && Math.abs(z) > 0.21 ? 1 : 2]
   }
   const colors = []
@@ -161,9 +158,17 @@ function fabric(index, detailed) {
 
 export function rainbow(index = 0, detailed = false) {
   const model = new T.Group()
-  model.add(fabric(index, detailed).clone())
+  const character = rainbowNames[index]
+  model.add(fabric(character, detailed).clone())
   sleepyEyes(model, 0.224, 1.012, 0.548, 0.081)
-  part(model, 'smile', black, 0, 0.976, 0.577)
+  if (character === 'Angry Rainbow') {
+    for (const sign of [-1, 1]) {
+      ball(model, black, sign * 0.234, 1.119, 0.568, 0.16, 0.036, 0.04).rotation.z = sign * 0.41
+      part(model, 'fang', 0xfff9d4, sign * 0.073, 0.916, 0.608)
+    }
+    ball(model, 0x522444, 0, 0.852, 0.57, 0.157, 0.111, 0.032)
+    ball(model, 0xff7994, 0, 0.787, 0.598, 0.075, 0.035, 0.01)
+  } else part(model, 'smile', black, 0, 0.976, 0.577)
   for (const s of [-1, 1]) {
     part(model, 'cheek', 0xff73ab, s * 0.355, 0.89, 0.553, 1.12).rotation.y = s * 0.15
   }
@@ -178,7 +183,51 @@ export function villager(name) {
   const brown = 0xc17a43,
     cream = 0xffedc1,
     yellow = 0xffbb39
-  if (name === 'Ferrandina') {
+  if (name === 'Bear') {
+    const fur = 0x79697a
+    ball(toy, fur, 0, 1.02, 0, 0.61, 0.8, 0.44)
+    ball(toy, 0xffe6c1, 0, 0.89, 0.356, 0.376, 0.43, 0.117)
+    ball(toy, black, 0, 0.85, 0.474, 0.033)
+    ball(toy, fur, 0, 1.75, 0, 0.664, 0.58, 0.505)
+    for (const s of [-1, 1]) {
+      ball(toy, fur, s * 0.45, 2.139, 0, 0.226, 0.223, 0.157)
+      ball(toy, 0xf5b2b5, s * 0.45, 2.14, 0.11, 0.126, 0.118, 0.074)
+      ball(toy, fur, s * 0.708, 1.4, 0.04, 0.205, 0.486, 0.218).rotation.z = -s * 0.69
+      ball(toy, fur, s * 0.34, 0.32, 0, 0.245, 0.35, 0.29)
+      for (let j = -1; j <= 1; j++) {
+        part(toy, 'fang', cream, s * 0.928 + j * 0.078, 1.67, 0.224, 0.75)
+        ball(toy, cream, s * 0.34 + j * 0.104, 0.135, 0.235, 0.047, 0.061, 0.05)
+      }
+    }
+    sleepyEyes(toy, 0.261, 1.943, 0.452, 0.065)
+    ball(toy, cream, 0, 1.632, 0.439, 0.323, 0.291, 0.102)
+    ball(toy, black, 0, 1.72, 0.557, 0.202, 0.178, 0.04)
+    ball(toy, 0xfc8d9d, 0, 1.615, 0.595, 0.117, 0.05, 0.021)
+    for (const s of [-1, 1]) part(toy, 'fang', cream, s * 0.092, 1.79, 0.596, 0.76)
+    ball(toy, 0x443146, 0, 1.854, 0.58, 0.12, 0.073, 0.06)
+  } else if (name === 'Bao Bun') {
+    part(toy, 'bao', 0xfff3d9, 0, 0.093, 0, 1.03, 1.1, 0.683)
+    sleepyEyes(toy, 0.34, 0.82, 0.59, 0.071)
+    part(toy, 'smile', black, 0, 0.731, 0.684, 0.84)
+    for (const s of [-1, 1]) {
+      ball(toy, 0xff9f9e, s * 0.46, 0.688, 0.591, 0.128, 0.071, 0.036)
+      ball(toy, 0xffe7c2, s * 0.222, 0.496, 0.659, 0.099, 0.149, 0.087).rotation.z = -s * 0.64
+      ball(toy, 0x975044, s * 0.777, 0.126, 0.11, 0.176, 0.139, 0.161)
+    }
+    part(toy, 'disc', 0xa55436, 0, 1.339, 0, 0.46, 0.085, 0.418)
+    ball(toy, 0xe89c35, 0, 1.399, 0, 0.268, 0.227, 0.268)
+    part(toy, 'disc', 0xd85554, 0, 1.426, 0, 0.273, 0.075, 0.269)
+    for (let i = 0; i < 5; i++)
+      ball(
+        toy,
+        0xfffbef,
+        0.27 + 0.075 * Math.sin(i * 1.257),
+        1.53 + 0.075 * Math.cos(i * 1.257),
+        0.129,
+        0.052,
+      )
+    ball(toy, yellow, 0.27, 1.53, 0.168, 0.044)
+  } else if (name === 'Ferrandina') {
     ball(toy, brown, 0, 0.64, 0, 0.64, 0.65, 0.49)
     ball(toy, brown, 0, 1.66, 0, 0.56, 0.52, 0.49)
     for (const s of [-1, 1]) {
@@ -238,11 +287,12 @@ export function villager(name) {
 
 // Players wear the same plush designs as the villagers, with a fitted hat on each head.
 export function playerToy(character = 'Main Character', detailed = false) {
-  if (character === 'Main Character' || character === 'Butko')
-    return rainbow(character === 'Butko' ? 1 : 0, detailed)
+  if (Object.hasOwn(bands, character)) return rainbow(rainbowNames.indexOf(character), detailed)
   const model = villager(character)
   const hat = bat(model)
-  hat.position.y = { Ferrandina: 2.24, Snorlax: 2.2, William: 1.85, Zip: 1.69 }[character]
+  hat.position.y = { Ferrandina: 2.24, Snorlax: 2.2, William: 1.85, Zip: 1.69, Bear: 2.31, 'Bao Bun': 1.602 }[
+    character
+  ]
   if (character === 'William') hat.position.z = 0.18
   model.userData.hat = hat
   hat.visible = false
@@ -264,7 +314,8 @@ export function swirl() {
 // Keep the attachment points in model space so everything follows the plush's bounce.
 const faces = {
   'Main Character': [0.224, 1.012, 0.613, 0.61, 0.55],
-  Butko: [0.224, 1.012, 0.613, 0.61, 0.55],
+  Bear: [0.261, 1.943, 0.539, 1.242, 0.496],
+  'Bao Bun': [0.34, 0.82, 0.68, 0.362, 0.683],
   Zip: [0.185, 1.29, 0.414, 0.79, 0.465],
   Snorlax: [0.27, 1.67, 0.74, 1.13, 0.89],
   William: [0.17, 1.38, 0.412, 0.878, 0.46],
@@ -300,7 +351,7 @@ function makeHat(parent, style) {
 
 function makeAccessory(model, character, style) {
   const group = new T.Group()
-  const [x, y, z, neck, front] = faces[character]
+  const [x, y, z, neck, front] = faces[character] ?? faces['Main Character']
   if (style === 'Glasses') {
     const plum = 0x5c3769
     for (const s of [-1, 1]) {
@@ -314,7 +365,7 @@ function makeAccessory(model, character, style) {
     ball(group, 0xffbd45, 0, neck, front + 0.048, 0.099)
   } else if (style === 'Daisy') {
     group.position.set(x * 1.72, y + 0.266, z * 0.66)
-    if (character === 'Main Character' || character === 'Butko') group.position.set(0.57, 1.345, 0.376)
+    if (Object.hasOwn(bands, character)) group.position.set(0.57, 1.345, 0.376)
     if (character === 'Zip' || character === 'William') group.position.set(0.26, 1.51, 0.23)
     for (let i = 0; i < 8; i++) {
       const a = (i * Math.PI) / 4
@@ -342,4 +393,40 @@ export function dress(model, outfit) {
     parts.worn = outfit.accessory
     parts.accessory = makeAccessory(model, outfit.character, outfit.accessory)
   }
+}
+
+export function mrsKey() {
+  const toy = new T.Group()
+  const gold = 0xffc635
+  part(toy, 'shackle', 0xffe394, 0, 1.648, 0)
+  part(toy, 'cushion', 0xd78228, 0, 1.035, -0.028, 1.86, 1.55, 0.695)
+  part(toy, 'cushion', gold, 0, 1.073, 0.04, 1.86, 1.49, 0.679)
+  for (const s of [-1, 1]) {
+    ball(toy, 0x773c44, s * 0.43, 0.21, 0, 0.066, 0.26, 0.071)
+    ball(toy, 0xad4f6b, s * 0.43, 0.113, 0.063, 0.193, 0.12, 0.23)
+    ball(toy, gold, s * 1.028, 1.018, 0, 0.091, 0.294, 0.092).rotation.z = s * 0.87
+    ball(toy, 0xffefcb, s * 1.219, 1.179, 0, 0.135)
+    ball(toy, 0xff8a82, s * 0.61, 0.94, 0.384, 0.131, 0.079, 0.03)
+    part(toy, 'rim', 0x793f55, s * 0.422, 1.274, 0.41, 0.224, 0.225, 0.224).rotation.x = Math.PI / 2
+  }
+  eyes(toy, 0.422, 1.274, 0.397, 0.077)
+  ball(toy, 0x533244, 0, 1.16, 0.403, 0.141, 0.139, 0.04)
+  part(toy, 'keyhole', 0x533244, 0, 1.13, 0.418, 0.85)
+  part(toy, 'smile', black, 0, 0.703, 0.404, 2.44)
+  for (const s of [-1, 1])
+    part(toy, 'bowLoop', 0xf65077, -0.567 + s * 0.123, 1.809, 0.217, 0.742, 0.73, 0.752).rotation.z =
+      s * 0.265
+  ball(toy, 0xfff2d3, -0.567, 1.809, 0.274, 0.087)
+  return toy
+}
+
+export function toothbrush() {
+  const brush = new T.Group()
+  part(brush, 'brushHandle', 0x2aabbe, 0, 0, 0)
+  part(brush, 'cushion', 0xf889b4, -0.14, 0, 0, 0.31, 0.095, 0.135)
+  for (let i = 0; i < 5; i++)
+    part(brush, 'cushion', i % 2 ? 0xa9ffff : 0xffffff, -0.24 + i * 0.05, 0.094, 0, 0.044, 0.116, 0.107)
+  for (let i = 0; i < 5; i++)
+    ball(brush, 0xf4ffff, -0.23 + 0.05 * i, 0.153 + 0.024 * Math.sin(i * 4), 0.065, 0.044)
+  return brush
 }

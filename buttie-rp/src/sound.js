@@ -76,6 +76,14 @@ export function play(name) {
     for (const [i, pitch] of [392, 494, 587, 784].entries()) note(pitch, pitch, 0.22, 'sine', i * 0.095)
   } else if (['taco', 'pancakes', 'berry', 'cupcake', 'juice', 'apples', 'berries'].includes(name)) {
     for (let i = 0; i < 5; i++) note(400 + i * 85, 90, 0.091, 'triangle', i * 0.069, 0.17)
+  } else if (name === 'piano') {
+    for (const [i, n] of [0, 2, 4, 7, 9, 7, 4, 2, 0, 4, 7, 12].entries()) {
+      const pitch = 261.63 * 2 ** (n / 12)
+      note(pitch, pitch, 0.48, 'triangle', i * 0.295)
+      if (!(i % 3)) note(pitch * 0.5, pitch * 0.5, 0.76, 'sine', i * 0.295, 0.06)
+    }
+  } else if (name === 'brush') {
+    for (let i = 0; i < 13; i++) note(540, 1480, 0.096, 'sine', i * 0.27, 0.039)
   } else if (name === 'wash' || name === 'flush') {
     for (let i = 0; i < 9; i++) note(200 + i * 39, 560 + i * 46, 0.23, 'sine', i * 0.093)
   } else if (name === 'party') {

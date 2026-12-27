@@ -1,17 +1,24 @@
+import { paints, subjects, portrait, postcard, classWall } from './portraits.js'
+import { twinOf, toyName } from './family.js'
 import { icon } from './icons.js'
 import { play } from './sound.js'
 import { saveGrade, schoolKey, tunes } from './schoolwork.js'
 
 const $ = (selector) => document.querySelector(selector)
 export const paintingKey = 'buttie-class-art'
-const paints = ['#f74464', '#ffbc21', '#47bf84', '#24aaf3', '#9956d7', '#48223f']
 const names = ['Cherry', 'Sunshine', 'Mint', 'Sky', 'Grape', 'Plum']
 
-export function artDesk(sheet, report, work) {
+export function artDesk(sheet, report, work, group) {
   sheet(
     'Art studio',
     `
   <div id="artDesk">
+    <div id="artWall" aria-label="Class portraits">
+      <button class="cream" id="prevArt" aria-label="Previous artists">‹</button>
+      <div id="artCards"></div>
+      <button class="cream" id="nextArt" aria-label="Next artists">›</button>
+    </div>
+    <p id="portraitHint">Tap an artist to paint their portrait.${group.local ? '' : group.privateRoom ? ' Share your drawing with this private class.' : ' Portrait stamps appear on the class wall.'}</p>
     <canvas id="paper" width="760" height="266" aria-label="Draw on this paper with a finger or mouse"></canvas>
     <div id="paints">${paints.map((color, i) => `<button style="--paint:${color}" aria-label="${names[i]}" aria-pressed="${i === 0}" data-ink="${i}"></button>`).join('')}</div>
     <div class="classLinks">
@@ -19,6 +26,7 @@ export function artDesk(sheet, report, work) {
     <button class="cream" id="undoArt">Undo</button>
     <button class="cream" id="clearArt">Clear</button>
     <button class="gold" id="saveArt">Save picture</button>
+    ${group.privateRoom ? '<button class="blue" id="shareArt">Share with class</button>' : ''}
     <button class="cream" id="report">Subjects</button>
     </div>
     <p id="artHint" role="status">Use 3 colours and save your picture for an A+!</p>
@@ -57,6 +65,76 @@ export function artDesk(sheet, report, work) {
       button.setAttribute('aria-pressed', 'true')
     }
   }
+  const artists = [
+    twinOf(group.character),
+    ...subjects.filter((s) => s !== twinOf(group.character) && s !== group.character),
+  ]
+  const plushCards = artists.map((artist, i) => {
+    const start = subjects.indexOf(artist)
+    return { artist, subject: (start + 1 + ((group.day + i * 3) % (subjects.length - 1))) % subjects.length }
+  })
+  let offset = 0,
+    cards = plushCards
+  function renderWall() {
+    const row = $('#artCards')
+    row.replaceChildren()
+    const count = innerWidth < 530 ? 3 : 4
+    for (let i = 0; i < count; i++) {
+      const index = (offset + i) % cards.length
+      const card = cards[index]
+      const b = document.createElement('button')
+      b.className = 'pictureCard'
+      b.dataset.artist = card.artist
+      const paper = document.createElement('canvas')
+      paper.width = 304
+      paper.height = 144
+      classWall(paper, card, index)
+      b.append(paper, (card.id ? '★ ' : '') + toyName(card.artist))
+      b.title = paper.getAttribute('aria-label')
+      b.onclick = () => {
+        edit()
+        const n = stamps++ % 5
+        portrait(
+          ctx,
+          card.artist,
+          [380, 177, 583, 85, 675][n],
+          134,
+          n < 3 ? 220 : 143,
+          Math.sin(n * 4) * 0.12,
+        )
+        done()
+        if (!group.local && !group.privateRoom)
+          group.send('artBoard', { kind: 'portrait', choice: subjects.indexOf(card.artist) })
+      }
+      row.append(b)
+    }
+  }
+  renderWall()
+  for (const [id, direction] of [
+    ['#prevArt', -1],
+    ['#nextArt', 1],
+  ]) {
+    $(id).onclick = () => {
+      offset = (offset + direction * (innerWidth < 530 ? 3 : 4) + cards.length) % cards.length
+      renderWall()
+    }
+  }
+  if (!group.local)
+    group.watch((other) => {
+      cards = [...other, ...plushCards]
+      offset = 0
+      renderWall()
+    })
+  if (group.privateRoom)
+    $('#shareArt').onclick = () => {
+      const pixels = postcard(canvas)
+      if (!/[1-7]/.test(pixels)) {
+        $('#artHint').textContent = 'Paint something first!'
+        return
+      }
+      group.send('artBoard', { kind: 'picture', pixels })
+      $('#artHint').textContent = 'Sharing with this class until you leave Art.'
+    }
   function draw(event, dot = false) {
     if (stroke !== event.pointerId) return
     const box = canvas.getBoundingClientRect()
@@ -134,7 +212,7 @@ export function artDesk(sheet, report, work) {
       if (pixels[i + 3] === 255) palette.delete((pixels[i] << 16) | (pixels[i + 1] << 8) | pixels[i + 2])
     }
     const used = paints.length - palette.size
-    if (!used) {
+    if (!used && !pixels.some((v, i) => i % 4 === 3 && v > 0)) {
       $('#artHint').textContent = 'Add a little colour first!'
       return
     }

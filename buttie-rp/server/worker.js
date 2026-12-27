@@ -34,7 +34,7 @@ export default {
       // Older public villages can still be running while players are connected.
       // Start new matches with the extra cottages. Keep old tickets valid below.
       for (let i = 0; i < 24; i++) {
-        const name = 'public-v10-' + i
+        const name = 'public-v11-' + i
         url.pathname = '/' + name
         const response = await room(env, name).fetch(new Request(url, request))
         if (response.status !== 409) return response
@@ -89,10 +89,17 @@ export class Village extends DurableObject {
     clearTimeout(this.cleanup)
     const id = peer.player.id
     socket.addEventListener('message', ({ data }) => {
-      if (peer.socket !== socket || typeof data !== 'string' || data.length > 384 || ++peer.packets > 16)
+      if (
+        peer.socket !== socket ||
+        typeof data !== 'string' ||
+        data.length > (code ? 2200 : 384) ||
+        ++peer.packets > 16
+      )
         return
       try {
         const input = JSON.parse(data)
+        if (input?.action === 'artBoard') return this.visits.board.handle(peer, input, !!code)
+        if (data.length > 384) return
         if (input?.action === 'leave') return this.detach(peer, socket, true)
         this.visits.game.input(id, input, !!code && this.visits.peers.size === 1)
         peer.last = Date.now()

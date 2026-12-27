@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { bedtime, nightWindow } from './night.js'
 import { pieces } from './toys.js'
-import { furniture } from './house.js'
+import { bedFor, beds, sink, library, piano, furniture } from './house.js'
 
 // A cutaway playhouse. Batch the static Sculta pieces, keeping props that move separate.
 export function roomBuilder(group) {
@@ -167,12 +167,12 @@ export function makeInterior() {
     for (const s of [-1, 1]) ball(honey, x + s * (w / 2 + 0.4), y + 1.31, z + 0.35, 0.121)
   }
   // Honey floorboards and scalloped trim around the four rooms.
-  box(wood, 0, -0.39, 0, 16.58, 0.69, 12.58)
-  box(0xffbe78, 0, -0.18, 0, 16.43, 0.34, 12.42)
-  for (let i = 0; i < 24; i++) {
+  box(wood, 0, -0.39, 0.75, 36.58, 0.69, 14.08)
+  box(0xffbe78, 0, -0.18, 0.75, 36.43, 0.34, 13.92)
+  for (let i = 0; i < 27; i++) {
     const z = -5.75 + i * 0.5
-    for (let j = 0; j < 4; j++)
-      box([0xffcc89, 0xfcc27e, 0xffd697][(i + j * 7) % 3], -6 + j * 4, -0.052, z, 3.994, 0.095, 0.493)
+    for (let j = 0; j < 9; j++)
+      box([0xffcc89, 0xfcc27e, 0xffd697][(i + j * 7) % 3], -16 + j * 4, -0.052, z, 3.994, 0.095, 0.493)
   }
   for (let i = 0; i < 10; i++)
     for (let j = 0; j < 8; j++) {
@@ -186,14 +186,14 @@ export function makeInterior() {
     box(wall, 4 * s, 2.09, -6.12, 8.06, 4.18, 0.27)
     box(white, 4 * s, 4.2, -6.12, 8.09, 0.16, 0.36)
     box(vanilla, 4 * s, 0.23, -5.95, 8.02, 0.46, 0.17)
-    box(wall, 8.08 * s, 1.56, -3.04, 0.26, 3.15, 6.17)
-    box(white, 8.08 * s, 3.15, -3.04, 0.34, 0.16, 6.27)
-    box(s < 0 ? 0xf9bb8a : 0xf99e65, 8.08 * s, 0.68, 3, 0.26, 1.42, 6.17)
-    box(vanilla, 8.08 * s, 1.4, 3, 0.33, 0.13, 6.17)
-    box(s < 0 ? 0xfcab98 : mint, s * 5.45, 0.78, 0, 5.1, 1.56, 0.26)
-    box(vanilla, s * 5.45, 1.56, 0, 5.14, 0.135, 0.33)
-    box(wood, s * 4.74, 0.19, 6, 6.56, 0.41, 0.22)
-    box(vanilla, s * 4.74, 0.44, 6, 6.6, 0.105, 0.29)
+    box(wall, 18.08 * s, 1.56, -3.04, 0.26, 3.15, 6.17)
+    box(white, 18.08 * s, 3.15, -3.04, 0.34, 0.16, 6.27)
+    box(s < 0 ? 0xf9bb8a : 0xf99e65, 18.08 * s, 0.68, 3, 0.26, 1.42, 6.17)
+    box(vanilla, 18.08 * s, 1.4, 3, 0.33, 0.13, 6.17)
+    box(s < 0 ? 0xfcab98 : mint, s * 6.95, 0.78, 0, 8.1, 1.56, 0.26)
+    box(vanilla, s * 6.95, 1.56, 0, 8.14, 0.135, 0.33)
+    box(wood, s * 9.74, 0.19, 7.5, 16.56, 0.41, 0.22)
+    box(vanilla, s * 9.74, 0.44, 7.5, 16.6, 0.105, 0.29)
     for (let i = 0; i < 13; i++)
       for (let j = 0; j < 5; j++) {
         const x = s * (0.49 + i * 0.59)
@@ -277,7 +277,132 @@ export function makeInterior() {
       i === 4 ? -0.24 : 0,
     )
   plant(-0.93, 2.89, -5.72, 0.62)
-  plant(-7.3, 0, -1.01, 1.16)
+  // Two side wings. Leave archways open at both ends of each passage.
+  for (const s of [-1, 1]) {
+    const trim = s < 0 ? violet : aqua
+    box(s < 0 ? 0xffbad5 : 0x93dcdc, s * 9.5, 2.09, -6.12, 3, 4.18, 0.27)
+    box(s < 0 ? 0xa2a0ed : 0xffc073, s * 14.5, 2.09, -6.12, 7, 4.18, 0.27)
+    box(white, s * 13, 4.2, -6.12, 10, 0.16, 0.36)
+    box(trim, s * 11, 1.35, -4.3, 0.24, 2.7, 3.4)
+    box(vanilla, s * 11, 2.73, -4.3, 0.32, 0.13, 3.42)
+    box(trim, s * 15.8, 0.87, 0, 4.4, 1.74, 0.26)
+    box(vanilla, s * 15.8, 1.77, 0, 4.42, 0.13, 0.34)
+    windowAt(s * 15.45, 2.58, 2.51)
+    rug(s * 12.26, 0, 1.11, 1.18, trim, vanilla)
+    put('star', lemon, s * 12.26, 0.115, 0, 0.98, 0.98, 0.23, -Math.PI / 2)
+    for (let i = 0; i < 5; i++) {
+      const x = s * (11.49 + i * 0.458)
+      put(
+        'star',
+        i % 2 ? lemon : white,
+        x,
+        3.62 - 0.48 * Math.sin(i * 0.785),
+        -5.89,
+        0.32,
+        0.32,
+        0.21,
+        0,
+        0,
+        i,
+      )
+    }
+    const bed = beds[s < 0 ? 1 : 2]
+    rug(bed.x, -3.18, 2.44, 2.76, s < 0 ? 0x7176cc : 0xff9d64, white)
+    soft(wood, bed.x, 0.46, bed.z, bed.w, 0.78, bed.d)
+    soft(trim, bed.x, 1.04, -5.55, 3.52, 1.98, 0.28)
+    soft(white, bed.x, 0.87, bed.z, 3.28, 0.49, 4.07)
+    for (const n of [-1, 1]) soft(vanilla, bed.x + 0.71 * n, 1.27, -4.88, 1.46, 0.48, 0.89, 0.26)
+    soft(trim, bed.x, 1, -3.02, 3.43, 0.61, 2.99)
+    soft(s < 0 ? pink : mint, bed.x, 1.26, -4.05, 3.45, 0.27, 0.39)
+    for (let i = -1; i <= 1; i++)
+      for (let j = 0; j < 3; j++)
+        put(
+          'star',
+          (i + j) % 2 ? lemon : white,
+          bed.x + i * 0.83,
+          1.319,
+          -3.49 + j * 0.74,
+          0.46,
+          0.46,
+          0.095,
+          -Math.PI / 2,
+          0.27 * i,
+        )
+    plant(12.05 * s, 0, -5.24)
+    rug(s * 14.61, 4.12, 2.88, 2.26, s < 0 ? mint : pink, white)
+    plant(s * 17.38, 0, 5.92)
+  }
+  windowAt(-9.18, 2.43, 2.01)
+  rug(-9.27, -3.2, 1.25, 1.94, pink, vanilla)
+  for (let i = 0; i < 4; i++)
+    for (let j = 0; j < 8; j++)
+      box((i + j) % 2 ? 0xa4e4e6 : 0xe9fff6, 8.36 + i * 0.75, -0.021, -5.625 + j * 0.75, 0.74, 0.068, 0.736)
+  // Sink, mirror, taps and a cup of toothbrushes.
+  const sx = sink.x
+  soft(aqua, sx, 0.59, -5.18, 2.36, 1.17, 1.38)
+  soft(white, sx, 1.2, -5.18, 2.48, 0.21, 1.52)
+  disc(blue, sx, 1.32, -5.07, 0.71, 0.054, 0.43)
+  rim(white, sx, 1.35, -5.07, 0.81, 0.62, 0.49)
+  disc(honey, sx, 1.61, -5.6, 0.074, 0.64, 0.074)
+  soft(honey, sx, 1.89, -5.37, 0.154, 0.16, 0.56)
+  rim(honey, sx, 2.91, -5.785, 0.89, 1, 0.92, Math.PI / 2)
+  ball(0xc3eeff, sx, 2.91, -5.785, 0.805, 0.833, 0.062)
+  for (let i = 0; i < 2; i++)
+    soft(white, sx - 0.36 + i * 0.21, 3.04, -5.717, 0.075, 0.68 - 0.23 * i, 0.026, 0, 0, -0.64)
+  put('tub', rose, sx + 0.924, 1.521, -5.16, 0.19, 0.425, 0.19)
+  for (const s of [-1, 1]) {
+    box(s < 0 ? blue : lemon, sx + 0.924 + s * 0.086, 1.824, -5.16, 0.082, 0.658, 0.092, 0, 0, -s * 0.162)
+    soft(white, sx + 0.924 + s * 0.131, 2.09, -5.12, 0.117, 0.17, 0.12)
+  }
+  // Library shelves, a big open book and a reading cushion.
+  const lx = library.x
+  box(dark, lx, 1.17, 0.54, 4.39, 2.3, 0.22)
+  for (let j = 0; j < 3; j++) {
+    box(wood, lx, 0.12 + j * 1.092, 0.97, 4.44, 0.19, 1.32)
+    if (j === 2) break
+    for (let i = 0; i < 13; i++) {
+      const h = 0.63 + 0.23 * Math.sin(i + j * 3)
+      box(
+        [aqua, lemon, blue, pink, rose][(i + j) % 5],
+        lx - 1.89 + i * 0.31,
+        0.22 + j * 1.092 + h / 2,
+        1.04,
+        0.28,
+        h,
+        0.72,
+      )
+      box(white, lx - 1.89 + i * 0.31, 0.39 + j * 1.092, 1.41, 0.2, 0.043, 0.04)
+    }
+  }
+  for (const s of [-1, 1]) {
+    soft(wood, lx + s * 2.15, 1.14, 0.91, 0.16, 2.34, 1.45)
+    put('bookPage', vanilla, lx, 2.42, 1.12, s, 1, 1)
+  }
+  soft(rose, -16.65, 0.23, 4.79, 1.91, 0.54, 1.56, 0, 0.25)
+  // Upright piano with ivory keys and a music stand.
+  const px = piano.x
+  soft(0x65395f, px, 1.13, 0.804, 4.28, 2.24, 1.28)
+  box(wood, px, 1.076, 1.866, 4.26, 0.268, 1.18)
+  for (let i = 0; i < 14; i++) {
+    box(white, px - 1.95 + i * 0.3, 1.265, 1.914, 0.286, 0.164, 1.006)
+    if (![2, 6].includes(i % 7)) box(0x331d3b, px - 1.8 + i * 0.3, 1.408, 1.717, 0.162, 0.187, 0.624)
+  }
+  for (const s of [-1, 1]) {
+    soft(0x65395f, px + s * 1.918, 0.56, 2, 0.272, 1.12, 0.37)
+    box(vanilla, px + s * 0.493, 1.918, 1.493, 0.96, 0.96, 0.061, -0.19)
+    for (let i = 0; i < 4; i++)
+      box(dark, px + s * 0.493, 1.74 + i * 0.137, 1.59 - i * 0.027, 0.74, 0.029, 0.03, -0.19)
+  }
+  const music = new T.Group()
+  home.add(music)
+  const notes = roomBuilder(music)
+  for (let i = 0; i < 5; i++) {
+    const x = px - 1.48 + i * 0.74,
+      y = 2.76 + 0.32 * Math.cos(i * 4)
+    notes.put('bead', i % 2 ? rose : aqua, x, y, 1.09, 0.161, 0.119, 0.101)
+    notes.put('panel', i % 2 ? rose : aqua, x + 0.125, y + 0.235, 1.09, 0.074, 0.49, 0.084)
+  }
+  notes.finish()
   // Bathroom, with a tank, hinged lid, gold tap and a rubber duck in the foam.
   rug(4.58, -2.22, 1.7, 0.78, 0x4ab9d6, white)
   const x = loo.x
@@ -383,7 +508,11 @@ export function makeInterior() {
   function animate(player, t, darkness) {
     quilt.visible = player.activity === 'sleep'
     quilt.scale.y = 1 + 0.025 * Math.sin(t * 2.35)
-    sleep(quilt.visible, t, darkness)
+    const pillow = bedFor(player)
+    quilt.position.x = pillow.x
+    sleep(quilt.visible, t, darkness, pillow)
+    music.visible = player.activity === 'piano'
+    music.position.y = 0.23 * Math.sin(t * 7)
     for (const pane of panes) pane.material.opacity = darkness
     const snack = menu[player.activity]
     for (const food of Object.values(menu)) food.userData.second.visible = food.visible = snack === food
