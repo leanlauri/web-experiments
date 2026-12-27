@@ -1846,8 +1846,16 @@ dialog:has(#lessons) #close {
   #hud .stats {
     font-size: 13px;
   }
-  #hud .stats #mode:not(.reconnecting) {
-    display: none;
+  #hud .stats #mode {
+    position: fixed;
+    bottom: 8px;
+    left: var(--gap);
+  }
+}
+@media (max-height: 360px) {
+  #hud #stick {
+    width: 72px;
+    height: 72px;
   }
 }
 @media (max-width: 550px) {
