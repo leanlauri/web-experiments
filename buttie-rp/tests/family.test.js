@@ -2,12 +2,12 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Game, step } from '../src/village.js'
 import { rooms, openFloor, interaction, bedFor } from '../src/house.js'
-import { newcomers, twinOf } from '../src/family.js'
+import { newcomers, twinOf, siblingsOf, sleepingBags } from '../src/family.js'
 import { classmates } from '../src/classGames.js'
 import { clubRound, clubs } from '../src/clubs.js'
 import { subjects, width, height } from '../src/portraits.js'
 import { ArtBoard } from '../server/artBoard.js'
-import { dayLength } from '../src/daylight.js'
+import { cycle, dayLength } from '../src/daylight.js'
 function input(g, p, action, options = {}) {
   g.input(p.id, { dx: 0, dz: 0, action, ...options })
 }
@@ -56,7 +56,7 @@ test('All room destinations connect by open floor. A room shortcut cannot take y
     for (let i = 0; i < 8; i++) g.tick()
   }
   input(g, p, 'room', { choice: 900 })
-  assert.ok(p.playroom)
+  assert.equal(p.x, rooms.at(-1)[2])
   input(g, p, 'room', { choice: 1 })
   input(g, p, 'stink')
   input(g, p, 'use')
@@ -178,4 +178,82 @@ test('A private picture is a fixed palette grid, visible only to pupils in Art u
   assert.deepEqual(b.messages.at(-1), [])
   board.handle(b, { kind: 'portrait', choice: 2 }, false)
   assert.equal(b.messages.at(-1)[0].subject, 2)
+})
+
+test('The four siblings stay together regardless of which one is selected', () => {
+  const members = ['Main Character', 'Butko', 'Butmin', 'Butsley']
+  for (const member of members)
+    assert.deepEqual(new Set([member, twinOf(member), ...siblingsOf(member)]), new Set(members))
+})
+
+test('Mrs. Key takes volunteers at school and both twins need a snack, play and rest in order', () => {
+  const g = new Game(),
+    p = g.addPlayer()
+  input(g, p, 'volunteer')
+  assert.equal(p.care, undefined)
+  input(g, p, 'goSchool')
+  input(g, p, 'volunteer')
+  assert.equal(p.care, 0)
+  assert.equal(p.attended, 0)
+  input(g, p, 'disco')
+  assert.equal(p.care, 0)
+  input(g, p, 'room', { choice: 3 })
+  input(g, p, 'use', { food: 'taco' })
+  assert.equal(p.care, 1)
+  input(g, p, 'playroom')
+  input(g, p, 'train')
+  assert.equal(p.care, 2)
+  input(g, p, 'camp', { kind: 'Bao Bun' })
+  assert.equal(p.camp.guest, 'Bao Bun')
+  input(g, p, 'lightsOut')
+  assert.equal(p.care, 3)
+  assert.ok(sleepingBags(p))
+  assert.ok(g.time > dayLength)
+  g.time = cycle - step
+  g.tick()
+  assert.equal(p.camp, undefined)
+  assert.equal(p.activity, '')
+})
+
+test('Family fun from the outdoor menu takes everyone to the new room', () => {
+  for (const action of ['picnic', 'disco']) {
+    const g = new Game(),
+      p = g.addPlayer()
+    input(g, p, action)
+    assert.equal(p.activity, action)
+    assert.ok(p.inside && p.x > 18)
+    assert.equal(interaction(p).action, 'family')
+  }
+})
+
+test('All cottages support family sleepovers. Guests cannot skip school or move a shared clock', () => {
+  for (const choice of [undefined, 0, 1, 2, 3]) {
+    const g = new Game(),
+      p = g.addPlayer()
+    if (choice !== undefined) input(g, p, 'visit', { choice })
+    input(g, p, 'camp', { kind: 'mystery' })
+    assert.equal(p.camp, undefined)
+    input(g, p, 'camp')
+    assert.equal(p.visit, choice)
+    assert.ok(p.camp)
+    input(g, p, 'lightsOut')
+    assert.ok(sleepingBags(p))
+    assert.equal(g.time, 0)
+    g.time = dayLength - step
+    g.tick()
+    assert.ok(p.sling)
+    assert.equal(p.camp, undefined)
+  }
+  const g = new Game(),
+    p = g.addPlayer()
+  g.addPlayer()
+  input(g, p, 'goSchool')
+  input(g, p, 'volunteer')
+  input(g, p, 'camp', { kind: 'Bear' })
+  input(g, p, 'lightsOut')
+  assert.ok(sleepingBags(p))
+  assert.equal(g.time, 0)
+  input(g, p, 'use')
+  input(g, p, 'endCamp')
+  assert.equal(p.camp, undefined)
 })

@@ -146,7 +146,7 @@ function cottage(x, z, r, color, glass) {
   const home = new T.Group()
   home.position.set(x, 0, z)
   home.rotation.y = Math.atan2(-x, -z)
-  home.scale.setScalar(r / 2)
+  home.scale.set(r * 0.547, r * 0.595, r * 0.547)
   const { put, sphere, cube, ring, trunk, finish } = garden(home)
   const cream = 0xffe7b0,
     wood = 0x884433,

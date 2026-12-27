@@ -1891,8 +1891,7 @@ dialog:has(#lessons) #close {
   font: 800 16px 'Nunito';
   margin: -7px 0 0;
 }
-#characters [data-character]:last-child,
-#floorPlan button:last-child {
+#characters [data-character]:last-child {
   grid-column: 1/-1;
 }
 #floorPlan {
@@ -2101,5 +2100,88 @@ dialog:has(#pair) h2 {
   }
   #lessons .clubTask .drawing svg {
     width: 32px;
+  }
+}
+
+#teacher small {
+  display: block;
+  color: #873753;
+  font-size: 0.9em;
+}
+#content #teacher #helpers {
+  width: auto;
+  flex: none;
+  font-size: clamp(14px, 2vw, 18px);
+  height: 36px;
+  padding: 0 0.6em;
+  border-width: 2px;
+}
+#quietCorner:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.25em 0.6em;
+}
+#quietCorner canvas,
+#content .guests canvas {
+  width: 2.2em;
+  height: 2.2em;
+  flex-shrink: 0;
+}
+.lineUp {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+  width: 100%;
+  color: #773861;
+  font: 800 clamp(12px, 3vw, 16px)/1.1 'Nunito';
+}
+.lineUp span {
+  width: min(21%, 82px);
+  min-width: 0;
+}
+.lineUp canvas {
+  width: 100%;
+  display: block;
+}
+#content .familyLine {
+  background: #ffebb0;
+  padding: 10px 12px;
+  border-radius: 17px;
+}
+#content .familyLine b {
+  color: #94395c;
+}
+#content:has(#roomCamp) #floorPlan button,
+#content .guests button {
+  height: clamp(40px, 6.6vh, 52px);
+}
+@media (max-width: 550px) {
+  #teacher {
+    gap: 4px;
+    padding: 5px;
+  }
+  #lessons #teacher svg {
+    display: none;
+  }
+  #content .guests button {
+    font-size: 15px;
+  }
+  #quietCorner:not([hidden]) {
+    bottom: 21%;
+    max-width: 62%;
+  }
+}
+
+@media (max-width: 550px) {
+  #hud.inside.playing #tip {
+    top: max(202px, 26%);
+    width: 90%;
+  }
+  #hud.inside:not(.playing) #tip {
+    top: auto;
+    bottom: 30%;
+    width: 90%;
+    font-size: 15px;
   }
 }

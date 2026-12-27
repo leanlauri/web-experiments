@@ -56,8 +56,9 @@ try {
     'Read a story',
     'Play the piano',
     'Meet Butsley',
+    'Family fun',
   ]
-  for (const i of [1, 4, 5, 6, 7, 0, 2, 3, 8]) {
+  for (const i of [1, 4, 5, 6, 7, 0, 2, 3, 9, 8]) {
     await a.locator('#trail', { hasText: 'Rooms' }).tap()
     const choice = a.locator('[data-room="' + i + '"]')
     assert.equal(await choice.textContent(), rooms[i][0])
@@ -70,7 +71,7 @@ try {
       else await prompt.waitFor({ state: 'hidden' })
     }
   }
-  console.log('Wardrobe, twins, all nine room shortcuts, extra beds, brushing, story and piano passed')
+  console.log('Wardrobe, twins, all ten room shortcuts, extra beds, brushing, story and piano passed')
   await click(a, '#schoolDay', '#attend')
   await a.locator('#teacher', { hasText: "Okay class, we've got some new characters." }).waitFor()
   await click(a, '#clubs')
@@ -111,10 +112,44 @@ try {
   )
   await click(a, '#report')
   await picture.waitFor({ state: 'detached' })
-  await click(a, '#close', '#menu', '#exit')
-  await click(b, '#close', '#menu', '#exit')
-  assert.deepEqual(errors, [])
   console.log('Private portrait received by a second player and removed on leaving Art')
+  await click(a, '#classRun')
+  await a.locator('#quietCorner', { hasText: 'Bear' }).waitFor()
+  await a.waitForSelector('#quietCorner canvas')
+  await click(b, '#report', '#helpers')
+  await b
+    .locator('.familyLine', { hasText: 'Who wants to look after Butmin and Butsley together?' })
+    .waitFor()
+  await click(b, '#volunteer')
+  await b.locator('#use', { hasText: 'Family fun' }).waitFor()
+  for (const name of ['Butko', 'Butmin', 'Butsley']) await b.locator('.name', { hasText: name }).waitFor()
+  await click(b, '#use', '[data-family=picnic]')
+  await b.locator('#tip', { hasText: '1/3' }).waitFor()
+  await click(b, '#menu', '#exit', '#skip', '#continueGame')
+  await b.locator('#use', { hasText: 'Family fun' }).waitFor()
+  await click(b, '#use')
+  await b.locator('#content', { hasText: 'Play together' }).waitFor()
+  await click(b, '[data-family=disco]')
+  await b.locator('#tip', { hasText: '2/3' }).waitFor()
+  await click(b, '#trail', '#roomCamp', '[data-guest="Bear"]')
+  await b.locator('#friends', { hasText: 'Sleepover' }).waitFor()
+  await b.locator('.name', { hasText: 'Bear' }).waitFor()
+  await click(b, '#friends', '[data-family=lightsOut]')
+  await b.locator('#tip', { hasText: 'Thank you for looking after' }).waitFor()
+  await b.locator('#use', { hasText: 'Wake up' }).waitFor()
+  await b.locator('#clock', { hasText: 'Day' }).waitFor()
+  await click(b, '#use')
+  await b.locator('#use', { hasText: 'Sleepover' }).waitFor()
+  await click(b, '#friends', '[data-family=endCamp]')
+  await b.locator('#friends', { hasText: 'Friends & trips' }).waitFor()
+  await click(a, '#use', '#hunt')
+  await a.locator('#quietCorner', { hasText: 'Bao Bun' }).waitFor()
+  await click(a, '#menu', '#exit')
+  await click(b, '#menu', '#exit')
+  assert.deepEqual(errors, [])
+  console.log(
+    'Bear and Bao Bun timeouts, volunteering, Continue, both twins and a sleepover without changing shared time passed',
+  )
 } finally {
   await browser.close()
 }

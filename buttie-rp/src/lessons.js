@@ -8,6 +8,7 @@ import {
   readWork,
   reportCard,
 } from './schoolwork.js'
+import { askFamily, question as careQuestion } from './familyMenu.js'
 import { fridayDesk } from './friday.js'
 import { icon } from './icons.js'
 import { clubDesk } from './clubDesk.js'
@@ -35,6 +36,8 @@ export function startLessons({
   day,
   artClass,
   roster,
+  progress,
+  care,
   run,
   work: attend,
   status,
@@ -94,7 +97,7 @@ export function startLessons({
     sheet(
       remote ? 'Remote learning' : 'Forest School',
       `
-      ${remote ? '' : `<div id="teacher" role="status">${icon('mrsKey')}<span><b>Mrs. Key</b> ${greeting ? welcome : 'Welcome back! Try ' + clubs[Object.keys(clubs)[day() % Object.keys(clubs).length]].name + ' today.'}</span></div>`}
+      ${remote ? '' : `<div id="teacher" role="status">${icon('mrsKey')}<span><b>Mrs. Key</b> ${greeting ? welcome : 'Welcome back! Try ' + clubs[Object.keys(clubs)[day() % Object.keys(clubs).length]].name + ' today.'}</span><button class="pink" id="helpers">${progress === undefined ? 'Help out' : progress < 3 ? 'Twins · ' + progress + '/3' : 'Help again'}</button></div>`}
       ${
         friday()
           ? '<div class="classLinks"><button id="fridayFun" class="pink" data-icon="party">Friday fun!</button></div>'
@@ -116,6 +119,14 @@ export function startLessons({
     for (const button of document.querySelectorAll('[data-subject]')) {
       const i = Number(button.dataset.subject)
       button.onclick = () => (earned(scores, i) ? stamp(i) : question(i))
+    }
+    if (!remote) {
+      if (progress === undefined)
+        $('#teacher span').insertAdjacentHTML('beforeend', `<small>${careQuestion}</small>`)
+      $('#helpers').onclick = () => {
+        if (progress < 3) return care('den')
+        askFamily(sheet, report, () => care('volunteer'), progress)
+      }
     }
     greeting = false
     $('#clubs').onclick = more

@@ -7,7 +7,7 @@ import { defaultName } from '../src/profile.js'
 export const gracePeriod = returnWindowMs
 
 // Keep existing tickets valid when Quick Play starts using a new village layout.
-const version = 11
+const version = 12
 export const quickRooms = Array.from({ length: 24 }, (_, i) => 'public-v' + version + '-' + i)
 export function canResume(name) {
   if (/^[A-HJ-NP-Z2-9]{6}$/.test(name)) return true

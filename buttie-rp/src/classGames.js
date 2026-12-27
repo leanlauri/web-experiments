@@ -233,13 +233,19 @@ function rush(room, pupils, time, dt) {
   room.round = round
 }
 
+const first = ['Angry Rainbow', 'Bear', 'Bao Bun']
+const breakOrder = [...first, ...classmates.filter((name) => !first.includes(name))].map((name) =>
+  classmates.indexOf(name),
+)
+
 // The whole class sees the same short breaks. A seated child can't be It,
 // collect a star or be picked as the next delivery.
 function quietCorner(room, time) {
   const elapsed = time - room.start
-  const turn = Math.floor(elapsed / 26)
-  const child = (classmates.length - 1 + turn * 5) % classmates.length
-  const onBreak = elapsed % 26 >= 4 && elapsed % 26 < 10
+  const turn = Math.floor(elapsed / 12)
+  // Start with the three new plushies, with a different first seat for each game.
+  const child = breakOrder[(turn + (room.firstSeat ?? 0)) % breakOrder.length]
+  const onBreak = elapsed % 12 >= 4 && elapsed % 12 < 10
   room.bots.forEach((bot, i) => {
     if (!onBreak || i !== child) {
       if (bot.rest) {
@@ -279,7 +285,11 @@ export function updateGames(rooms, players, time, dt) {
       delete rooms[mode]
       continue
     }
-    const room = (rooms[mode] ??= { start: time, bots: classmates.map((_, i) => runner(i, time)) })
+    const room = (rooms[mode] ??= {
+      start: time,
+      firstSeat: { tag: 1, hunt: 2, dance: 2, rush: 1, mail: 0 }[mode],
+      bots: classmates.map((_, i) => runner(i, time)),
+    })
     // Continue games saved before the class grew.
     while (room.bots.length < classmates.length) room.bots.push(runner(room.bots.length, time))
     quietCorner(room, time)

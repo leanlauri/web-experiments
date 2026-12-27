@@ -203,7 +203,7 @@ test('Sliding along furniture cannot push a player across a room or outside the 
     game.input(p.id, { dx: Math.sin(i * 12.39), dz: Math.cos(i * 17.84) })
     for (let j = 0; j < 20; j++) {
       game.tick()
-      assert.ok(p.speed <= 4.301 && Math.abs(p.x) < 17.27 && p.z > -5.33 && p.z < 6.73)
+      assert.ok(p.speed <= 4.301 && p.x > -17.27 && p.x < 27.27 && p.z > -5.33 && p.z < 6.73)
       for (const item of furniture)
         assert.ok(Math.abs(item.x - p.x) > item.w / 2 || Math.abs(item.z - p.z) > item.d / 2)
     }

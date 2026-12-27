@@ -1,3 +1,4 @@
+import { familyMenu } from './familyMenu.js'
 import { neighbours } from './house.js'
 import { seasons, nextDay } from './daylight.js'
 import { schoolStatus } from './attendance.js'
@@ -22,9 +23,12 @@ export function plans(s, p, modal, travel, choice) {
           b.dataset.friend === undefined ? undefined : Number(b.dataset.friend),
         )
     }
+    if ($('#planCamp')) $('#planCamp').onclick = () => familyMenu(s, p, modal, travel, true)
+    if ($('#familyFun')) $('#familyFun').onclick = () => familyMenu(s, p, modal, travel)
     if ($('#allFriends')) $('#allFriends').onclick = friends
     if ($('#calendar')) $('#calendar').onclick = dates
   }
+  const family = `<div class="plans"><button class="pink" id="familyFun" data-icon="heart">Family fun</button><button class="blue" id="planCamp" data-icon="moon">Sleepover</button></div>`
   const back = '<button class="cream" id="allFriends" data-icon="heart">Friends &amp; trips</button>'
   const calendar = '<button class="cream" id="calendar" data-icon="calendar">Calendar</button>'
   function friends() {
@@ -32,7 +36,8 @@ export function plans(s, p, modal, travel, choice) {
       'Friends & trips',
       `
       <strong class="season">${heading}</strong>
-      <p>${free ? 'Pick a friend for a playdate or sleepover!' : 'Visit a friend today. Plan a playdate or sleepover for the weekend or half-term.'}</p>
+      ${family}
+      <p>${free ? 'Pick a friend for a playdate or sleepover!' : 'Visit a friend or host a family sleepover today.'}</p>
       <div class="plans">${neighbours.map(({ name }, i) => `<button class="${colors[i]}" data-host="${i}" data-icon="house">${name}</button>`).join('')}</div>
       ${halfTerm ? '<button class="gold" id="trips" data-icon="plane">Go on holiday</button>' : '<p>Travel to Finland or Spain during half-term.</p>'}
       ${calendar}`,
@@ -75,8 +80,9 @@ export function plans(s, p, modal, travel, choice) {
             : `<button class="blue" data-go="sleepover" data-friend="${i}" data-icon="moon">Sleepover</button>`
         }
         <p>${sleepover ? 'Play together, then choose Lights out to snuggle up for the night.' : 'The playroom has a train, books, a tent and lots of toys!'}</p>`
-          : '<p>Playdates and sleepovers start at the weekend. You can also have them on half-term days!</p>'
+          : '<p>Visit to start a family sleepover here. Playdates are on weekends and half-terms.</p>'
       }
+      ${here && !free ? family : ''}
       ${back}`,
     )
   }

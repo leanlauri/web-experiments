@@ -1,5 +1,7 @@
 import './style.css'
-import { twinName } from './family.js'
+import { twinName, tasks } from './family.js'
+import { familyMenu } from './familyMenu.js'
+import { portrait } from './portraits.js'
 import { countdown, daylight, isFriday } from './daylight.js'
 import { schoolStatus, schoolYaw } from './attendance.js'
 import { classmates } from './classGames.js'
@@ -145,6 +147,7 @@ function help() {
     <p>Monday to Friday is school time! Tap the day or press L to have breakfast with ${companion()}. Choose Skip school after breakfast and the slingshot sends you both to school for a six-second time out!</p>
     <p>Before sunset, try one question, make art, play music or run with the class. Remote learning in your playroom counts too. Miss the last bell and the slingshot comes for you. Weekends are free!</p>
     <p>Follow the yellow signs to Forest School. Earn any three A+ grades for your certificate! Try Maths, Reading, Nature, Art or Music. Open More activities for Mrs. Key’s club and Class post. You can also play Class tag, Star hunt and Freeze dance with the whole class. Your plush has a white ring.</p>
+    <p>Mrs. Key needs helpers! Choose Help out at school, then share a snack, play and tuck in Butmin and Butsley. Find Family fun and Sleepover under Friends &amp; trips.</p>
     <p>Tap My door to find your cottage. Pick Rooms inside to visit the bedrooms, play piano, read a book or brush your teeth. Pick a snack at the table, or take a bath to freshen up.</p>
     <p>Use Friends &amp; trips (V) to find a friend’s house. Plan a playdate or sleepover on weekends and half-terms. On half-term days you can fly to Finland or Spain. Look for snow in Finland in winter!</p>
     <p>Each day has six hours of sunshine. Each hour takes one real minute. Night lasts 40 seconds.</p>
@@ -396,6 +399,8 @@ function study(p, remote = false) {
     friday: () => isFriday(session.frame.time),
     twin: companion(),
     roster: characters.join('|'),
+    progress: p.care,
+    care: travel,
     day: () => schoolStatus(pupil(), session.frame.time).day,
     artClass: {
       character: p.character,
@@ -431,8 +436,9 @@ function study(p, remote = false) {
 function floorPlan() {
   modal(
     'Where shall we go?',
-    `<div id="floorPlan">${rooms.map(([name, icon], i) => `<button data-room="${i}" class="${['pink', 'blue', 'green', 'gold'][i % 4]}" data-icon="${icon}">${name}</button>`).join('')}</div><p>Walk between rooms, or pick one to hop there together.</p>`,
+    `<div id="floorPlan">${rooms.map(([name, icon], i) => `<button data-room="${i}" class="${['pink', 'blue', 'green', 'gold'][i % 4]}" data-icon="${icon}">${name}</button>`).join('')}</div><button id="roomCamp" class="blue" data-icon="moon">Sleepover</button>`,
   )
+  $('#roomCamp').onclick = () => familyMenu(session, pupil(), modal, travel, true)
   for (const b of content.querySelectorAll('[data-room]'))
     b.onclick = () => travel('room', undefined, Number(b.dataset.room))
 }
@@ -741,8 +747,11 @@ function online(s, mode, visit, save) {
         }
         if (arrived) {
           const caption = $('#teacher span')
-          if (caption) caption.textContent = 'Mrs. Key · ' + welcomeClass()
-          else if (me.classroom) tip('Mrs. Key · ' + welcomeClass(), 3600)
+          if (caption) {
+            const prompt = caption.querySelector('small')
+            caption.textContent = 'Mrs. Key · ' + welcomeClass()
+            if (prompt) caption.append(prompt)
+          } else if (me.classroom) tip('Mrs. Key · ' + welcomeClass(), 3600)
         }
       }
       if (me?.visit === undefined && me?.toys?.gallery) s.gallery = me.toys.gallery
@@ -891,6 +900,7 @@ function act(action) {
     return
   }
   if (action === 'timetable') return timetable()
+  if (action === 'friends' && p.camp) return familyMenu(session, p, modal, travel)
   if (action === 'friends') return plans(session, p, modal, travel, p.visit)
   if (p.trip) {
     if (action === 'home' || action === 'trail') return travel('village')
@@ -905,6 +915,7 @@ function act(action) {
   if (action === 'use') {
     const target = interaction(p, p.twin, session.frame.time)
     if (!target) return
+    if (target.action === 'family') return familyMenu(session, p, modal, travel)
     if (target.action === 'knock') return plans(session, p, modal, travel, target.choice)
     if (target.action === 'school') return study(p)
     if (target.action === 'explore') return forestMenu(p)
@@ -1075,6 +1086,7 @@ function loop(s, now) {
   if (p.inside !== s.inside || p.playroom !== s.playroom || p.trip !== s.trip) {
     $('#fullscreen').hidden = $('#toys').hidden = !p.playroom
     hud.classList.toggle('playing', p.playroom)
+    hud.classList.toggle('inside', p.inside)
     s.playroom = p.playroom
     s.inside = p.inside
     s.trip = p.trip
@@ -1152,7 +1164,11 @@ function loop(s, now) {
     rest.hidden = !(bench >= 0)
     if (!rest.hidden) {
       const reason = classmates[bench] + ' · Time out · ' + frame.games[c.mode].bots[bench].rest
-      if (rest.textContent !== reason) rest.textContent = reason
+      if (rest.textContent !== reason) {
+        rest.innerHTML = '<canvas width="100" height="100"></canvas><span></span>'
+        portrait(rest.firstElementChild.getContext('2d'), classmates[bench], 50, 50, 94)
+        rest.lastElementChild.textContent = reason
+      }
     }
     const message =
       state === 'sling'
@@ -1172,6 +1188,7 @@ function loop(s, now) {
   $('#friends').hidden = !!state
   const plansLabel =
     p.trip ||
+    (p.camp && 'Sleepover') ||
     (host
       ? (p.visitKind === 'sleepover' ? 'Sleepover' : p.visitKind === 'playdate' ? 'Playdate' : 'Visit') +
         ' · ' +
@@ -1253,6 +1270,13 @@ function loop(s, now) {
     }
     const toys = p.toys
     const message = {
+      volunteer: 'Butty & Butko · We do! Let’s share a snack.',
+      den: 'Everyone’s here! Choose Family fun.',
+      endCamp: 'Thanks for coming! ♥',
+      camp: 'Pyjama party! Tap Sleepover for snacks, music and lights out.',
+      picnic: 'Strawberries for everyone!',
+      disco: 'Everybody dance!',
+      lightsOut: 'Sweet dreams, everyone!',
       visit: 'Welcome to ' + host + '’s house!',
       playdate: 'Playdate with ' + host + '! Pick a toy together.',
       sleepover: 'Tap Sleepover for a dance or lights out!',
@@ -1292,7 +1316,16 @@ function loop(s, now) {
       wash: 'Squeaky clean!',
       flush: 'Whoosh! All fresh ♥',
     }[event.action]
-    if (message) tip(message, ['read', 'book', 'page', 'think'].includes(event.action) ? 6000 : 1950)
+    if (event.care) {
+      const line =
+        event.care === tasks.length
+          ? 'Mrs. Key · Thank you for looking after Butmin and Butsley!'
+          : 'Twins · ' + event.care + '/3 ♥ Next up · ' + tasks[event.care]
+      if (event.care === tasks.length)
+        speakLine({ speaker: 'Mrs. Key', text: 'Thank you for looking after Butmin and Butsley!' })
+      tip(line, 4800)
+    } else if (event.action === 'volunteer' || event.action === 'camp') tip(message, 4400)
+    else if (message) tip(message, ['read', 'book', 'page', 'think'].includes(event.action) ? 6000 : 1950)
     if (['shelve', 'leaveTent'].includes(event.action)) tip('', 0)
     if (event.action === 'hat') {
       saveHat(p.hat)

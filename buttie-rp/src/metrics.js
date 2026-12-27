@@ -29,6 +29,8 @@ export const games = {
   catch: 'Catch',
   quiet: 'Quiet time',
   party: 'Dance together',
+  disco: 'Family disco',
+  picnic: 'Family snack',
   outing: 'Forest activities',
   holiday: 'Holiday star hunt',
   ...Object.fromEntries(subjects.map(({ name }) => [name, name])),
@@ -45,6 +47,8 @@ export const actions = {
   visit: 'Visit a friend',
   playdate: 'Start a playdate',
   sleepover: 'Start a sleepover',
+  camp: 'Host a sleepover',
+  volunteer: 'Look after the twins',
   holiday: 'Go on holiday',
   made: 'Finish a craft',
 }

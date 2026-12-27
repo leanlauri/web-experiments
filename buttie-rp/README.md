@@ -12,13 +12,15 @@ After your first game, choose **Continue** on the title screen to jump back in w
 
 For multiplayer, **Continue** tries the same village for up to five minutes after you leave. Friends can keep playing while you’re away. If someone takes your number you get a free one. If the village is full, closed or unavailable, **Continue solo** lets you carry on in Local Practise from your saved spot. Other players stay in their own game.
 
-Open **Characters** to play as the original rainbow plush (**Main Character**), Butko, Zip, Snorlax, William, Ferrandina, Butmin, Butsley, Bear, Bao Bun or Angry Rainbow. Butty and Butko are one pair of twins. Butmin and Butsley are another pair in the same family. Choose either twin and their sibling follows. You can also choose **Change character** in the game menu. Your Butty number, cottage and hat stay with you when you switch.
+Open **Characters** to play as the original rainbow plush (**Main Character**), Butko, Zip, Snorlax, William, Ferrandina, Butmin, Butsley, Bear, Bao Bun or Angry Rainbow. Butty and Butko are one pair of twins. Butmin and Butsley are another pair in the same family. Choose Butty and all three siblings follow you. Pick another sibling and the group rearranges so that you always play alongside your own twin and the other pair. You can also choose **Change character** in the game menu. Your Butty number, cottage and hat stay with you when you switch.
 
 You start fresh. Only pressing **Stink** fills the meter and scares nearby friends. Fart to drop the meter by 55 points. Pooping leaves the meter unchanged. A pink heart means a friend is coming back.
 
 ## Friends, playdates and holidays
 
-Look for the big pink house signs for **Ferrandina**, **Zip**, **Snorlax** and **William**. They walk home at dusk and come out again in the morning. Walk to a door or choose **Friends & trips** (V) and pick a friend. **Find house** takes you to the porch. **Visit** brings your friend home to greet you and Butko. All four cottages have the same nine rooms as yours. Your own wall of artwork stays at home.
+Look for the big pink house signs for **Ferrandina**, **Zip**, **Snorlax** and **William**. They walk home at dusk and come out again in the morning. Walk to a door or choose **Friends & trips** (V) and pick a friend. **Find house** takes you to the porch. **Visit** brings your friend home to greet you and Butko. All four cottages have the same ten rooms as yours. Your own wall of artwork stays at home.
+
+Every cottage has a **Family room** with a dance floor and five sleeping bags. Choose **Rooms → Sleepover** inside or **Friends & trips → Sleepover** to host one any day. Pick **Just our family** or invite a plush friend such as Bear or Bao Bun. If you’re visiting a friend, the host joins in. Tap **Sleepover** again for snacks, music, lights out or to end the party. School still counts on weekdays. While attendance is due, lights out leaves the village clock alone.
 
 On weekends and during half-term, choose **Playdate** to take the train together, read or play with toys. Tap the pink visit button to **Dance together**. Choose **Sleepover**, then **Lights out** to tuck everyone in. If you’re playing alone in Local Practise or a Private Server, lights out takes you to night and you can choose **Sleep until morning**. In a shared game, only the cottage goes dark and you wake up at the village’s next dawn.
 
@@ -55,7 +57,9 @@ Try one activity before sunset to get a **Present** stamp for the day. One quest
 
 Choose **More activities** for Mrs. Key’s club. Finish a sequence in Pattern lab, spell pictures in Word builder, pay exact prices in Star shop, tend plants in Grow a garden or solve character riddles in Who am I? Three challenges earn an A+ for that activity. Mrs. Key recommends a different activity each school day.
 
-In the bigger classroom, Mrs. Key welcomes new pupils. Nine classmates play alongside you and your twin. Sometimes a plush sits out for six seconds for being late or throwing a paper plane. They rejoin automatically. Other players in the same village can pick the same game to play together. Look for the white ring under your plush. Move with the stick, arrows or WASD. Choose **Lessons** to return to the desk or **Schoolyard** to step outside.
+Choose **Help out** when Mrs. Key asks who wants to look after Butmin and Butsley. Answer **We do!** to volunteer together and get your attendance stamp. In the family room, choose **Family fun → Snack time**, then **Family disco**, then **Sleepover → Just our family → Lights out**. Everyday meals, playroom games and naps also count in that order. Progress stays with your saved game.
+
+In the bigger classroom, Mrs. Key welcomes new pupils. Nine classmates play alongside you and your twin. Sometimes a plush sits out for six seconds for being late or throwing a paper plane. They rejoin automatically. Look for Bear first in Class tag and Bao Bun first in Star hunt. Their portraits appear with the reason for time out even when the bench is off-screen. Other players in the same village can pick the same game to play together. Look for the white ring under your plush. Move with the stick, arrows or WASD. Choose **Lessons** to return to the desk or **Schoolyard** to step outside.
 
 - **Class post** is under **More activities**. Deliver a card to the classmate under the pink heart. Deliver three for an A+.
 - **Class tag** gives a red star to whoever is It. Run up to another child to pass the star. Now run away! After a short head start, they can tag you back. A plush takes over if the tagger leaves or stands still for six seconds. Make three tags for an A+.
@@ -173,7 +177,7 @@ The same-origin Worker validates batches, limits reported time to elapsed sessio
 - `npm test` exercises the shared simulation, controller input and analytics timing and retries.
 - `npm run test:analytics` runs all three modes against a temporary local Worker and test collector with a random test key. The other browser suites intercept analytics requests so their simulated players stay out of the live dashboard.
 - `npm run test:continue` checks saving, reloading, starting fresh, returning to a private or public village, and continuing solo when an online save expires.
-- `npm run test:family` checks the new characters on mobile, room shortcuts, twin activities, Mrs. Key’s club, Class post, time out and sharing a portrait with another player.
+- `npm run test:family` checks the new characters on mobile, room shortcuts, twin activities, Mrs. Key’s club, Class post, time out sharing a portrait with another player, volunteering, staying with the twins after Continue, classmate timeouts and hosting a sleepover.
 - `npm run test:friends` checks the four house signs and playrooms on a phone-sized screen, a weekend sleepover and two players travelling on a winter half-term.
 - The browser tests include a simulated controller and a two-player private match. With the dev server running, use `npx playwright install chromium` and `npm run test:e2e`. Set `CHROME_CHANNEL=chrome` to use an installed Chrome. Set `GAME_URL` to test another local instance.
 - `npm run test:mobile` tests inviting a friend, returning after a mobile page unload, losing the connection during an app switch and leaving deliberately. To run it in WebKit, use `npx playwright install webkit` and `BROWSER=webkit npm run test:mobile`.

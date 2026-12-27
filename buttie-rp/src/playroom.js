@@ -120,17 +120,17 @@ export function makePlayroom() {
     soft(paints[i], x, 2.964, -3.929, 0.603, 0.61, 0.61)
     star(x, 2.993, -3.61, 0.38, ivory)
   }
-  // An oval railway with three carriages that follow the tangent of the track.
+  // An oval railway with five carriages that follow the tangent of the track.
   const train = []
   for (const r of [0.85, 1.06]) ring(navy, 4.68, 0.083, 2.27, r * 1.62, 0.409, r * 1.16)
   for (let i = 0; i < 26; i++) {
     const a = (i / 26) * 2 * Math.PI
     box(wood, 4.68 + 1.38 * Math.sin(a), 0.034, 2.27 + 0.987 * Math.cos(a), 0.116, 0.065, 0.646, 0, a)
   }
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 5; i++) {
     const car = new T.Group()
     const { put: part, finish: complete } = roomBuilder(car)
-    part('cushion', [rose, teal, butter][i], 0, 0.263, 0, 0.643, 0.328, 0.416)
+    part('cushion', [rose, teal, butter, 0xb48cff, 0xff956b][i], 0, 0.263, 0, 0.643, 0.328, 0.416)
     for (const s of [-1, 1])
       for (const end of [-1, 1])
         part('disc', navy, s * 0.195, 0.153, end * 0.219, 0.113, 0.07, 0.113, Math.PI / 2)
@@ -203,40 +203,6 @@ export function makePlayroom() {
 }
 
 // Miniature poses stay separate from the player's walkable dismount point.
-export function playPose(p, t, twin) {
-  if (p.activity === 'party') {
-    const beat = t * 7 + (twin ? 0.6 : p.host ? 1.2 : 0)
-    return {
-      x: (twin ? 2 : p.host ? 0 : -2) + 0.28 * Math.sin(beat),
-      y: 0.14 + 0.62 * Math.abs(Math.sin(beat)),
-      z: p.host ? -0.3 : 0.65,
-      angle: Math.sin(beat) * 0.84,
-      scale: 0.91,
-    }
-  }
-  if (p.activity === 'tent') {
-    if (p.visit !== undefined)
-      return {
-        x: -4.62 + (p.host ? 0 : twin ? 0.68 : -0.68),
-        y: 0.51,
-        z: p.host ? -1.9 : -1.5,
-        angle: 0,
-        scale: 0.39,
-      }
-    return { x: -4.62 + (twin ? 0.51 : -0.51), y: 0.51, z: -1.6, angle: twin ? -0.16 : 0.16, scale: 0.54 }
-  }
-  if (p.activity === 'train') {
-    const a = trainAngle(p.toys, t) - (p.host ? 0 : twin ? 2 : 1) * 0.731
-    return {
-      x: 4.68 + 1.38 * Math.sin(a),
-      z: 2.27 + 0.987 * Math.cos(a),
-      angle: 0.72 * Math.cos(a),
-      y: 0.51,
-      scale: 0.33,
-    }
-  }
-}
-
 // Frame each toy at its own height. Portrait views pan across the room with the pair.
 export function playCamera(p, aspect, time) {
   const shot = (x, y, z, vertical, horizontal, rise) => ({

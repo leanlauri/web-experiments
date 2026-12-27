@@ -1,5 +1,5 @@
 // The same simulation runs in local practise and in a Cloudflare room.
-import { newcomers } from './family.js'
+import { newcomers, familyX, guests, lookAfter, familyGames } from './family.js'
 import { daylight, schoolDate, calendar, cycle, dayLength, nextDay, isFriday } from './daylight.js'
 import { countries, walkOnHoliday } from './travel.js'
 import { markWork, goToSchool, launch, fly, schoolStatus } from './attendance.js'
@@ -19,7 +19,7 @@ import {
 import { startOuting, updateOuting } from './outdoors.js'
 import { playActions, playWith } from './play.js'
 import { accessories, hats, nickname, defaultName } from './profile.js'
-import { villageRadius, worldRadius, trails, obstacles, outside } from './trails.js'
+import { atSchool, villageRadius, worldRadius, trails, obstacles, outside } from './trails.js'
 export const houses = [...homes, ...neighbours.map((n) => n.house)]
 const outdoorObstacles = [...houses, ...obstacles]
 const green = [
@@ -37,6 +37,13 @@ export const roomAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 export const smelly = 60
 const twinActions = { playroom: 0.22, hello: 1, quiet: 0.35, catch: 0.35, pass: 0.2, finish: 0.2 }
 export const cooldowns = {
+  volunteer: 0.2,
+  camp: 0.2,
+  endCamp: 0.2,
+  den: 0.2,
+  disco: 0.2,
+  picnic: 0.2,
+  lightsOut: 0.2,
   room: 0.1,
   porch: 0.2,
   visit: 0.2,
@@ -221,6 +228,7 @@ export class Game {
     delete player.visit
     delete player.visitKind
     delete player.visitDay
+    delete player.camp
     delete player.toys
     delete player.thinking
     delete player.idea
@@ -301,7 +309,30 @@ export class Game {
       const switching = action === 'explore' && input.kind !== player.outing?.kind
       if (!switching && player.until[action] > this.time) return
       if (action === 'classRun') return runInClass(player, input.kind, this.time)
-      if (action === 'room') {
+      if (action === 'volunteer') {
+        if (!atSchool(player) || (player.care !== undefined && player.care < 3)) return
+        player.care = 0
+        player.attended = schoolDate(this.time).day
+        relocate(player, familyX, 2.25, false)
+      } else if (action === 'den') {
+        relocate(player, familyX, 2.25, false)
+      } else if (action === 'endCamp') {
+        if (!player.camp) return
+        delete player.camp
+        relocate(player, familyX, 2.25, false)
+      } else if (action === 'camp') {
+        if (
+          input.kind &&
+          (!guests.includes(input.kind) || player.visit !== undefined || input.kind === player.character)
+        )
+          return
+        player.camp = { day: schoolDate(this.time).day, guest: input.kind }
+        relocate(player, familyX, 2.25, false)
+      } else if (familyGames.includes(action)) {
+        relocate(player, familyX - 0.98, 2.6, false)
+        player.activity = action
+        player.finish = this.time + (action === 'disco' ? 8 : 5)
+      } else if (action === 'room') {
         if (!player.inside || !Number.isInteger(input.choice) || !rooms[input.choice]) return
         const [name, , x, z] = rooms[input.choice]
         relocate(player, x, z, name === 'Playroom')
@@ -331,11 +362,12 @@ export class Game {
         relocate(player, 0, 0.7, true)
         player.activity = 'party'
         player.finish = this.time + 8
-      } else if (action === 'bedtime') {
-        if (player.visitKind !== 'sleepover') return
-        if (canAdvance && this.players.size === 1 && !daylight(this.time).night)
-          this.time = player.visitDay * cycle + dayLength + 5
-        relocate(player, -3, -3.34, false)
+      } else if (action === 'bedtime' || action === 'lightsOut') {
+        if (!player.inside || (action === 'bedtime' ? player.visitKind !== 'sleepover' : !player.camp)) return
+        const date = schoolStatus(player, this.time)
+        if (canAdvance && this.players.size === 1 && !date.due && !daylight(this.time).night)
+          this.time = date.day * cycle + dayLength + 5
+        relocate(player, familyX, -2.95, false)
         player.activity = 'sleep'
         player.finish = (schoolDate(this.time).day + 1) * cycle
       } else if (action === 'holiday') {
@@ -411,6 +443,9 @@ export class Game {
     const { x, y, z, angle } = player
     const event = { id, action, x, y, z, angle, inside: player.inside, trip: player.trip }
     if (action === 'explore') event.kind = input.kind
+    if (['den', 'camp', 'endCamp', 'lightsOut', 'volunteer', ...familyGames].includes(action))
+      player.until[action] = this.time + cooldowns[action]
+    if (lookAfter(player, action)) event.care = player.care
     this.events.push(event)
   }
 
@@ -429,6 +464,7 @@ export class Game {
         this.outside(p, friendDoors[p.visit])
         this.events.push({ id: p.id, action: 'return', x: p.x, y: 0, z: p.z, angle: p.angle })
       }
+      if (p.camp && p.camp.day !== date.day) delete p.camp
       if (bell && schoolStatus(p, before).due) this.slingshot(p)
       if (p.sling) {
         fly(p, this.time)

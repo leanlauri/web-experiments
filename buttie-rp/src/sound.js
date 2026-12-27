@@ -26,6 +26,9 @@ export function play(name) {
     tone.stop(t + length + 0.02)
   }
   if (name === 'quiet' || name === 'finish') return
+  if (name === 'disco') name = 'party'
+  if (name === 'picnic') name = 'berry'
+  if (name === 'lightsOut') name = 'bedtime'
   if (/^note[0-3]$/.test(name)) {
     const hz = [523.25, 587.33, 659.25, 783.99][Number(name[4])]
     note(hz, hz, 0.6, 'sine', 0, 0.18)

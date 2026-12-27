@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { sleepingBags, familyX } from './family.js'
+import { makeDen } from './den.js'
 import { bedtime, nightWindow } from './night.js'
 import { pieces } from './toys.js'
 import { bedFor, beds, sink, library, piano, furniture } from './house.js'
@@ -188,8 +190,8 @@ export function makeInterior() {
     box(vanilla, 4 * s, 0.23, -5.95, 8.02, 0.46, 0.17)
     box(wall, 18.08 * s, 1.56, -3.04, 0.26, 3.15, 6.17)
     box(white, 18.08 * s, 3.15, -3.04, 0.34, 0.16, 6.27)
-    box(s < 0 ? 0xf9bb8a : 0xf99e65, 18.08 * s, 0.68, 3, 0.26, 1.42, 6.17)
-    box(vanilla, 18.08 * s, 1.4, 3, 0.33, 0.13, 6.17)
+    box(s < 0 ? 0xf9bb8a : 0xf99e65, 18.08 * s, 0.68, s < 0 ? 3 : 1, 0.26, 1.42, s < 0 ? 6.17 : 2.17)
+    box(vanilla, 18.08 * s, 1.4, s < 0 ? 3 : 1, 0.33, 0.13, s < 0 ? 6.17 : 2.17)
     box(s < 0 ? 0xfcab98 : mint, s * 6.95, 0.78, 0, 8.1, 1.56, 0.26)
     box(vanilla, s * 6.95, 1.56, 0, 8.14, 0.135, 0.33)
     box(wood, s * 9.74, 0.19, 7.5, 16.56, 0.41, 0.22)
@@ -485,6 +487,7 @@ export function makeInterior() {
   soft(wood, table.x, 1.145, table.z, 3.67, 0.253, 1.57)
   box(0xffb55e, table.x, 1.245, table.z, 3.59, 0.11, 1.53)
   const menu = snacks()
+  const animateDen = makeDen(home, put, menu.berry)
   Object.values(menu).forEach((food, i) => {
     const x = table.x + (i - 1.5) * 0.874
     disc(white, x, 1.321, table.z, 0.413, 0.062, 0.413)
@@ -506,11 +509,12 @@ export function makeInterior() {
   for (let i = 0; i < 16; i++) bubbles.add(new T.Mesh(pieces.bead, foam))
   home.add(bubbles)
   function animate(player, t, darkness) {
-    quilt.visible = player.activity === 'sleep'
+    animateDen(player, t, darkness)
+    quilt.visible = player.activity === 'sleep' && !sleepingBags(player)
     quilt.scale.y = 1 + 0.025 * Math.sin(t * 2.35)
     const pillow = bedFor(player)
     quilt.position.x = pillow.x
-    sleep(quilt.visible, t, darkness, pillow)
+    sleep(player.activity === 'sleep', t, darkness, sleepingBags(player) ? { x: familyX, z: -3.2 } : pillow)
     music.visible = player.activity === 'piano'
     music.position.y = 0.23 * Math.sin(t * 7)
     for (const pane of panes) pane.material.opacity = darkness

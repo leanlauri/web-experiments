@@ -1,4 +1,4 @@
-import { twinName } from './family.js'
+import { twinName, familyX, inDen } from './family.js'
 import { stories, stations, playPrompt, playWith, playActions } from './play.js'
 import { outdoorPrompt } from './outdoors.js'
 import { daylight } from './daylight.js'
@@ -78,12 +78,14 @@ export const rooms = [
   ['Library', 'book', -14.9, 3.01],
   ['Music room', 'music', 15.03, 3.55],
   ['Playroom', 'blocks', 0, 2.4],
+  ['Family room', 'party', familyX, 2.25],
 ]
 export function bedFor(p) {
   return beds.find((b) => Math.abs(p.x - b.x) < 4) ?? beds[0]
 }
 const obstacles = [
   ...furniture,
+  { x: 18.08, z: -2.05, w: 0.26, d: 8.1 },
   { x: -2.92, z: -5.1, w: 1.28, d: 1.3 }, // nightstand
   { x: -5.18, z: 4.34, w: 2.45, d: 1.04 }, // coffee table
   { x: 5.51, z: 0.86, w: 4.9, d: 1.36 }, // kitchen
@@ -127,6 +129,7 @@ export function interaction(p, twin, time = 0) {
     return station || twinPrompt(p)
   }
   if (p.activity === 'sleep') return { action: 'wake', label: 'Wake up' }
+  if (inDen(p)) return { action: 'family', label: p.camp ? 'Sleepover' : 'Family fun' }
   if (p.activity) return null
   if (Math.abs(p.x) < 1.05 && p.z < 0.24 && p.z > -2.25) return { action: 'playroom', label: 'Playroom' }
   if (Math.abs(p.x) < 1.9 && p.z > 4.75) return exit
@@ -203,7 +206,7 @@ export function useHome(p, shortcut, time, cooldown, choice) {
   // Debounce repeated taps on the same target, never a newly available prompt.
   if (choice && target.action !== 'food') return
   const action = target.action === 'food' ? choice || 'taco' : target.action
-  if (action === 'knock') return
+  if (action === 'knock' || action === 'family') return
   if (action === 'twin' || action === 'cupboard' || action === 'school' || action === 'explore') return
   if (Object.hasOwn(playActions, action)) {
     if (p.until[action] > time) return
@@ -247,7 +250,7 @@ export function useHome(p, shortcut, time, cooldown, choice) {
   return action
 }
 
-const cottageBounds = { x: [-17.26, 17.26], z: [-5.32, 6.72] }
+const cottageBounds = { x: [-17.26, 27.26], z: [-5.32, 6.72] }
 const playBounds = { x: [-5.95, 5.95], z: [-4.12, 4.12] }
 export function openFloor(x, z, playroom) {
   const limits = playroom ? playBounds : cottageBounds
