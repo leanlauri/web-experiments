@@ -1,5 +1,6 @@
 import { DurableObject } from 'cloudflare:workers'
-import { Game, limit, step, privateFrame, roomAlphabet } from '../src/village.js'
+import { step, privateFrame, roomAlphabet } from '../src/village.js'
+import { Visits, gracePeriod } from './visits.js'
 
 const randomCode = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => roomAlphabet[b % roomAlphabet.length]).join('')
@@ -28,7 +29,8 @@ export default {
     if (action === 'quick') {
       // Each upgrade reserves a slot atomically. Fill public villages in order.
       for (let i = 0; i < 24; i++) {
-        const response = await room(env, 'public-' + i).fetch(request)
+        url.pathname = '/public-' + i
+        const response = await room(env, 'public-' + i).fetch(new Request(url, request))
         if (response.status !== 409) return response
       }
       return fail(503, 'All villages full')
@@ -39,84 +41,102 @@ export default {
       return room(env, code).fetch(new Request(url, request))
     }
     if (/^join\/[A-HJ-NP-Z2-9]{6}$/.test(action)) return room(env, action.slice(5)).fetch(request)
+    if (/^resume\/(public-(?:[0-9]|1[0-9]|2[0-3])|[A-HJ-NP-Z2-9]{6})$/.test(action))
+      return room(env, action.slice(7)).fetch(request)
     return fail(404, 'Unknown village')
   },
 }
 
 export class Village extends DurableObject {
-  game = new Game()
-  clients = new Map()
-  code = ''
+  visits = new Visits()
   timer = null
+  cleanup = null
 
   fetch(request) {
     const path = new URL(request.url).pathname
-    if (path.startsWith('/open/')) {
-      if (this.clients.size) return fail(409, 'Code already in use')
-      this.code = path.slice(6)
-    } else if (path.startsWith(prefix + 'join/') && !this.clients.size) {
-      return fail(404, 'Village closed')
-    }
-    if (this.clients.size >= limit) return fail(409, 'Village full')
+    const resume = path.startsWith(prefix + 'resume/')
+    const name = path.split('/').at(-1)
+    const code = name.startsWith('public-') ? '' : name
+    const now = Date.now()
+    this.visits.expire(now)
+    if (path.startsWith('/open/') && this.visits.peers.size) return fail(409, 'Code already in use')
+    if (path.startsWith(prefix + 'join/') && !this.visits.peers.size) return fail(404, 'Village closed')
+
+    // Carry the private visit ticket outside the URL and all
+    // shared game snapshots. Only its holder can reclaim this player.
+    const ticket = resume ? request.headers.get('Sec-WebSocket-Protocol') : null
+    if (resume && !/^visit\.[0-9a-f-]{36}$/.test(ticket)) return fail(400, 'Missing visit')
     const [client, socket] = Object.values(new WebSocketPair())
-    const { id } = this.game.addPlayer()
-    const peer = { id, last: Date.now(), packets: 0 }
-    this.clients.set(socket, peer)
+    const peer = this.visits.enter(socket, now, ticket)
+    if (!peer && !resume) return fail(409, 'Village full')
+    const response = new Response(null, {
+      status: 101,
+      webSocket: client,
+      headers: resume ? { 'Sec-WebSocket-Protocol': ticket } : {},
+    })
     socket.accept()
+    if (!peer) {
+      socket.close(4001, 'Visit expired')
+      return response
+    }
+    clearTimeout(this.cleanup)
+    const id = peer.player.id
     socket.addEventListener('message', ({ data }) => {
-      if (typeof data !== 'string' || data.length > 384 || ++peer.packets > 16) return
+      if (peer.socket !== socket || typeof data !== 'string' || data.length > 384 || ++peer.packets > 16)
+        return
       try {
-        this.game.input(id, JSON.parse(data))
+        const input = JSON.parse(data)
+        if (input?.action === 'leave') return this.detach(peer, socket, true)
+        this.visits.game.input(id, input)
         peer.last = Date.now()
       } catch {
         socket.close(1003, 'Invalid input')
       }
     })
-    socket.addEventListener('close', () => this.leave(socket))
-    socket.addEventListener('error', () => this.leave(socket))
-    socket.send(JSON.stringify({ id, code: this.code }))
+    socket.addEventListener('close', (event) => this.detach(peer, socket, event.reason === 'Leave village'))
+    socket.addEventListener('error', () => this.detach(peer, socket))
+    socket.send(JSON.stringify({ id, code, room: name, ticket: peer.ticket }))
     this.timer ??= setInterval(() => this.update(), step * 2000)
-    return new Response(null, { status: 101, webSocket: client })
+    return response
   }
 
   update() {
-    this.game.tick()
-    this.game.tick()
-    const frame = this.game.frame()
+    const now = Date.now()
+    const { game, peers } = this.visits
+    this.visits.expire(now)
+    game.tick()
+    game.tick()
+    const frame = game.frame()
     const serialize = (snapshot) =>
       JSON.stringify(snapshot, (_, v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v))
     const street = serialize(privateFrame(frame, null))
-    for (const [socket, peer] of this.clients) {
-      peer.packets = 0
-      if (Date.now() - peer.last > 25000) {
-        this.leave(socket)
-        continue
-      }
-      if (Date.now() - peer.last > 500) this.game.input(peer.id, { dx: 0, dz: 0 })
+    for (const peer of peers.values()) {
+      if (!this.visits.shouldSend(peer, now)) continue
+      const { socket, player } = peer
       try {
-        const isHome = this.game.players.get(peer.id)?.inside
-        socket.send(isHome ? serialize(privateFrame(frame, peer.id)) : street)
+        socket.send(player.inside ? serialize(privateFrame(frame, player.id)) : street)
       } catch {
-        this.leave(socket)
+        this.detach(peer, socket)
       }
     }
   }
 
-  leave(socket) {
-    const peer = this.clients.get(socket)
-    if (!peer) return
-    this.clients.delete(socket)
-    this.game.players.delete(peer.id)
+  detach(peer, socket, left = false) {
+    if (peer.socket !== socket) return
+    this.visits.detach(peer, socket, Date.now(), left)
     try {
       socket.close(1000)
     } catch {
       /* Already closed. */
     }
-    if (!this.clients.size) {
+    if (!this.visits.game.players.size) {
       clearInterval(this.timer)
       this.timer = null
-      this.game = new Game()
-      this.code = ''
+      if (!this.visits.peers.size) this.visits = new Visits()
+      else
+        this.cleanup = setTimeout(() => {
+          this.visits = new Visits()
+        }, gracePeriod)
     }
   }
 }

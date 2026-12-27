@@ -88,8 +88,8 @@ export function play(name) {
   else note(430, 620, 0.13)
 }
 
-// Use available on-device speech only. Captions keep their own clock, including
-// on browsers without a speech engine or where autoplay is disabled.
+// Use the device's English voices. An unavailable voice or a rejected
+// request leaves the story on its normal caption schedule.
 let speaking
 export function speakLine({ speaker, text }) {
   if (muted || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return
@@ -104,11 +104,28 @@ export function speakLine({ speaker, text }) {
   speech.lang = speech.voice.lang
   speech.pitch = speaker === 'Butko' ? 1.23 : 1.41
   speech.rate = speaker === 'Butty' ? 0.98 : 1.12
-  speaking = speech
-  window.speechSynthesis.speak(speech)
+  const current = (speaking = { speech, requested: performance.now() })
+  const finished = () => {
+    if (speaking === current) speaking = undefined
+  }
+  speech.onend = speech.onerror = finished
+  try {
+    window.speechSynthesis.speak(speech)
+  } catch {
+    finished()
+  }
 }
+
+export function linePlaying() {
+  if (!speaking) return false
+  // Some devices silently block autoplay or omit the end event. Allow a
+  // startup delay, then fall back to captions if the engine is idle.
+  if (!window.speechSynthesis.speaking && performance.now() - speaking.requested > 5000) stopLine()
+  return !!speaking
+}
+
 export function stopLine() {
   if (!speaking) return
-  window.speechSynthesis.cancel()
   speaking = undefined
+  window.speechSynthesis.cancel()
 }

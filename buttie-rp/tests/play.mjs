@@ -1,3 +1,4 @@
+import { slowVoices, watchSockets, interrupt, checkIdle } from './continuity.mjs'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { playWithController, joinWithController, fartWithController } from './controller.mjs'
@@ -19,6 +20,7 @@ async function open() {
   page.on('console', (message) => {
     if (message.text().includes('Shader Error')) errors.push(message.text())
   })
+  await watchSockets(page)
   await page.goto(url)
   return page
 }
@@ -64,6 +66,7 @@ async function eatTaco(page) {
   await page.locator('#tip', { hasText: 'Crunch!' }).waitFor()
 }
 try {
+  const idleResult = checkIdle(url).catch((error) => error)
   const local = await open()
   await playWithController(local)
   await local.close()
@@ -82,16 +85,18 @@ try {
   await a.click('[data-hat="Party hat"]')
   await a.click('[data-accessory=Daisy]')
   await a.click('#done')
+  await slowVoices(a)
   await a.reload()
   await a.click('#local')
   await a.waitForSelector('#titles[data-scene=opening]')
   assert.equal(await a.locator('#hud').isHidden(), true)
   await a.waitForSelector('#titles[data-scene=school]')
-  for (const [speaker, words] of [
+  const dialogue = [
     ['Butty', "Where's my owner?"],
-    ['Butko', 'When are they, and when are they gonna come and play?'],
+    ['Butko', 'Where are they and where and when are they going to come?'],
     ['Butty & Butko', "We're alive. We're free to do what we want."],
-  ]) {
+  ]
+  for (const [speaker, words] of dialogue) {
     await a.locator('#speech', { hasText: words }).waitFor()
     assert.equal(await a.textContent('#speaker'), speaker)
     assert.equal(await a.textContent('#words'), words)
@@ -99,6 +104,11 @@ try {
     await a.keyboard.press('g')
   }
   await a.waitForSelector('#titles.signed')
+  assert.deepEqual(
+    await a.evaluate(() => window.lines),
+    dialogue.map(([, text]) => [text, text]),
+  )
+  console.log('All three slow voices finished before their captions changed')
   assert.equal(await a.textContent('#credit'), 'a game by Olivia Auronen')
   await a.waitForSelector('#titles', { state: 'hidden' })
   await a.waitForSelector('#world[aria-label="Playing as William"]')
@@ -212,6 +222,8 @@ try {
   await a.click('#doorway')
   await a.locator('#use', { hasText: 'Enter home' }).waitFor()
   await leave(a)
+  const idleError = await idleResult
+  if (idleError) throw idleError
   console.log('Local movement, actions and saved outfit passed')
   const b = await open()
   await a.click('#private')
@@ -323,7 +335,7 @@ try {
   await online(a, 2)
   await a.keyboard.press('f')
   await a.locator('#tip', { hasText: 'Toot' }).waitFor()
-  await b.locator('#speech', { hasText: 'When are they' }).waitFor()
+  await b.locator('#speech', { hasText: 'Where are they' }).waitFor()
   await b.keyboard.up('s')
   await b.keyboard.press('Escape')
   await schoolDoor.waitFor()
@@ -342,6 +354,15 @@ try {
   await a.locator('#use', { hasText: 'Go faster' }).click()
   await a.locator('#use', { hasText: 'Stop train' }).waitFor()
   await eatTaco(b)
+  const restored = await interrupt(b, 2)
+  assert.ok(restored.inside)
+  assert.equal(restored.stink, 100)
+  assert.equal(restored.character, 'Zip')
+  assert.equal((await b.textContent('#code')).split(' ')[1], code)
+  await online(b, 2)
+  // The train hides the online count. Check that the playroom is still active.
+  await a.locator('#use', { hasText: 'Stop train' }).waitFor()
+  console.log('Automatic private room recovery preserved the player and cottage')
   assert.equal(await a.locator('#bar').evaluate((el) => el.style.width), '0%')
   assert.equal(await b.locator('#bar').evaluate((el) => el.style.width), '100%')
   await a.click('#doorway')
@@ -403,7 +424,10 @@ try {
       JSON.parse(payload).players?.some((p) => p.id === first.id && p.character === 'Zip'),
     )
   }
-  console.log('Private rooms, disconnection, isolation and Quick Play passed')
+  const publicPlayer = await interrupt(b, first.id)
+  assert.equal(publicPlayer.character, 'Zip')
+  console.log('Private rooms, isolation and automatic Quick Play recovery passed')
+  await Promise.all([leave(a), leave(b)])
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

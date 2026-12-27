@@ -2,7 +2,7 @@
 
 [Play Buttie RP](https://webexperiments.createdinformed.com/buttie-rp/)
 
-Butty, Butko and William greet you when you join a village. The opening ends at Forest School, where the twins wonder when their owner will come to play and then spring to life. The classroom scene plays on its own. Speech bubbles show every line, with spoken dialogue when sound is on and the browser has a local English voice.
+Butty, Butko and William greet you when you join a village. The opening ends at Forest School, where the twins wonder when their owner will come to play and then spring to life. The classroom scene plays on its own. With sound on and a local English voice available, each bubble stays up until the speaker finishes. With sound off or no voice available, you can still read the whole conversation.
 
 The opening and the farewell after **Leave village** credit Olivia Auronen. Tap the scene, press Space, Enter or Escape, or use the bottom or right controller face button to skip. With reduced motion enabled, the story uses still poses.
 
@@ -79,6 +79,8 @@ Use Node.js 24 and npm. From this directory run `npm ci`, then `npm run dev`. Op
 - **Local Practise** runs the village simulation in your browser. The menu pauses this mode. Online villages continue while the menu is open.
 - **Characters** lets you spin the plushies and try on outfits. Your character, nickname, outfit and sound settings stay on this device.
 
+Taking a break won’t kick you out while your connection is open. If the connection drops, keep the same tab open. The game automatically tries to reconnect, and the village holds your Butty number, cottage and position for up to five minutes. **Leave village** gives up your place immediately. Closing or reloading the tab starts a new visit.
+
 ## Controls
 
 Connect a controller and press a button while the game tab is active. The game uses the browser’s standard gamepad mapping and shows button prompts for the active controller. Use the left stick or D-pad to navigate, the bottom face button to select and the right face button to go back. Switch to a keyboard, mouse or touchscreen at any time.
@@ -104,7 +106,7 @@ In **Private Match**, select the room code field to open the controller keypad. 
 
 ## Cloudflare
 
-`npm run deploy` builds the Vite client and publishes it together with the Worker and SQLite-backed Village Durable Object binding. Each public slot or private code maps to a separate object. The object owns the simulation and sends snapshots over WebSockets 15 times per second. Room state is ephemeral. No database or credentials are needed in the browser.
+`npm run deploy` builds the Vite client and publishes it together with the Worker and SQLite-backed Village Durable Object binding. Each public village or private code maps to a separate object. The object owns the simulation and sends snapshots over WebSockets 15 times per second, slowing down for suspended clients. A private visit ticket stays in memory in the game tab. The room and its reservations are ephemeral, so a Worker restart can end a visit.
 
 For a local production check, run `npm run build` then `npx wrangler dev --port 8807`. Open <http://127.0.0.1:8807/buttie-rp/>. Test the package without publishing with `npx wrangler deploy --dry-run`.
 

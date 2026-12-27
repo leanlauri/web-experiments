@@ -129,13 +129,13 @@ export function makeSchoolStory(scene, disk) {
     scene.add(shape)
     return shape
   })
-  return (camera, time, still) => {
+  return (camera, time, still, elapsed = time) => {
     const awake = time >= wakeAt
-    const t = still ? (awake ? 10.3 : 0) : time
+    const t = still ? (awake ? wakeAt + 4.2 : 0) : time
     const u = t - wakeAt
     const line = schoolLine(t)
     const reveal = smoothstep(u, -0.24, 0.42)
-    const push = smoothstep(t, 0, 5.97)
+    const push = smoothstep(t, 0, wakeAt - 0.13)
     const lens = Math.tan((camera.fov * Math.PI) / 360)
     const distance = Math.max(2.44, 2.61 / camera.aspect) / lens + (1 - push) * 0.81 + reveal * 0.49
     camera.position.set(
@@ -149,7 +149,7 @@ export function makeSchoolStory(scene, disk) {
       const side = i ? 1 : -1
       const speaking = line === schoolLines[i] || line === schoolLines[2]
       const talk = speaking && !still ? Math.sin(Math.PI * smoothstep(t, line.start, line.end)) : 0
-      const beat = 0.5 + 0.5 * Math.sin(23 * t + 0.7 * Math.sin(t * 7) + i)
+      const beat = 0.5 + 0.5 * Math.sin(23 * elapsed + 0.7 * Math.sin(elapsed * 7) + i)
       const jumpTime = u - i * 0.136
       const height =
         hop(jumpTime, 0, 0.72, 0.78) + hop(jumpTime, 0.72, 0.51, 0.32) + hop(jumpTime, 2.25, 0.715, 0.61)
@@ -157,7 +157,7 @@ export function makeSchoolStory(scene, disk) {
       const x = side * (1.105 + 0.155 * height)
       plush.position.set(x, height, 0)
       plush.rotation.set(
-        0.073 * (1 - reveal) + 0.052 * talk * Math.sin(12 * t),
+        0.073 * (1 - reveal) + 0.052 * talk * Math.sin(12 * elapsed),
         -side * (0.175 + 0.226 * push * (1 - reveal) + tau * smoothstep(jumpTime, 2.23, 2.99)),
         side * (lean + height * 0.27 + 0.054 * reveal * Math.sin(4.5 * t)),
       )
@@ -165,7 +165,7 @@ export function makeSchoolStory(scene, disk) {
       plush.scale.y *= 1 - 0.09 * (1 - reveal) + talk * beat * 0.028
       blink(plush, !awake || Math.abs(jumpTime - 1.42) < 0.082 || Math.abs(jumpTime - 3.86) < 0.095)
       mouth.visible = speaking && !still
-      mouth.scale.y = 0.4 + beat * talk * 0.85
+      mouth.scale.y = 0.4 + beat * Math.max(0.55, talk) * 0.85
       shadow.position.set(x, 0.014, 0)
       shadow.scale.setScalar(1 - height * 0.306)
     })

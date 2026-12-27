@@ -139,10 +139,11 @@ export class Game {
   events = []
   time = 0
 
-  addPlayer() {
+  addPlayer(reserved = []) {
     if (this.players.size >= limit) return
     let id = 1
-    while (this.players.has(id)) id++
+    while (this.players.has(id) || reserved.includes(id)) id++
+    if (id > limit) return
     const player = {
       id,
       // Leave space for both plushies in each pair.

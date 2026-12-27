@@ -9,8 +9,9 @@ import { accessories, hats, nickname, defaultName, homeLabel } from './profile.j
 import { stories, boxes, projects } from './play.js'
 import { doors, interaction, foods } from './house.js'
 import { addIcons, icon } from './icons.js'
-import { schoolLine, schoolDuration, creditAt, wakeAt } from './schoolStory.js'
-import { play, muted, toggleMute, speakLine, stopLine } from './sound.js'
+import { advanceSchool, schoolLine, schoolDuration, creditAt, wakeAt } from './schoolStory.js'
+import { play, muted, toggleMute, speakLine, linePlaying, stopLine } from './sound.js'
+import { connectVillage } from './multiplayer.js'
 import { Game, characters, smelly, step } from './village.js'
 
 const $ = (selector) => document.querySelector(selector)
@@ -479,12 +480,9 @@ $('#code').onclick = async () => {
 function leave(showCredit = false) {
   const current = session
   $('#fullscreen').hidden = true
+  $('#mode').classList.remove('reconnecting')
   session = null
-  if (current) {
-    clearTimeout(current.timeout)
-    clearInterval(current.ping)
-    current.socket?.close()
-  }
+  current?.connection?.leave()
   clearInput()
   view?.reset()
   dialog.close()
@@ -493,37 +491,43 @@ function leave(showCredit = false) {
   else finishTitles()
 }
 function online(s, mode) {
-  const url = new URL('/buttie-rp/api/' + mode, import.meta.env.VITE_MULTIPLAYER_ORIGIN || location.href)
-  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
-  const socket = (s.socket = new WebSocket(url))
-  const lost = () => {
-    if (s !== session) return
-    showError(
-      s.ready
-        ? 'You lost the village connection. Please join again.'
-        : mode.startsWith('join/')
+  s.connection = connectVillage(mode, {
+    sendInput: (fresh) => send(undefined, fresh ? outfit : undefined),
+    offline() {
+      if (s.reconnecting) return
+      s.reconnecting = true
+      $('#mode').classList.add('reconnecting')
+      $('#mode').textContent = 'Reconnecting to your village…'
+      clearInput()
+    },
+    refused(path) {
+      showError(
+        path.startsWith('join/')
           ? 'That room is closed or full. Check your code and try again.'
           : 'Couldn’t reach the multiplayer village. Try again or choose Local Practise.',
-    )
-  }
-  s.timeout = setTimeout(lost, 9500)
-  socket.onclose = socket.onerror = lost
-  socket.onmessage = (event) => {
-    if (s !== session) return
-    const data = JSON.parse(event.data)
-    if (data.id) {
-      s.id = data.id
-      s.code = data.code
-      send(undefined, outfit)
-      s.ping = setInterval(() => send(), 50)
-    } else {
-      // Keep following the live room during the intro without replaying old effects on entry.
+      )
+    },
+    onFrame(data, welcome, fresh) {
+      s.id = welcome.id
+      s.code = welcome.code
+      if (s.reconnecting) {
+        s.reconnecting = false
+        $('#mode').classList.remove('reconnecting')
+        clearInput()
+        if (fresh && s.ready) {
+          view.reset()
+          yaw = pitch = 0
+          close()
+          tip('Welcome back! Your old spot expired, so you have a new one.')
+        }
+      }
+      // Never replay effects from a movie, schoolwork or a lost connection.
       if (sequence || $('#lessons')) data.events = []
-      else data.events.unshift(...(s.frame?.events.slice(-24) || []))
+      else if (!fresh) data.events.unshift(...(s.frame?.events.slice(-24) || []))
       s.frame = data
       if (!s.ready) enter(s)
-    }
-  }
+    },
+  })
 }
 
 let loading
@@ -551,7 +555,6 @@ async function start(mode) {
 }
 function enter(s) {
   s.ready = true
-  clearTimeout(s.timeout)
   close()
   yaw = pitch = 0
   $('#code').hidden = !s.code
@@ -587,6 +590,10 @@ function runTitles(now) {
     play('bell')
   }
   if (sequence.scene === 'school') {
+    const elapsed = t
+    t = advanceSchool(sequence.time ?? 0, elapsed - (sequence.elapsed ?? 0), linePlaying())
+    sequence.time = t
+    sequence.elapsed = elapsed
     if (t >= schoolDuration) return finishTitles()
     const line = schoolLine(t)
     if (t >= wakeAt && !sequence.awake) {
@@ -596,7 +603,6 @@ function runTitles(now) {
     if (line !== sequence.line) {
       sequence.line = line
       $('#speech').hidden = !line
-      stopLine()
       if (line) {
         $('#speaker').textContent = line.speaker
         $('#words').textContent = line.text
@@ -605,7 +611,7 @@ function runTitles(now) {
       }
     }
     titles.classList.toggle('signed', t >= creditAt)
-    view.showSchool(t, still)
+    view.showSchool(t, still, elapsed)
   } else {
     const ending = sequence.scene === 'ending'
     if (ending && t >= (still ? 2.8 : 4.6)) return finishTitles()
@@ -644,10 +650,10 @@ function send(action, appearance) {
   if (!s) return
   const input = { dx: s.dx, dz: s.dz, turn: s.turn, yaw, action, ...appearance }
   if (s.local) s.game.input(s.id, input)
-  else if (s.socket?.readyState === WebSocket.OPEN) s.socket.send(JSON.stringify(input))
+  else s.connection?.send(input)
 }
 function act(action) {
-  if (!session?.ready || dialog.open || sequence) return
+  if (!session?.ready || session.reconnecting || dialog.open || sequence) return
   if (action === 'trail') {
     const p = session.frame.players.find((p) => p.id === session.id)
     if (p.inside) return
@@ -764,6 +770,7 @@ function loop(s, now) {
     else menu()
     return
   }
+  if (s.reconnecting) return
   s.turn = dialog.open ? 0 : Math.min(1, Math.max(-1, key('KeyQ') - key('KeyE') - lookX))
   if (!s.inside) {
     yaw += s.turn * dt * 2.35

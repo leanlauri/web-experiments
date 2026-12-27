@@ -1113,7 +1113,7 @@ kbd {
   grid-column: span 2;
 }
 #hud.playing .meter,
-#hud.playing #mode {
+#hud.playing #mode:not(.reconnecting) {
   display: none;
 }
 @media (max-width: 550px), (max-height: 520px) {
