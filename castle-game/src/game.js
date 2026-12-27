@@ -209,6 +209,7 @@ export class Game {
     const l = this.level
     this.mode = 'play'
     this.flight = 0
+    this.upHeld = false
     this.p = {
       x: spawn,
       y: 0,
@@ -281,8 +282,7 @@ export class Game {
     if (this.bridge()) return { label: 'Drop through', action: 'drop' }
     if (!p.grip && this.grip()) return { label: 'Climb', action: 'climb' }
   }
-  use() {
-    const prompt = this.prompt()
+  use(prompt = this.prompt()) {
     if (!prompt) return
     switch (prompt.action) {
       case 'house':
@@ -458,6 +458,16 @@ export class Game {
       return
     }
     this.fight(input, dt)
+    // Diagonals keep climbing while travelling. Roll straight up to interact
+    // once, with a little slack before an analog stick rearms.
+    const vertical = !input.left && !input.right
+    const up = vertical ? input.up || input.upPressed || 0 : 0
+    const pushedUp = !this.upHeld && up >= 0.35
+    this.upHeld = up >= (this.upHeld ? 0.15 : 0.35)
     if (input.use) this.use()
+    else if (pushedUp) {
+      const prompt = this.prompt()
+      if (['chest', 'house', 'gate'].includes(prompt?.action)) this.use(prompt)
+    }
   }
 }

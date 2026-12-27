@@ -10,7 +10,7 @@ export function direction(x, y) {
   return input
 }
 
-export function thumbstick(base, canStart) {
+export function thumbstick(base, canStart, onFlickUp) {
   const knob = base.querySelector('span')
   let pointer,
     bounds,
@@ -50,7 +50,10 @@ export function thumbstick(base, canStart) {
     base.onpointercancel =
     base.onlostpointercapture =
       (event) => {
-        if (event.pointerId === pointer) reset()
+        if (event.pointerId !== pointer) return
+        // Preserve a quick upward tap or flick that ends between animation frames.
+        if (event.type === 'pointerup' && input.up && !input.left && !input.right) onFlickUp(input.up)
+        reset()
       }
   window.addEventListener('resize', reset)
   return { reset, read: () => input }

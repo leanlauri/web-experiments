@@ -384,8 +384,7 @@ p {
   color: #dfff84;
 }
 @media (any-pointer: coarse), (max-width: 670px) {
-  #hints,
-  #prompt kbd {
+  #hints {
     display: none;
   }
   #touch {

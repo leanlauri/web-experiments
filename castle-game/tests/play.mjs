@@ -101,8 +101,42 @@ try {
   await press('Enter')
   assert.equal(await text('place'), 'Briar Keep')
   assert.equal(await text('count'), '0')
-  await page.close()
   console.log('Keyboard completed three castles, coronation, slingshot and restart')
+
+  // Replay the first castle on a standard gamepad with no keyboard or clicked prompts.
+  await page.evaluate(() => {
+    const device = { connected: true, mapping: 'standard', axes: [], buttons: [] }
+    Object.defineProperty(navigator, 'getGamepads', { value: () => [null, device] })
+    window.playPad = (x, y, buttons, frames) => {
+      device.axes = [x, y, 0, 0]
+      device.buttons = Array.from({ length: 16 }, (_, i) => ({ pressed: buttons.includes(i) }))
+      window.advance(frames)
+    }
+  })
+  const pad = (x, y, buttons = [], frames = 1) =>
+    page.evaluate((args) => window.playPad(...args), [x, y, buttons, frames])
+  await pad(-1, 0, [], 10)
+  await pad(0, 0, [12])
+  assert.equal(await text('heading'), 'Craft a pop gun')
+  await pad(0, 0, [0])
+  assert.equal(await text('attack'), 'Shoot')
+  await pad(1, -1, [2], 70)
+  assert.match(await text('prompt'), /Open chest/)
+  assert.equal(await text('count'), '6')
+  await pad(0, -1, [2])
+  assert.equal(await text('notice'), '+4 gold')
+  await pad(1, -1, [2], 4)
+  await pad(1, -1, [0, 2])
+  for (let i = 0; i < 60; i++) {
+    await pad(1, -1, [2], 4)
+    if ((await page.locator('#prompt:not([hidden])').count()) && /Next castle/.test(await text('prompt')))
+      break
+  }
+  await pad(0, 0)
+  await pad(0, 0, [12])
+  assert.equal(await text('place'), 'Emberwatch')
+  await page.close()
+  console.log('Gamepad D-pad and left stick opened the workshop, chest and castle gate')
   const phone = await open({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } })
   const screen = await phone.context().newCDPSession(phone)
   const touch = (type, ...touchPoints) => screen.send('Input.dispatchTouchEvent', { type, touchPoints })
@@ -123,7 +157,8 @@ try {
   await prompt('Workshop')
   await touch('touchEnd')
   await phone.waitForSelector('#stick:not(.dragging)')
-  await phone.tap('#prompt')
+  await phone.touchscreen.tap(stick.x, stick.y - 52)
+  await phone.waitForSelector('#primary')
   await phone.tap('#primary')
   await phone.waitForSelector('#overlay', { state: 'hidden' })
   const shoot = await center('[data-key="attack"]', 2)
@@ -151,6 +186,8 @@ try {
   await phone.waitForSelector('#prompt', { state: 'hidden' })
   await touch('touchMove', { ...landscape, x: landscape.x + 44, y: landscape.y - 44 })
   await prompt('Open chest')
+  await touch('touchMove', { ...landscape, y: landscape.y - 55 })
+  await phone.waitForFunction(() => document.getElementById('notice').textContent === '+4 gold')
   await touch('touchEnd')
   await phone.tap('[data-key="jump"]')
   await phone.tap('[data-key="attack"]')

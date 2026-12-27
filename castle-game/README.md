@@ -5,6 +5,8 @@
 Explore three castles as a little knight. Bring 10 gold to the gate at Briar Keep, 20 to the gate at Emberwatch and 30 to the throne at Crownspire. You keep your gold and weapon when you change castles.
 
 - Move with A/D or the left and right arrows. Press Space to jump.
+- When a prompt appears, push up on the touchscreen thumbstick, left controller stick or D-pad to open a chest, enter the workshop or pass through an unlocked gate. Up also claims the crown. When climbing diagonally, roll the stick straight up to interact. The keyboard equivalents are W and ↑.
+- On a standard controller, use the left stick or D-pad to move, A / cross to jump or confirm, X / square to attack, B / circle to go back and Start / Options to pause.
 - Hold W or Up at a wall or rope to climb. Use S or Down to descend a rope or drop through a wooden walkway.
 - Press F to swing your sword, or jump on a Wonkosaurus. Go left to the house and press E to craft a pop gun. F fires it. Return to the workshop to repair your armor.
 - Walk through apples for three hearts and 12 seconds of faster running and higher jumps. Press E near treasure chests, gates and the throne.

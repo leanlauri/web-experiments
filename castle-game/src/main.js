@@ -3,6 +3,7 @@ import '@fontsource/nunito/latin-800.css'
 import '@fontsource/nunito/latin-900.css'
 import { Game, step, clamp } from './game.js'
 import { makeView } from './view.js'
+import { readGamepad } from './gamepad.js'
 import { thumbstick } from './thumbstick.js'
 import * as sound from './sounds.js'
 
@@ -27,13 +28,20 @@ const keys = {
   KeyE: 'use',
 }
 const held = new Map()
-const stick = thumbstick(el('stick'), () => {
-  if (game.mode !== 'play') return false
-  held.delete('auto')
-  return true
-})
+const stick = thumbstick(
+  el('stick'),
+  () => {
+    if (game.mode !== 'play') return false
+    held.delete('auto')
+    return true
+  },
+  (tilt) => {
+    upPressed = tilt
+  },
+)
 let jump = false,
   use = false,
+  upPressed = false,
   attack = false,
   endingAt = 0,
   noticeEnd = 0,
@@ -46,7 +54,7 @@ function clear() {
   held.clear()
   stick.reset()
   document.querySelectorAll('.held').forEach((b) => b.classList.remove('held'))
-  jump = attack = use = false
+  jump = attack = use = upPressed = false
 }
 function press(id, key) {
   if (game.mode !== 'play') return
@@ -55,6 +63,7 @@ function press(id, key) {
   if (key === 'attack') attack = true
   if (key === 'jump') jump = true
   if (key === 'use') use = true
+  if (key === 'up' && id !== 'auto') upPressed = true
 }
 function show(message) {
   el('notice').textContent = message
@@ -165,6 +174,23 @@ for (const b of document.querySelectorAll('[data-key]')) {
     b.classList.remove('held')
   }
 }
+let previousPad = {}
+function controller() {
+  const pad = readGamepad()
+  const previous = previousPad
+  previousPad = pad
+  if (pad.pause && !previous.pause) pause()
+  else if (game.mode !== 'play') {
+    if (pad.confirm && !previous.confirm) primary()
+    else if (pad.back && !previous.back) secondary()
+  } else {
+    if (pad.confirm && !previous.confirm) jump = true
+    if (pad.attack && !previous.attack) attack = true
+    if (pad.left || pad.right || pad.up || pad.down) held.delete('auto')
+  }
+  return pad
+}
+
 let entryGold = 0,
   previousLevel
 function modal(mode) {
@@ -174,10 +200,11 @@ function modal(mode) {
     game.level.goal +
     ' gold ' +
     (final ? 'and take the crown.' : 'and enter the gate on the right.')
-  const controls =
-    el('stick').offsetWidth > 0
-      ? 'Drag the thumbstick to move. Push up to climb or down to drop through wood. Tap a prompt to interact.'
-      : 'Move with arrows or WASD. Hold ↑ at walls or ropes. Space jumps, F attacks and E interacts.'
+  const controls = previousPad.connected
+    ? 'Use the left stick or D-pad. Push up to climb or open chests and doors. A / ✕ jumps and X / □ attacks.'
+    : el('stick').offsetWidth > 0
+      ? 'Push up to climb or open chests and doors. Push down to drop through wood. You can also tap prompts.'
+      : 'Move with arrows or WASD. Push up to climb or open chests and doors. Space jumps, F attacks and E interacts.'
   const dialogs = {
     pause: [
       'Castle ' + (game.index + 1) + ' of 3',
@@ -247,6 +274,9 @@ function hud(pos) {
     if (el(id).textContent !== String(text)) el(id).textContent = text
   }
   el('hints').hidden = game.p.x > 9 || game.mode !== 'play'
+  update('jumpKey', previousPad.connected ? 'A / ✕' : 'Space')
+  update('attackKey', previousPad.connected ? 'X / □' : 'F')
+  update('useKey', previousPad.connected ? '↑' : 'E')
   update('count', game.gold)
   el('goal').classList.toggle('met', game.gold >= game.level.goal)
   update('attack', game.gun ? 'Shoot' : 'Attack')
@@ -260,8 +290,7 @@ function hud(pos) {
   if (hint) {
     const button = el('prompt')
     if (lastPrompt !== hint.label) {
-      button.innerHTML =
-        '<kbd>' + (hint.action === 'climb' ? '↑' : hint.action === 'drop' ? '↓' : 'E') + '</kbd>' + hint.label
+      button.innerHTML = '<kbd>' + (hint.action === 'drop' ? '↓' : '↑') + '</kbd>' + hint.label
       lastPrompt = hint.label
     }
     const margin = ((button.offsetWidth * 0.5 + 9) / innerWidth) * 100
@@ -272,14 +301,19 @@ function hud(pos) {
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000)
   last = now
+  const pad = controller()
   if (['play', 'flight', 'win', 'splat'].includes(game.mode)) {
     t += dt
     elapsed += dt
-    const input = { ...stick.read(), ...Object.fromEntries(Array.from(held.values(), (k) => [k, true])) }
+    const input = {
+      ...pad,
+      ...stick.read(),
+      ...Object.fromEntries(Array.from(held.values(), (k) => [k, true])),
+    }
     while (elapsed >= step) {
-      game.tick({ ...input, jump, use, attack: attack || input.attack })
+      game.tick({ ...input, jump, use, upPressed, attack: attack || input.attack })
       if (!game.p.grip) held.delete('auto')
-      jump = attack = use = false
+      jump = attack = use = upPressed = false
       elapsed -= step
     }
   }
