@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <title>Castle Game</title>
+    <link rel="icon" href="./crown.svg" />
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <div id="sky"></div>
+    <canvas id="game" aria-label="Castle Game, side-scrolling platform adventure"></canvas>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <linearGradient id="ruby" x2="0" y2="1">
+          <stop stop-color="#ff716c" />
+          <stop offset=".45" stop-color="#ff3845" />
+          <stop offset="1" stop-color="#e20b33" />
+        </linearGradient>
+        <linearGradient id="navy" x2="0" y2="1">
+          <stop stop-color="#385694" />
+          <stop offset="1" stop-color="#172748" />
+        </linearGradient>
+        <linearGradient id="gold" x2="0" y2="1">
+          <stop stop-color="#fff5a8" />
+          <stop offset="1" stop-color="#f8a725" />
+        </linearGradient>
+        <symbol id="heart" viewBox="0 0 52 49">
+          <path
+            d="M26 45C19 40 3 29 3 16 3 2 18-2 26 9 35-2 49 2 49 16 49 29 33 41 26 45Z"
+            fill="url(#ruby)"
+            stroke="#341d36"
+            stroke-linejoin="round"
+            stroke-width="4.3"
+          />
+          <path d="M6 17Q6 34 26 43Q42 32 46 21C37 31 27 36 22 34Q12 30 6 17" fill="#b3193f" opacity=".55" />
+          <path d="M10 15Q12 8 18 10" stroke="#fff4e6" fill="none" stroke-width="4" stroke-linecap="round" />
+        </symbol>
+        <symbol id="coin" viewBox="0 0 52 52">
+          <circle cx="26" cy="27" r="23" stroke="#42263a" stroke-width="4" fill="#f49012" />
+          <circle cx="26" cy="24" r="21.5" fill="url(#gold)" />
+          <circle cx="26" cy="24" r="16.5" fill="#ffa014" stroke="#ea7015" stroke-width="1.5" />
+          <path d="m26 10 4 9 10 1-7.5 7 2 10L26 32l-9 5 2-10-7-7 10-1Z" fill="#ffec62" />
+          <path
+            d="M10 16Q13 10 20 8"
+            stroke="#fff9cd"
+            fill="none"
+            stroke-width="3.5"
+            stroke-linecap="round"
+          />
+        </symbol>
+        <symbol id="volume" viewBox="0 0 32 32">
+          <path
+            d="M3 11h6l8-7v24l-8-7H3Z"
+            stroke="currentColor"
+            stroke-width="2.6"
+            stroke-linejoin="round"
+            fill="currentColor"
+          />
+          <path
+            d="M22 11q5 5 0 10m4-15q9 10 0 20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="3.2"
+            stroke-linecap="round"
+          />
+        </symbol>
+        <symbol id="muted" viewBox="0 0 32 32">
+          <path
+            d="M3 11h6l8-7v24l-8-7H3Z"
+            stroke="currentColor"
+            stroke-width="2.6"
+            stroke-linejoin="round"
+            fill="currentColor"
+          />
+          <path
+            d="m22 13 7 7m0-7-7 7"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="3.2"
+            stroke-linecap="round"
+          />
+        </symbol>
+        <symbol id="pause" viewBox="0 0 32 32">
+          <rect x="5" y="4" width="8" height="24" rx="2.3" fill="currentColor" />
+          <rect x="19" y="4" width="8" height="24" rx="2.3" fill="currentColor" />
+        </symbol>
+        <symbol id="arrow" viewBox="0 0 32 32">
+          <path
+            d="M4 16h24M16 5 4 16l12 11"
+            stroke="currentColor"
+            stroke-width="5"
+            fill="none"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </symbol>
+        <symbol id="sword" viewBox="0 0 32 32">
+          <path
+            fill="currentColor"
+            d="m4 26 6-6-4-4 3-3 10 10-3 3-3-3-6 6-3 1-2-2Zm8-12L23 3l7-1-1 7-11 11Z"
+          />
+        </symbol>
+      </defs>
+    </svg>
+    <div id="hud" hidden>
+      <div class="stats">
+        <div id="health" aria-label="3 hearts">
+          <svg><use href="#heart" /></svg><svg><use href="#heart" /></svg><svg><use href="#heart" /></svg>
+        </div>
+        <div class="gold">
+          <svg><use href="#coin" /></svg><span id="count">0</span><span class="slash">/</span
+          ><span id="goal">10</span>
+        </div>
+      </div>
+      <div id="ribbon">
+        <svg viewBox="0 0 300 88" preserveAspectRatio="none">
+          <g stroke="#192545" stroke-linejoin="round" stroke-width="5">
+            <path fill="#233662" d="M6 24h288l-14 25 14 25H6l14-25Z" />
+            <path fill="#121d3c" d="m43 63 22 13h170l22-13Z" />
+            <path d="M41 8Q150-2 259 8v55Q150 74 41 63Z" fill="url(#navy)" />
+          </g>
+          <path d="M44 11Q150 1 256 11v49Q150 70 44 60Z" stroke="url(#gold)" fill="none" stroke-width="2.5" />
+          <path d="m55 29 4 7-4 7-4-7zm190 0 4 7-4 7-4-7z" fill="#ffda59" />
+        </svg>
+        <div id="number"></div>
+        <div id="place"></div>
+      </div>
+      <div class="actions">
+        <button id="sound" class="round" aria-label="Mute sound">
+          <svg><use href="#volume" /></svg>
+        </button>
+        <button id="menu" class="round" aria-label="Pause game">
+          <svg><use href="#pause" /></svg>
+        </button>
+      </div>
+      <div id="power" hidden></div>
+      <div id="notice" role="status" hidden></div>
+      <button id="prompt" hidden></button>
+      <div id="hints">
+        <span
+          ><kbd
+            ><svg><use href="#arrow" /></svg></kbd
+          ><kbd
+            ><svg class="right"><use href="#arrow" /></svg
+          ></kbd>
+          Move</span
+        >
+        <span
+          ><kbd
+            ><svg class="up"><use href="#arrow" /></svg></kbd
+          ><kbd
+            ><svg class="down"><use href="#arrow" /></svg
+          ></kbd>
+          Climb</span
+        >
+        <span><kbd>Space</kbd> Jump</span>
+        <span><kbd>F</kbd> <b id="attack">Attack</b></span>
+        <span><kbd>E</kbd> Interact</span>
+      </div>
+      <div id="touch">
+        <div class="pad">
+          <button data-key="left" class="round" aria-label="Left">
+            <svg><use href="#arrow" /></svg>
+          </button>
+          <button data-key="up" class="round" aria-label="Climb up">
+            <svg class="up"><use href="#arrow" /></svg>
+          </button>
+          <button data-key="down" class="round" aria-label="Climb down">
+            <svg class="down"><use href="#arrow" /></svg>
+          </button>
+          <button data-key="right" class="round" aria-label="Right">
+            <svg class="right"><use href="#arrow" /></svg>
+          </button>
+        </div>
+        <div class="moves">
+          <button data-key="attack" class="round" aria-label="Attack">
+            <svg><use href="#sword" /></svg>
+          </button>
+          <button data-key="jump" class="round" aria-label="Jump">
+            <svg class="up"><use href="#arrow" /></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div id="overlay" hidden>
+      <section role="dialog" aria-modal="true" aria-labelledby="heading">
+        <div id="eyebrow"></div>
+        <h1 id="heading"></h1>
+        <p id="description"></p>
+        <button id="primary"></button>
+        <button id="secondary"></button>
+      </section>
+    </div>
+    <div id="loading">Entering the castle…</div>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
