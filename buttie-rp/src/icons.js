@@ -1,4 +1,6 @@
 const shapes = {
+  continue:
+    '<path d="M5 12a12 12 0 1 1 0 9" fill="none" stroke-width="3.5"/><path d="M2 5v10h10Z" fill="currentColor"/><path fill="#fff8b6" d="M14 10v12l9-6Z"/>',
   rainbow:
     '<path fill="#ff749c" d="M2 23v-5a14 14 0 0 1 28 0v5Z"/><path fill="#ffde54" d="M6 23v-5a10 10 0 0 1 20 0v5Z"/><path fill="#6fdafa" d="M10 23v-5a6 6 0 0 1 12 0v5Z"/><path fill="white" d="M4 27c-5 0-4-7 0-7 1-5 8-4 8 0 5 1 4 7 0 7Zm16 0c-4 0-5-6 0-7 0-4 7-5 8 0 4 0 5 7 0 7Z"/>',
   slingshot:

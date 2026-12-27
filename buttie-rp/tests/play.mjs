@@ -440,7 +440,7 @@ try {
   await leave(b)
   await online(a, 1)
   const first = await joinQuick(b)
-  assert.equal(await a.textContent('#mode'), 'Private Match · 1 online')
+  assert.equal(await a.textContent('#mode'), 'Private Server · 1 online')
   await leave(a)
   const full = (await b.textContent('#mode')) === 'Quick Play · 8 online'
   const second = await joinQuick(a)

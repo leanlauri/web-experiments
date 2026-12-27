@@ -11,7 +11,7 @@ const shortcuts = [...document.querySelectorAll('#actions kbd, #use kbd, #trail 
 }))
 
 let labels,
-  homeFocus = $('#quick'),
+  homeFocus,
   lastTime = 0
 export let controls = idle
 
@@ -37,7 +37,8 @@ export function focusMenu() {
   if (dialog.open) {
     focus($('#nickname') ?? $('#characters [aria-pressed=true]') ?? $('#content button') ?? $('#close'))
     dialog.scrollTop = 0
-  } else if (!$('#home').hidden) focus(homeFocus)
+  } else if (!$('#home').hidden)
+    focus(homeFocus && !homeFocus.disabled ? homeFocus : $('.modes button:enabled'))
 }
 
 function hideKeys() {
@@ -84,7 +85,7 @@ function navigate(move) {
     ? [...document.querySelectorAll('#content button, #content input')].filter(
         (el) => !el.hidden && !el.disabled,
       )
-    : [$('#quick'), $('#private'), $('#local'), $('#closet'), $('#sound'), $('#help')]
+    : [...document.querySelectorAll('.modes button:enabled'), $('#closet'), $('#sound'), $('#help')]
   if (!list.length) return
   const idx = list.indexOf(current)
   const step = move === 'up' || move === 'left' ? -1 : 1

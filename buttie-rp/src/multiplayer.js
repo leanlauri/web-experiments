@@ -27,7 +27,10 @@ export function takeVisit() {
   }
 }
 
-export function connectVillage(mode, { sendInput, onFrame, offline, refused, clearInput, welcome }) {
+export function connectVillage(
+  mode,
+  { sendInput, onFrame, offline, refused, clearInput, welcome, bookmark },
+) {
   const base = new URL('/buttie-rp/api/', import.meta.env.VITE_MULTIPLAYER_ORIGIN || location.href)
   base.protocol = base.protocol === 'https:' ? 'wss:' : 'ws:'
   let socket, retry, timeout, ping, deadline
@@ -49,8 +52,8 @@ export function connectVillage(mode, { sendInput, onFrame, offline, refused, cle
 
   function connect() {
     clearTimeout(retry)
-    const ticket = welcome?.ticket
-    const path = ticket ? 'resume/' + welcome.room : mode
+    const ticket = welcome?.ticket ?? bookmark?.key
+    const path = ticket ? 'resume/' + (welcome?.room ?? bookmark.room) : mode
     const ws = (socket = new WebSocket(new URL(path, base), ticket ? [ticket] : []))
     let first = true
 
@@ -75,6 +78,7 @@ export function connectVillage(mode, { sendInput, onFrame, offline, refused, cle
       const packet = JSON.parse(data)
       deadline = Date.now() + 10000
       if (packet.id) {
+        bookmark = null
         welcome = packet
         connected = true
         if (away) remember()

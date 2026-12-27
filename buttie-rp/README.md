@@ -6,6 +6,12 @@ Butty, Butko and William greet you when you join a village. The opening ends at 
 
 The opening and the farewell after **Leave village** credit Olivia Auronen. Tap the scene, press Space, Enter or Escape, or use the bottom or right controller face button to skip. With reduced motion enabled, the story uses still poses.
 
+## Continue your last game
+
+After your first game, choose **Continue** on the title screen to jump back in with Butko. The game saves in this browser every few seconds, when you switch apps and when you leave. It remembers your spot, the village clock, your toys and your school attendance. Choose **Local Practise**, **Private Server** or **Quick Play** to start another game. Your last save changes once you enter the new village.
+
+For multiplayer, **Continue** tries the same village for up to five minutes after you leave. Friends can keep playing while you’re away. If someone takes your number you get a free one. If the village is full, closed or unavailable, **Continue solo** lets you carry on in Local Practise from your saved spot. Other players stay in their own game.
+
 Open **Characters** to play as the original rainbow plush (**Main Character**), Butko, Zip, Snorlax, William or Ferendina. You can also choose **Change character** in the game menu. Your Butty number, cottage and hat stay with you when you switch.
 
 You start fresh. Only pressing **Stink** fills the meter and scares nearby friends. Fart to drop the meter by 55 points. Pooping leaves the meter unchanged. A pink heart means a friend is coming back.
@@ -98,7 +104,7 @@ The camera follows you in the playroom and moves closer to each activity. The fo
 Use Node.js 24 and npm. From this directory run `npm ci`, then `npm run dev`. Open the Vite URL (usually <http://127.0.0.1:5173/>). This starts the front end and a local Cloudflare Worker on port 8806. Local Practise also works with just `npm run dev:client`.
 
 - **Quick Play** fills open public villages, up to eight people each.
-- **Private Match** lets you create a room or join with a six-character code. Tap the code during play to copy it. The room closes when the last player leaves.
+- **Private Server** lets you create a room or join with a six-character code. Tap the code during play to copy it. When everyone leaves, the code stops accepting guests until a player returns with **Continue**.
 - **Local Practise** runs the village simulation in your browser. The menu pauses this mode. Online villages continue while the menu is open.
 - **Characters** lets you spin the plushies and try on outfits. Your character, nickname, outfit and sound settings stay on this device.
 
@@ -127,7 +133,7 @@ Connect a controller and press a button while the game tab is active. The game u
 | Toggle sound | View | Share | Click the speaker | Tap the speaker |
 | Menu | Menu | Options | Escape | Pause button |
 
-In **Private Match**, select the room code field to open the controller keypad. Use X on Xbox or Square on PlayStation to delete a character. After six characters, press select to join. Use the right stick to scroll long menus or turn your plush in **Characters**.
+In **Private Server**, select the room code field to open the controller keypad. Use X on Xbox or Square on PlayStation to delete a character. After six characters, press select to join. Use the right stick to scroll long menus or turn your plush in **Characters**.
 
 ## Cloudflare
 
@@ -142,6 +148,7 @@ The repository build also copies `dist/` under `/web-experiments/buttie-rp/`. A 
 ## Verification and artwork
 
 - `npm test` exercises the shared simulation and controller input.
+- `npm run test:continue` checks saving, reloading, starting fresh, returning to a private or public village, and continuing solo when an online save expires.
 - The browser tests include a simulated controller and a two-player private match. With the dev server running, use `npx playwright install chromium` and `npm run test:e2e`. Set `CHROME_CHANNEL=chrome` to use an installed Chrome. Set `GAME_URL` to test another local instance.
 - `npm run test:mobile` tests inviting a friend, returning after a mobile page unload, losing the connection during an app switch and leaving deliberately. To run it in WebKit, use `npx playwright install webkit` and `BROWSER=webkit npm run test:mobile`.
 - `npm run test:school` plays through a school day with two browsers, including creative grades, the slingshot, the three everyday class games, the certificate and remote learning.

@@ -37,7 +37,7 @@ try {
   await guest.fill('input', code)
   await guest.click('form button')
   await guest.click('#skip')
-  const together = (page) => page.locator('#mode', { hasText: 'Private Match · 2 online' }).waitFor()
+  const together = (page) => page.locator('#mode', { hasText: 'Private Server · 2 online' }).waitFor()
   await together(guest)
   await guest.locator('#doorway', { hasText: 'Butty 2' }).waitFor()
   await guest.evaluate(() => {

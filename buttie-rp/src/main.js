@@ -14,6 +14,7 @@ import { addIcons, icon } from './icons.js'
 import { advanceSchool, schoolLine, schoolDuration, creditAt, wakeAt } from './schoolStory.js'
 import { play, muted, toggleMute, speakLine, linePlaying, stopLine } from './sound.js'
 import { connectVillage, takeVisit } from './multiplayer.js'
+import { lastGame, restoreLocal, saveGame, saveKey } from './save.js'
 import { Game, characters, smelly, step } from './village.js'
 
 const $ = (selector) => document.querySelector(selector)
@@ -490,7 +491,7 @@ function saveHat(on) {
 }
 function privateMatch() {
   modal(
-    'Private Match',
+    'Private Server',
     `
     <button id="create" class="gold" data-icon="lock">Create room</button>
     <div class="divider">or join a friend</div>
@@ -509,6 +510,44 @@ function privateMatch() {
 $('#private').onclick = privateMatch
 $('#quick').onclick = () => start('quick')
 $('#local').onclick = () => start('local')
+function refreshContinue() {
+  const saved = lastGame()
+  const button = $('#continueGame')
+  button.disabled = !saved
+  button.title = saved ? 'Continue your last game' : 'Play a game first to unlock Continue'
+}
+function checkpoint() {
+  if (!session?.ready) return
+  saveGame(session, yaw, pitch)
+  session.nextSave = performance.now() + 2000
+}
+window.addEventListener('pagehide', checkpoint)
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) checkpoint()
+})
+window.addEventListener('storage', (event) => {
+  if (!event.key || event.key === saveKey) refreshContinue()
+})
+refreshContinue()
+$('#continueGame').onclick = () => {
+  const save = lastGame()
+  if (!save) return refreshContinue()
+  if (!save.online) return start('local', { save })
+  if (save.bookmark) return start('continue', { save })
+  offerSolo(save)
+}
+function offerSolo(save) {
+  modal(
+    'Continue solo?',
+    `<p>We couldn’t get back into your village. You can pick up where you left off with Butko in Local Practise.</p>
+    <button id="solo" class="green" data-icon="continue">Continue solo</button>
+    ${save.bookmark ? '<button id="retryVillage" class="blue">Try again online</button>' : ''}
+    <button id="toMenu" class="cream">Back to menu</button>`,
+  )
+  $('#solo').onclick = () => start('local', { save })
+  if ($('#retryVillage')) $('#retryVillage').onclick = () => start('continue', { save })
+  $('#toMenu').onclick = close
+}
 
 function showError(message) {
   leave()
@@ -559,6 +598,8 @@ $('#code').onclick = async () => {
 }
 function leave(showCredit = false) {
   const current = session
+  checkpoint()
+  refreshContinue()
   $('#fullscreen').hidden = true
   $('#mode').classList.remove('reconnecting')
   delete hud.dataset.school
@@ -572,9 +613,10 @@ function leave(showCredit = false) {
   if (showCredit && current?.ready) startTitles('ending')
   else finishTitles()
 }
-function online(s, mode, visit) {
+function online(s, mode, visit, save) {
   s.connection = connectVillage(mode, {
     welcome: visit,
+    bookmark: save?.bookmark,
     clearInput,
     sendInput: (fresh) => send(undefined, fresh ? outfit : undefined),
     offline() {
@@ -585,6 +627,10 @@ function online(s, mode, visit) {
       clearInput()
     },
     refused(path) {
+      if (save && !s.ready) {
+        leave()
+        return offerSolo(save)
+      }
       showError(
         path.startsWith('join/')
           ? 'That room is closed or full. Check your code and try again.'
@@ -594,6 +640,7 @@ function online(s, mode, visit) {
     onFrame(data, welcome, fresh) {
       s.id = welcome.id
       s.code = welcome.code
+      if (welcome.bookmark) s.bookmark = { room: welcome.room, key: welcome.bookmark }
       if (s.reconnecting) {
         s.reconnecting = false
         $('#mode').classList.remove('reconnecting')
@@ -609,28 +656,29 @@ function online(s, mode, visit) {
       if (sequence || $('#lessons')) data.events = []
       else if (!fresh) data.events.unshift(...(s.frame?.events.slice(-24) || []))
       s.frame = data
-      if (!s.ready) enter(s, !fresh)
+      const me = pupil()
+      if (me?.toys?.gallery) s.gallery = me.toys.gallery
+      if (!s.ready) enter(s, !fresh, save)
     },
   })
 }
 
 let loading
-async function start(mode, visit) {
+async function start(mode, { visit, save } = {}) {
   const s = (session = { local: mode === 'local', ready: false, dx: 0, dz: 0, accumulator: 0 })
-  if (visit) modal('Welcome back!', '<p>Returning to your village…</p>')
+  if (visit || save) modal('Welcome back!', '<p>Returning to your village…</p>')
   else modal('Off we go!', '<p>Finding the forest clearing…</p>')
   try {
     loading ??= import('./view.js').then((module) => module.buildView(world))
     view = await loading
     if (s !== session) return
     if (s.local) {
-      s.game = new Game()
-      const p = s.game.addPlayer()
-      s.id = p.id
-      send(undefined, outfit)
+      s.game = save ? restoreLocal(save) : new Game()
+      s.id = save ? save.player.id : s.game.addPlayer().id
+      if (!save) send(undefined, outfit)
       s.frame = s.game.frame()
-      enter(s)
-    } else online(s, mode, visit)
+      enter(s, !!save, save)
+    } else online(s, mode, visit, save)
   } catch (error) {
     loading = null
     if (s === session)
@@ -638,16 +686,20 @@ async function start(mode, visit) {
     console.error(error)
   }
 }
-function enter(s, restored = false) {
+function enter(s, restored = false, save) {
   s.ready = true
   close()
-  yaw = pitch = 0
+  yaw = save?.yaw ?? (restored ? pupil()?.yaw : 0) ?? 0
+  pitch = save?.pitch ?? 0
+  if (save) send(undefined, outfit)
+  checkpoint()
   $('#code').hidden = !s.code
   $('#code').textContent = 'Room ' + s.code + ' · Copy'
   window.speechSynthesis?.getVoices()
   if (restored) {
-    yaw = s.frame.players.find((p) => p.id === s.id)?.yaw ?? 0
-    return finishTitles()
+    finishTitles()
+    if (save && s.id !== save.player.id) tip('Welcome back! Your new house is Butty ' + s.id + '.')
+    return
   }
   startTitles('opening')
 }
@@ -848,6 +900,7 @@ const key = (...codes) => Number(codes.some((code) => keys.has(code)))
 
 function update(now) {
   requestAnimationFrame(update)
+  if (session?.ready && now >= session.nextSave) checkpoint()
   readController(now, !!sequence || session?.ready)
   const current = pupil()
   const late = current?.sling || current?.classroom?.until
@@ -1088,7 +1141,7 @@ function loop(s, now) {
     '♥ ' + (1 + frame.villagers.filter((v) => !v.scared).length) + ' / ' + (1 + frame.villagers.length)
   $('#mode').textContent = s.local
     ? 'Local Practise'
-    : (s.code ? 'Private Match' : 'Quick Play') + ' · ' + frame.players.length + ' online'
+    : (s.code ? 'Private Server' : 'Quick Play') + ' · ' + frame.players.length + ' online'
   for (const button of actions) {
     const action = button.dataset.action
     button.classList.toggle('cooling', p.until[action] > frame.time)
@@ -1107,4 +1160,4 @@ function loop(s, now) {
 }
 
 const visit = takeVisit()
-if (visit) start(visit.code ? 'join/' + visit.code : 'quick', visit)
+if (visit) start(visit.code ? 'join/' + visit.code : 'quick', { visit })

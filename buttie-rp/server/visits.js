@@ -1,30 +1,62 @@
-import { Game, appSwitchMs, limit } from '../src/village.js'
+import { Game, appSwitchMs, limit, returnWindowMs } from '../src/village.js'
+import { defaultName } from '../src/profile.js'
 
 // A lost transport gets a grace period. A quiet but connected player does
 // not have a deadline. Tickets are sent only in the owner's welcome packet.
-export const gracePeriod = 5 * 60 * 1000
+export const gracePeriod = returnWindowMs
 
 export class Visits {
   game = new Game()
   peers = new Map()
+  // These players have left. They don't count towards capacity or reserve a number.
+  departed = new Map()
+
+  takeSave(key, now) {
+    const saved = this.departed.get(key)
+    const peer = saved ?? [...this.peers.values()].find((p) => p.bookmark === key)
+    if (!peer || peer.socket || peer.expires <= now) return
+    if (saved) {
+      if (this.peers.size >= limit) return
+      const { player } = peer
+      const used = new Set([...this.peers.values()].map((p) => p.player.id))
+      if (used.has(player.id)) {
+        const old = player.id
+        let id = 1
+        while (used.has(id)) id++
+        if (player.displayName === defaultName(old)) player.displayName = defaultName(id)
+        player.id = id
+      }
+      this.departed.delete(key)
+    } else this.peers.delete(peer.ticket)
+    return peer.player
+  }
 
   enter(socket, now, ticket) {
-    let peer = this.peers.get(ticket)
-    if (ticket) {
+    let peer
+    if (ticket && !ticket.startsWith('save.')) {
+      peer = this.peers.get(ticket)
       if (!peer || peer.expires <= now) return
       const previous = peer.socket
       peer.socket = socket
       // A stalled connection may still be open. Its late messages and close
       // event must no longer affect the newly attached player.
       previous?.close(4002, 'Connection replaced')
-      this.game.players.set(peer.player.id, peer.player)
     } else {
-      if (this.peers.size >= limit) return
-      const reserved = [...this.peers.values()].map((other) => other.player.id)
-      const player = this.game.addPlayer(reserved)
-      peer = { player, socket, ticket: 'visit.' + crypto.randomUUID() }
+      // A one-use save can only restore an absent player. It can never
+      // disconnect an active player like the tab's private visit ticket can.
+      const player = ticket
+        ? this.takeSave(ticket, now)
+        : this.game.addPlayer([...this.peers.values()].map((p) => p.player.id))
+      if (!player) return
+      peer = {
+        player,
+        socket,
+        ticket: 'visit.' + crypto.randomUUID(),
+        bookmark: 'save.' + crypto.randomUUID(),
+      }
       this.peers.set(peer.ticket, peer)
     }
+    this.game.players.set(peer.player.id, peer.player)
     Object.assign(peer, { last: now, sent: 0, packets: 0, hideAt: Infinity, expires: Infinity })
     return peer
   }
@@ -36,12 +68,19 @@ export class Visits {
     p.dx = p.dz = p.turn = p.speed = 0
     // A mobile browser can drop its socket while the player shares a code.
     // Keep their avatar and online count steady during a brief app switch.
-    peer.hideAt = left ? now : now + appSwitchMs
-    peer.expires = left ? now : now + gracePeriod
+    peer.hideAt = now + appSwitchMs
+    peer.expires = now + gracePeriod
+    if (left) {
+      this.peers.delete(peer.ticket)
+      this.game.players.delete(p.id)
+      this.departed.set(peer.bookmark, peer)
+      if (this.departed.size > limit) this.departed.delete(this.departed.keys().next().value)
+    }
     this.expire(now)
   }
 
   expire(now) {
+    for (const [key, peer] of this.departed) if (peer.expires <= now) this.departed.delete(key)
     for (const [ticket, peer] of this.peers) {
       if (peer.hideAt <= now) this.game.players.delete(peer.player.id)
       if (peer.expires <= now) this.peers.delete(ticket)

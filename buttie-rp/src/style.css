@@ -174,6 +174,12 @@ button:active {
   text-shadow: 0 0.055em #ffffff69;
   padding-left: 1.09em;
 }
+#continueGame:disabled {
+  cursor: default;
+  transform: none;
+  filter: saturate(0.28);
+  opacity: 0.72;
+}
 .big svg {
   position: absolute;
   left: 0.8em;
@@ -503,7 +509,7 @@ kbd {
     transform: none;
     justify-content: end;
     padding-bottom: max(5vh, env(safe-area-inset-bottom));
-    font-size: min(6.55vw, 3.55vh);
+    font-size: min(6.55vw, 3.14vh);
     gap: 0.56em;
   }
   h1 {
@@ -519,7 +525,7 @@ kbd {
     top: 16px;
   }
   #closet {
-    bottom: 38%;
+    bottom: max(42%, calc(37% + env(safe-area-inset-bottom)));
     font-size: 16px;
   }
   #tip {
@@ -759,7 +765,7 @@ kbd {
 }
 @media (max-aspect-ratio: 1/1) {
   .using-pad .pad-hint {
-    bottom: 38%;
+    bottom: max(42%, calc(37% + env(safe-area-inset-bottom)));
     font-size: 15px;
   }
 }

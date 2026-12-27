@@ -28,9 +28,9 @@ export default {
     if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return fail(426, 'WebSocket required')
     if (action === 'quick') {
       // Older public villages can still be running while players are connected.
-      // New matches need the Friday games. Keep old tickets valid below.
+      // New matches issue Continue bookmarks. Keep old tickets valid below.
       for (let i = 0; i < 24; i++) {
-        const name = 'public-v7-' + i
+        const name = 'public-v8-' + i
         url.pathname = '/' + name
         const response = await room(env, name).fetch(new Request(url, request))
         if (response.status !== 409) return response
@@ -43,7 +43,7 @@ export default {
       return room(env, code).fetch(new Request(url, request))
     }
     if (/^join\/[A-HJ-NP-Z2-9]{6}$/.test(action)) return room(env, action.slice(5)).fetch(request)
-    if (/^resume\/(public-(?:v[234567]-)?(?:[0-9]|1[0-9]|2[0-3])|[A-HJ-NP-Z2-9]{6})$/.test(action))
+    if (/^resume\/(public-(?:v[2-8]-)?(?:[0-9]|1[0-9]|2[0-3])|[A-HJ-NP-Z2-9]{6})$/.test(action))
       return room(env, action.slice(7)).fetch(request)
     return fail(404, 'Unknown village')
   },
@@ -61,13 +61,14 @@ export class Village extends DurableObject {
     const code = name.startsWith('public-') ? '' : name
     const now = Date.now()
     this.visits.expire(now)
-    if (path.startsWith('/open/') && this.visits.peers.size) return fail(409, 'Code already in use')
+    if (path.startsWith('/open/') && (this.visits.peers.size || this.visits.departed.size))
+      return fail(409, 'Code already in use')
     if (path.startsWith(prefix + 'join/') && !this.visits.peers.size) return fail(404, 'Village closed')
 
     // Carry the private visit ticket outside the URL and all
     // shared game snapshots. Only its holder can reclaim this player.
     const ticket = resume ? request.headers.get('Sec-WebSocket-Protocol') : null
-    if (resume && !/^visit\.[0-9a-f-]{36}$/.test(ticket)) return fail(400, 'Missing visit')
+    if (resume && !/^(?:visit|save)\.[0-9a-f-]{36}$/.test(ticket)) return fail(400, 'Missing visit')
     const [client, socket] = Object.values(new WebSocketPair())
     const peer = this.visits.enter(socket, now, ticket)
     if (!peer && !resume) return fail(409, 'Village full')
@@ -97,7 +98,7 @@ export class Village extends DurableObject {
     })
     socket.addEventListener('close', (event) => this.detach(peer, socket, event.reason === 'Leave village'))
     socket.addEventListener('error', () => this.detach(peer, socket))
-    socket.send(JSON.stringify({ id, code, room: name, ticket: peer.ticket }))
+    socket.send(JSON.stringify({ id, code, room: name, ticket: peer.ticket, bookmark: peer.bookmark }))
     this.timer ??= setInterval(() => this.update(), step * 2000)
     return response
   }
@@ -135,11 +136,9 @@ export class Village extends DurableObject {
     if (![...this.visits.peers.values()].some((p) => p.socket)) {
       clearInterval(this.timer)
       this.timer = null
-      if (!this.visits.peers.size) this.visits = new Visits()
-      else
-        this.cleanup = setTimeout(() => {
-          this.visits = new Visits()
-        }, gracePeriod)
+      this.cleanup = setTimeout(() => {
+        this.visits = new Visits()
+      }, gracePeriod)
     }
   }
 }
