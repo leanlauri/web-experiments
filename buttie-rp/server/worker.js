@@ -1,6 +1,8 @@
 import { DurableObject } from 'cloudflare:workers'
 import { step, privateFrame, roomAlphabet } from '../src/village.js'
 import { Visits, gracePeriod } from './visits.js'
+import { analyticsRequest } from './analytics.js'
+export { AnalyticsSession } from './analytics.js'
 
 const randomCode = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => roomAlphabet[b % roomAlphabet.length]).join('')
@@ -23,6 +25,8 @@ export default {
     }
     const action = url.pathname.slice(prefix.length)
     if (action === 'health') return Response.json({ status: 'ok' })
+    if (action.startsWith('analytics/'))
+      return analyticsRequest(request, env, action.slice('analytics/'.length))
     const origin = request.headers.get('Origin')
     if (origin && origin !== url.origin && origin !== env.GAME_ORIGIN) return fail(403, 'Wrong origin')
     if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return fail(426, 'WebSocket required')

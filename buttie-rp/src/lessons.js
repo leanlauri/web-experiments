@@ -31,10 +31,12 @@ export function startLessons({
 }) {
   const scores = readWork(localStorage.getItem(schoolKey))
   let fridayOpen = friday()
-  function sheet(title, body) {
+  function sheet(title, body, lesson = '') {
     show(title, '<div id="lessons"><div id="register" role="status"></div>' + body + '</div>')
+    $('#lessons').dataset.lesson = lesson
     status()
   }
+  const desk = (key) => (title, body) => sheet(title, body, key)
   function tile(id, color) {
     const { name, icon, goal } = activities[id]
     const done = reportCard(scores, localStorage).includes(name)
@@ -51,7 +53,7 @@ export function startLessons({
       <div class="classLinks"><button id="report" class="cream">Subjects</button></div>`,
     )
     for (const id of ['pairs', 'cakes']) {
-      $('#' + id).onclick = () => fridayDesk(id, sheet, specials, attend, cheer)
+      $('#' + id).onclick = () => fridayDesk(id, desk(id), specials, attend, cheer)
     }
     if (!remote) $('#rush').onclick = () => run('rush')
     $('#report').onclick = report
@@ -85,8 +87,8 @@ export function startLessons({
     if ($('#fridayFun')) $('#fridayFun').onclick = specials
     if ($('#diploma')) $('#diploma').onclick = certificate
     $('#replay').onclick = story
-    $('#art').onclick = () => artDesk(sheet, report, attend)
-    $('#music').onclick = () => musicDesk(sheet, report, attend)
+    $('#art').onclick = () => artDesk(desk('art'), report, attend)
+    $('#music').onclick = () => musicDesk(desk('music'), report, attend)
     if (remote) $('#backPlay').onclick = close
     else {
       for (const mode of ['tag', 'hunt', 'dance']) {
@@ -112,6 +114,7 @@ export function startLessons({
       <div class="answers">${answers.map((value, j) => `<button data-answer="${j}" class="${colors[j]}">${value}</button>`).join('')}</div>
       <div class="classLinks"><button id="report" class="cream">Subjects</button>
       <p id="hint" role="status">Butko is thinking too!</p></div>`,
+      name,
     )
     $('#report').onclick = report
     for (const option of document.querySelectorAll('[data-answer]')) {

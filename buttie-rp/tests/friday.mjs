@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
+import { isolateAnalytics } from './isolateAnalytics.mjs'
 import { Game, privateFrame } from '../src/village.js'
 import { cycle } from '../src/daylight.js'
 import { pads } from '../src/classGames.js'
@@ -36,6 +37,7 @@ try {
       socket.send(JSON.stringify(privateFrame(game.frame(), p.id)))
     }, 66)
   })
+  await isolateAnalytics(page)
   await page.goto(process.env.GAME_URL || 'http://127.0.0.1:5173/')
   await page.tap('#private')
   await page.tap('#create')

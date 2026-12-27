@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { chromium, webkit } from 'playwright'
 import { watchSockets } from './continuity.mjs'
+import { isolateAnalytics } from './isolateAnalytics.mjs'
 
 const url = process.env.GAME_URL || 'http://127.0.0.1:5173/'
 const browser =
@@ -18,6 +19,7 @@ try {
   })
   const guest = await browser.newPage({ viewport: { width: 960, height: 620 } })
   await watchSockets(host)
+  await Promise.all([isolateAnalytics(host), isolateAnalytics(guest)])
   await Promise.all([host.goto(url), guest.goto(url)])
   await host.tap('#private')
   await host.tap('#create')

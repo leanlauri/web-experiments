@@ -15,7 +15,16 @@
     "run_worker_first": ["/buttie-rp", "/buttie-rp/*"]
   },
   "durable_objects": {
-    "bindings": [{ "name": "VILLAGES", "class_name": "Village" }]
+    "bindings": [
+      { "name": "VILLAGES", "class_name": "Village" },
+      { "name": "ANALYTICS_SESSIONS", "class_name": "AnalyticsSession" }
+    ]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Village"] }]
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Village"] },
+    { "tag": "v2", "new_sqlite_classes": ["AnalyticsSession"] }
+  ],
+  "ratelimits": [
+    { "name": "ANALYTICS_LIMIT", "namespace_id": "637192549", "simple": { "limit": 120, "period": 60 } }
+  ]
 }

@@ -1,4 +1,5 @@
 import { slowVoices, watchSockets, interrupt, checkIdle } from './continuity.mjs'
+import { isolateAnalytics } from './isolateAnalytics.mjs'
 import { cycle } from '../src/daylight.js'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
@@ -22,6 +23,7 @@ async function open() {
     if (message.text().includes('Shader Error')) errors.push(message.text())
   })
   await watchSockets(page)
+  await isolateAnalytics(page)
   await page.goto(url)
   return page
 }

@@ -18,6 +18,8 @@ import { play, muted, toggleMute, speakLine, linePlaying, stopLine } from './sou
 import { connectVillage, takeVisit } from './multiplayer.js'
 import { lastGame, restoreLocal, saveGame, saveKey } from './save.js'
 import { Game, characters, smelly, step } from './village.js'
+import { createPlayAnalytics } from './playAnalytics.js'
+import { playContext, sampleMs } from './metrics.js'
 
 const $ = (selector) => document.querySelector(selector)
 const dialog = $('dialog'),
@@ -38,6 +40,15 @@ const outfit = {
   hat: localStorage.getItem('buttie-hat') === 'yes',
 }
 let session, view, tipTimer, sequence
+const analytics = createPlayAnalytics()
+const pauseAnalytics = () => analytics.stop(performance.now())
+setInterval(analytics.backgroundFlush, sampleMs)
+window.addEventListener('online', analytics.backgroundFlush)
+window.addEventListener('blur', pauseAnalytics)
+window.addEventListener('pagehide', pauseAnalytics)
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) pauseAnalytics()
+})
 let yaw = 0,
   pitch = 0,
   drag,
@@ -605,6 +616,7 @@ $('#code').onclick = async () => {
   }
 }
 function leave(showCredit = false) {
+  analytics.stop(performance.now(), true)
   const current = session
   checkpoint()
   refreshContinue()
@@ -629,6 +641,7 @@ function online(s, mode, visit, save) {
     sendInput: (fresh) => send(undefined, fresh ? outfit : undefined),
     offline() {
       if (s.reconnecting) return
+      pauseAnalytics()
       s.reconnecting = true
       $('#mode').classList.add('reconnecting')
       $('#mode').textContent = 'Reconnecting to your village…'
@@ -920,6 +933,11 @@ function update(now) {
   if (session?.ready && now >= session.nextSave) checkpoint()
   readController(now, !!sequence || session?.ready)
   const current = pupil()
+  // Lessons are played inside a dialog. Other dialogs, stories and
+  // background tabs are outside active play, even in a live village.
+  const lesson = dialog.open && $('#lessons')?.dataset.lesson
+  const playing = !sequence && !document.hidden && document.hasFocus() && (!dialog.open || lesson)
+  analytics.tick(now, playing ? playContext(session, current, lesson) : null)
   const late = current?.sling || current?.classroom?.until
   if (late && !session.late) {
     if (sequence) finishTitles()
@@ -1119,6 +1137,7 @@ function loop(s, now) {
     if (event.action !== 'explore' || Math.hypot(event.x - p.x, event.z - p.z) < 15)
       play(event.action === 'explore' ? event.kind : event.action)
     if (event.id !== s.id) continue
+    analytics.action(event.action)
     if (event.action === 'goSchool' || event.action === 'remote') {
       yaw = event.action === 'remote' ? 0 : schoolYaw
       pitch = 0

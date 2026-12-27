@@ -2,6 +2,7 @@ import { dayLength } from '../src/daylight.js'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { watchSockets } from './continuity.mjs'
+import { isolateAnalytics } from './isolateAnalytics.mjs'
 
 const url = process.env.GAME_URL || 'http://127.0.0.1:5173/'
 const browser = await chromium.launch({
@@ -19,6 +20,7 @@ async function open(mobile) {
   page.on('pageerror', (e) => errors.push(e.message))
   await page.addInitScript(() => Object.defineProperty(navigator, 'getGamepads', { value: () => [] }))
   await watchSockets(page)
+  await isolateAnalytics(page)
   await page.goto(url)
   return page
 }

@@ -155,9 +155,18 @@ The Worker serves both the game and its API under `/buttie-rp/` on the Web Exper
 
 The repository build also copies `dist/` under `/web-experiments/buttie-rp/`. A static host alone supports Local Practise. For multiplayer, route `/buttie-rp/api/*` on the same origin to the Worker. Alternatively set `VITE_MULTIPLAYER_ORIGIN` to the Worker’s HTTPS origin when building the static client and set the Worker variable `GAME_ORIGIN` to that client’s exact origin, without a trailing slash.
 
+## UsageAnalytics
+
+The [Buttie RP dashboard](https://usage-analytics.createdinformed.com/?project=buttie-rp) shows total playtime, time by game type, level and mini-game, area visits and selected actions. Each browser measures its own player in Local Practise, Quick Play and Private Server. Each active interval contributes once to the total and once to each breakdown. The timer pauses during menus, cutscenes, sleep, time out, reconnection and when the page loses focus. Interactive lessons count as play.
+
+The browser stores a random, project-specific visitor ID in `buttie-analytics-id`. The game sends fixed categories and timings, excluding player names, room codes, artwork, school answers and save data. It queues reports in memory and flushes every 30 seconds, on pause and on exit. Reporting is best effort. Closing the page offline or filling the queue can lose unsent samples.
+
+The same-origin Worker validates batches, limits reported time to elapsed session time with a short tolerance and reuses event IDs on retries. Its separate analytics objects expire after 24 hours of inactivity. Set the `buttie-rp` project key with `npx wrangler secret put USAGE_ANALYTICS_KEY`. Keep it out of the client. For local development use a dev-only key and a local `USAGE_ANALYTICS_ORIGIN` in `.dev.vars`. Without a configured Worker the game remains playable without reporting.
+
 ## Verification and artwork
 
-- `npm test` exercises the shared simulation and controller input.
+- `npm test` exercises the shared simulation, controller input and analytics timing and retries.
+- `npm run test:analytics` runs all three modes against a temporary local Worker and test collector with a random test key. The other browser suites intercept analytics requests so their simulated players stay out of the live dashboard.
 - `npm run test:continue` checks saving, reloading, starting fresh, returning to a private or public village, and continuing solo when an online save expires.
 - `npm run test:friends` checks the four house signs and playrooms on a phone-sized screen, a weekend sleepover and two players travelling on a winter half-term.
 - The browser tests include a simulated controller and a two-player private match. With the dev server running, use `npx playwright install chromium` and `npm run test:e2e`. Set `CHROME_CHANNEL=chrome` to use an installed Chrome. Set `GAME_URL` to test another local instance.

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
+import { isolateAnalytics } from './isolateAnalytics.mjs'
 
 const browser = await chromium.launch({
   channel: process.env.CHROME_CHANNEL,
@@ -18,6 +19,7 @@ async function open(mobile) {
   })
   page.setDefaultTimeout(15000)
   await page.addInitScript(() => Object.defineProperty(navigator, 'getGamepads', { value: () => [] }))
+  await isolateAnalytics(page)
   await page.goto(process.env.GAME_URL || 'http://127.0.0.1:5173/')
   return page
 }
