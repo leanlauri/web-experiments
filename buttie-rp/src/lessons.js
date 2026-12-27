@@ -8,7 +8,7 @@ import {
   readWork,
   reportCard,
 } from './schoolwork.js'
-import { games } from './classGames.js'
+import { fridayDesk } from './friday.js'
 import { icon } from './icons.js'
 import { play } from './sound.js'
 import { artDesk, musicDesk } from './creative.js'
@@ -16,23 +16,56 @@ import { artDesk, musicDesk } from './creative.js'
 const colors = ['gold', 'blue', 'green']
 const $ = (q) => document.querySelector(q)
 
-export function startLessons({ show, close, story, yard, name, cheer, remote, run, work: attend, status }) {
+export function startLessons({
+  show,
+  close,
+  story,
+  yard,
+  name,
+  cheer,
+  remote,
+  run,
+  work: attend,
+  status,
+  friday,
+}) {
   const scores = readWork(localStorage.getItem(schoolKey))
+  let fridayOpen = friday()
   function sheet(title, body) {
     show(title, '<div id="lessons"><div id="register" role="status"></div>' + body + '</div>')
     status()
   }
+  function tile(id, color) {
+    const { name, icon, goal } = activities[id]
+    const done = reportCard(scores, localStorage).includes(name)
+    return `<button id="${id === 'tag' ? 'classRun' : id}" class="${color}" data-icon="${icon}">${name}<span class="${done ? 'grade' : ''}">${done ? 'A+' : goal}</span></button>`
+  }
+  function specials() {
+    sheet(
+      'Friday fun!',
+      `
+      <p>${remote ? 'Play with Butko at home. Go to school for Rainbow Rush!' : 'Play a game with Butko or race with the whole class!'}</p>
+      <div class="answers subjects ${remote ? 'fridayHome' : ''}">
+        ${tile('pairs', 'blue')}${tile('cakes', 'pink')}${remote ? '' : tile('rush', 'gold')}
+      </div>
+      <div class="classLinks"><button id="report" class="cream">Subjects</button></div>`,
+    )
+    for (const id of ['pairs', 'cakes']) {
+      $('#' + id).onclick = () => fridayDesk(id, sheet, specials, attend, cheer)
+    }
+    if (!remote) $('#rush').onclick = () => run('rush')
+    $('#report').onclick = report
+  }
   function report() {
     const grades = reportCard(scores, localStorage)
-    function tile(id, color) {
-      const { name, icon, goal } = activities[id]
-      const done = grades.includes(name)
-      return `<button id="${id === 'tag' ? 'classRun' : id}" class="${color}" data-icon="${icon}">${name}<span class="${done ? 'grade' : ''}">${done ? 'A+' : goal}</span></button>`
-    }
     sheet(
       remote ? 'Remote learning' : 'Forest School',
       `
-      <p>${grades.length >= 3 ? grades.length + ' A+ grades! Your certificate is ready.' : 'Earn any 3 A+ grades for your certificate!'}</p>
+      ${
+        friday()
+          ? '<div class="classLinks"><button id="fridayFun" class="pink" data-icon="party">Friday fun!</button></div>'
+          : `<p>${grades.length >= 3 ? grades.length + ' A+ grades! Your certificate is ready.' : 'Earn any 3 A+ grades for your certificate!'}</p>`
+      }
       <div class="answers subjects">
       ${subjects.map(({ name, icon, work }, i) => `<button data-subject="${i}" class="${colors[i]}" data-icon="${icon}">${name}<span class="${earned(scores, i) ? 'grade' : ''}">${earned(scores, i) ? 'A+' : scores[i] + ' / ' + work.length}</span></button>`).join('')}
       ${tile('art', 'pink')}
@@ -49,13 +82,14 @@ export function startLessons({ show, close, story, yard, name, cheer, remote, ru
       const i = Number(button.dataset.subject)
       button.onclick = () => (earned(scores, i) ? stamp(i) : question(i))
     }
+    if ($('#fridayFun')) $('#fridayFun').onclick = specials
     if ($('#diploma')) $('#diploma').onclick = certificate
     $('#replay').onclick = story
     $('#art').onclick = () => artDesk(sheet, report, attend)
     $('#music').onclick = () => musicDesk(sheet, report, attend)
     if (remote) $('#backPlay').onclick = close
     else {
-      for (const mode of Object.keys(games)) {
+      for (const mode of ['tag', 'hunt', 'dance']) {
         const button = mode === 'tag' ? $('#classRun') : $('#' + mode)
         button.onclick = () => run(mode)
       }
@@ -138,4 +172,10 @@ export function startLessons({ show, close, story, yard, name, cheer, remote, ru
     $('#report').onclick = report
   }
   report()
+  // The multiplayer village clock keeps going while a desk is open.
+  return () => {
+    if (fridayOpen === friday()) return
+    fridayOpen = friday()
+    if ($('#lessons .subjects') || $('#fridayActivity')) report()
+  }
 }

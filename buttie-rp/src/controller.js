@@ -81,7 +81,9 @@ function openKeys(input) {
 function navigate(move) {
   const current = document.activeElement
   const list = dialog.open
-    ? [...document.querySelectorAll('#content button, #content input')]
+    ? [...document.querySelectorAll('#content button, #content input')].filter(
+        (el) => !el.hidden && !el.disabled,
+      )
     : [$('#quick'), $('#private'), $('#local'), $('#closet'), $('#sound'), $('#help')]
   if (!list.length) return
   const idx = list.indexOf(current)

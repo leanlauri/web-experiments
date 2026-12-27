@@ -27,3 +27,4 @@ export function schoolDate(time) {
   const day = Math.floor((Math.round(time * 1000) / 1000 + start) / cycle)
   return { day, name: days[day % 7], weekend: day % 7 >= 5 }
 }
+export const isFriday = (time) => schoolDate(time).day % 7 === 4

@@ -1,5 +1,5 @@
 import './style.css'
-import { daylight } from './daylight.js'
+import { daylight, isFriday } from './daylight.js'
 import { schoolStatus, schoolYaw } from './attendance.js'
 import { classMessage } from './classHud.js'
 import { trails, outside } from './trails.js'
@@ -315,6 +315,7 @@ function timetable() {
   else if (late) note = 'You arrived late. Try one activity with Butko to get your Present stamp!'
   else if (canSkip) note = 'Breakfast finished! Are we going to school?'
   else if (due) note = 'Try one activity before sunset. You can have breakfast with Butko first!'
+  if (isFriday(session.frame.time)) note += ' Look for Friday fun!'
   modal(
     name + (due ? ' · School time' : ''),
     `
@@ -322,10 +323,11 @@ function timetable() {
     ${due && !canSkip ? '<button class="green" id="breakfast" data-icon="pancakes">Have breakfast</button>' : ''}
     <button class="gold" id="attend" data-icon="school">Go to school</button>
     <button class="blue" id="learn" data-icon="book">Remote learning</button>
+    <p>Learn with Butko in your playroom. Even one try at a question counts for attendance!</p>
     ${
       canSkip
         ? '<button class="pink" id="skipSchool" data-icon="slingshot">Skip school</button><p>Skip school and the slingshot will send you both straight to time out!</p>'
-        : '<p>Join from your playroom. It counts just like going to class!</p><button class="cream" id="later">Keep playing</button>'
+        : '<button class="cream" id="later">Keep playing</button>'
     }`,
   )
   if ($('#breakfast')) $('#breakfast').onclick = () => foodMenu(true)
@@ -357,7 +359,8 @@ function register() {
 function study(p, remote = false) {
   session.cheer = undefined
   play('bell')
-  startLessons({
+  session.refreshLessons = startLessons({
+    friday: () => isFriday(session.frame.time),
     show: modal,
     close,
     remote,
@@ -858,6 +861,7 @@ function update(now) {
   if (sequence) runTitles(now)
   else if (session?.ready && $('#lessons')) {
     session.last = now
+    session.refreshLessons?.()
     register()
     view.showLesson(now, session.cheer, $('dialog').offsetHeight)
   } else if (session?.ready) loop(session, now)

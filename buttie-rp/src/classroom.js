@@ -4,7 +4,7 @@ import { roomBuilder } from './interior.js'
 import { playerToy, dress, pieces } from './toys.js'
 import { paintingKey } from './creative.js'
 import { schoolYaw, pullTime } from './attendance.js'
-import { classmates, runner, starSpots, danceBeat } from './classGames.js'
+import { classmates, runner, starSpots, danceBeat, pads } from './classGames.js'
 
 const wood = 0xb76540,
   gold = 0xffce33,
@@ -149,7 +149,7 @@ export function makeClassroom(scene, disk) {
   furniture.put('cushion', 0xea749e, 0, 0.58, 1.25, 3.75, 0.39, 1.49)
   furniture.put('cushion', 0xffb5c3, 0, 1.1, 0.66, 3.75, 1.26, 0.27)
   furniture.finish()
-  // Reuse the toy stars and round rug pieces for the three class games.
+  // Reuse the toy shapes and round rug pieces for the class games.
   function marker(color, edge) {
     const star = new T.Mesh(pieces.star, new T.MeshBasicMaterial({ color }))
     const rim = new T.Mesh(pieces.star, new T.MeshBasicMaterial({ color: edge }))
@@ -162,6 +162,20 @@ export function makeClassroom(scene, disk) {
   }
   const tagger = marker(0xff204a, 0xffffff)
   const prizes = starSpots.map(() => marker(0xffef54, 0xde7412))
+  const targets = pads.map(({ x, z, color, shape, size }) => {
+    const group = new T.Group()
+    group.position.set(x, 0, z)
+    const rim = new T.Mesh(pieces.disc, new T.MeshBasicMaterial())
+    rim.position.y = 0.069
+    const pad = new T.Mesh(pieces.disc, new T.MeshBasicMaterial({ color }))
+    pad.scale.set(1.33, 0.008, 1.33)
+    pad.position.y = 0.076
+    const symbol = new T.Mesh(pieces[shape], new T.MeshBasicMaterial())
+    symbol.scale.set(size, size, 0.04)
+    group.add(rim, pad, symbol)
+    scene.add(group)
+    return { group, rim, symbol }
+  })
   const spot = new T.Mesh(pieces.disc, new T.MeshBasicMaterial({ color: 0xffffff }))
   const centre = new T.Mesh(pieces.disc, new T.MeshBasicMaterial({ color: 0x008aba }))
   spot.scale.set(1.04, 0.012, 0.93)
@@ -234,6 +248,17 @@ export function makeClassroom(scene, disk) {
     bench.visible = sitting
     tagger.visible = false
     spot.visible = !sitting
+    targets.forEach(({ group, rim, symbol }, i) => {
+      group.visible = c.mode === 'rush' && !!room
+      if (!group.visible) return
+      const active = i === room.target && c.round !== room.round
+      const bounce = Math.sin(t * 7)
+      const radius = active ? 1.65 + 0.13 * bounce : 1.43
+      rim.material.color.setHex(active ? 0xfff743 : 0xffffff)
+      rim.scale.set(radius, 0.008, radius)
+      symbol.position.y = active ? 1.12 + 0.16 * bounce : 0.085
+      symbol.rotation.x = active ? -0.62 : -Math.PI / 2
+    })
     beat = c.mode === 'dance' && room ? danceBeat(room, t) : null
     lights.forEach((lamp, i) => {
       lamp.visible = !!beat

@@ -97,6 +97,8 @@ export const tunes = [
 export const activities = {
   art: { name: 'Art', icon: 'palette', goal: 'Use 3 colours' },
   music: { name: 'Music', icon: 'music', goal: 'Play 4 tunes' },
+  pairs: { name: 'Twin Pairs', icon: 'plush', goal: 'Match 4 pairs' },
+  cakes: { name: 'Cupcake Club', icon: 'cupcake', goal: 'Serve 3 cakes' },
   ...games,
 }
 

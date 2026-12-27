@@ -1,4 +1,4 @@
-import { classmates, danceBeat, danceDistance, games, headStart } from './classGames.js'
+import { classmates, danceBeat, danceDistance, games, headStart, pads } from './classGames.js'
 import { saveGrade } from './schoolwork.js'
 import { play } from './sound.js'
 
@@ -21,6 +21,15 @@ export function classMessage(frame, pupil, cues, tip, panel) {
   } else if (score && cues.score !== score) play('made')
   cues.score = score
   const progress = won ? 'A+!' : Math.min(score, 3) + '/3'
+  if (mode === 'rush') {
+    const pad = pads[room.target]
+    if (room.round !== cues.round) play('note' + room.target)
+    cues.round = room.round
+    const arrived = pupil.classroom.round === room.round
+    panel.dataset.cue = arrived ? 'run' : 'rush'
+    const left = Math.max(1, Math.ceil(room.next - frame.time))
+    return (arrived ? 'Made it!' : pad.name) + ' · ' + left + 's\nRainbow Rush · ' + progress
+  }
   if (mode === 'hunt') {
     return 'Star hunt · You ' + progress + '\nClass ' + Math.min(room.total, 12) + '/12 stars'
   }

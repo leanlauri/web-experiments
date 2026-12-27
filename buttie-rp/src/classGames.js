@@ -1,4 +1,4 @@
-import { schoolDate } from './daylight.js'
+import { schoolDate, isFriday } from './daylight.js'
 import { atSchool } from './trails.js'
 
 export const games = {
@@ -20,6 +20,12 @@ export const games = {
     goal: '3 freezes',
     help: 'Move to the music, then stop when it says Freeze!',
   },
+  rush: {
+    name: 'Rainbow Rush',
+    icon: 'rainbow',
+    goal: 'Reach 3 shapes',
+    help: 'Run to the glowing shape with the whole class!',
+  },
 }
 export const headStart = 1.35
 export const danceDistance = 1.5
@@ -36,8 +42,9 @@ export function runner(i, time) {
   }
 }
 
-export function runInClass(p, mode = 'tag') {
+export function runInClass(p, mode = 'tag', time) {
   if (!atSchool(p) || !Object.hasOwn(games, mode)) return
+  if (mode === 'rush' && !isFriday(time)) return
   // Leave the spot to each child's right free for their twin.
   const x = [-2.35, 0.8, -5.45, 3.94][(p.id - 1) % 4]
   p.classroom = { x, z: p.id <= 4 ? 3.65 : 5.3, angle: 0, mode, score: 0, distance: 0 }
@@ -180,7 +187,39 @@ function dance(room, pupils, time, dt) {
   }
 }
 
-const play = { tag, hunt, dance }
+// Each pad has a distinct shape so the race can be played without colour cues.
+export const pads = [
+  { name: 'Pink heart', x: -3.72, z: -0.02, color: 0xff508f, shape: 'cheek', size: 12 },
+  { name: 'Blue square', x: 3.72, z: -0.02, color: 0x318af8, shape: 'panel', size: 1.06 },
+  { name: 'Gold star', x: -3.72, z: 4.12, color: 0xffb610, shape: 'star', size: 1.54 },
+  { name: 'Green triangle', x: 3.72, z: 4.12, color: 0x13ba78, shape: 'pennant', size: 1.35 },
+]
+const pattern = [0, 3, 1, 2, 3, 0, 2, 1]
+const roundTime = 5
+function rush(room, pupils, time, dt) {
+  const round = Math.floor((time - room.start) / roundTime)
+  room.target = pattern[round % pattern.length]
+  room.next = room.start + (round + 1) * roundTime
+  const pad = pads[room.target]
+  // The plushies make a cheering semicircle, leaving the target clear.
+  room.bots.forEach((bot, i) => {
+    const a = i * 0.96 + 0.15
+    const x = pad.x - Math.sign(pad.x) * 2.1 * Math.sin(a)
+    const z = pad.z + 1.48 * Math.cos(a)
+    runTo(bot, { x, z }, dt * (2.65 + 0.26 * i))
+    if (distance(bot, { x, z }) < 0.1) bot.angle = Math.atan2(pad.x - x, pad.z - z)
+  })
+  for (const p of pupils) {
+    const c = p.classroom
+    if (p.speed && c.round !== round && distance(c, pad) < 1.45) {
+      c.round = round
+      score(p, time)
+    }
+  }
+  room.round = round
+}
+
+const play = { tag, hunt, dance, rush }
 export function updateGames(rooms, players, time, dt) {
   for (const mode of Object.keys(games)) {
     const pupils = players.filter((p) => p.classroom?.mode === mode)

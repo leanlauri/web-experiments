@@ -28,7 +28,7 @@ Read a trail sign to face the path to its clearing. Get close to a tree to shake
 
 ## Forest School
 
-The village week begins on Monday and changes at dawn. Monday to Friday, tap **School time** or press **L**. Choose **Go to school** or **Remote learning** in your playroom. You can also find remote learning under **Toys & crafts**. Saturday and Sunday are free days. Tap **Home** to head straight to your cottage.
+The village week begins on Monday and changes at dawn. Monday to Friday, tap **School time** or press **L**. Choose **Go to school** or **Remote learning** in your playroom. Remote learning lets you do Maths, Reading, Nature, Art or Music at home with Butko. You can also find it under **Toys & crafts**. Saturday and Sunday are free days. Tap **Home** to head straight to your cottage.
 
 Choose **Have breakfast** or eat at the kitchen table. A picnic of pancakes, apples or berries counts too. After you eat, choose **Go to school**, **Remote learning** or **Skip school**. Skipping launches you and Butko straight to Forest School in the slingshot! Closing the choice leaves it available under **School time**.
 
@@ -43,9 +43,15 @@ The bottom row at Forest School is for whole-class games. Butko, Zip, William, F
 - **Star hunt** is a team game. Run over the gold stars to collect them. They pop back up after a few seconds. Find three yourself and help the class collect twelve in total for an A+.
 - **Freeze dance** gives the whole class the same beat. Move while the music plays, then stop when the lights turn blue and **Freeze!** appears. Three good stops earn an A+. The countdown works with sound off too.
 
+Every in-game Friday, choose **Friday fun!** on the subject screen. The specials stay open until Saturday dawn. Grades stay on your certificate all week.
+
+- **Twin Pairs** works at home and at school. Turn over two cards for attendance. Remember where the toys are and match all four pairs for an A+.
+- **Cupcake Club** works at home and at school. Pick the icing and topping a friend asks for. Serve your first cupcake for attendance and complete three orders for an A+.
+- **Rainbow Rush** is a whole-class game at school. Run to the glowing shape with your classmates. It changes every five seconds. Reach three targets for an A+. Everyone can score once per round.
+
 If you still haven't tried an activity at sunset, the slingshot comes for you then. There's only one ride per school day. Take six seconds of quiet time together on the pink bench, then pick a lesson to turn **Late** into **Present**. Players who join at night or with less than 20 seconds of daylight left start their school routine the next school day.
 
-Choose **Forest walk → Forest School** and follow the yellow signs. Choose **Go to class** in the schoolyard or **Enter Forest School** at the door. Maths, Reading and Nature each have three questions. Get them all right for an A+ in that subject. A missed answer gives you a hint and as many tries as you need. Any three A+ grades unlock a certificate with your name and Butko’s. It grows as you earn more grades, up to eight in all.
+Choose **Forest walk → Forest School** and follow the yellow signs. Choose **Go to class** in the schoolyard or **Enter Forest School** at the door. Maths, Reading and Nature each have three questions. Get them all right for an A+ in that subject. A missed answer gives you a hint and as many tries as you need. Any three A+ grades unlock a certificate with your name and Butko’s. It grows as you earn more grades, up to eleven in all.
 
 Your progress stays in this browser between visits. You can practise a completed subject without losing its grade. Other players can keep exploring while you study. Choose **Story** on the subject screen to replay the opening scene.
 
@@ -138,6 +144,7 @@ The repository build also copies `dist/` under `/web-experiments/buttie-rp/`. A 
 - `npm test` exercises the shared simulation and controller input.
 - The browser tests include a simulated controller and a two-player private match. With the dev server running, use `npx playwright install chromium` and `npm run test:e2e`. Set `CHROME_CHANNEL=chrome` to use an installed Chrome. Set `GAME_URL` to test another local instance.
 - `npm run test:mobile` tests inviting a friend, returning after a mobile page unload, losing the connection during an app switch and leaving deliberately. To run it in WebKit, use `npx playwright install webkit` and `BROWSER=webkit npm run test:mobile`.
-- `npm run test:school` plays through a school day with two browsers, including creative grades, the slingshot, all three class games, the certificate and remote learning.
+- `npm run test:school` plays through a school day with two browsers, including creative grades, the slingshot, the three everyday class games, the certificate and remote learning.
+- `npm run test:friday` uses a controlled village clock in a mobile browser to test Friday dawn, all three specials, their certificate and the return to weekend play.
 - `npm run model` regenerates `public/toys.glb` with the Sculta CLI. The exported mesh is checked into the project so builds need no modeling tools. The game adds the rainbow bands, fur, facial details, accessories and animation in Three.js.
 - [Artwork prompts](model/artwork.md) record the source of the title illustration and logo.

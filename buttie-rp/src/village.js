@@ -1,5 +1,5 @@
 // The same simulation runs in local practise and in a Cloudflare room.
-import { daylight, schoolDate } from './daylight.js'
+import { daylight, schoolDate, isFriday } from './daylight.js'
 import { markWork, goToSchool, launch, fly, schoolStatus } from './attendance.js'
 import { runInClass, moveInClass, updateGames } from './classGames.js'
 import { relocate, homes as houses, moveInside, useHome, visitTwin, foods, openFloor } from './house.js'
@@ -258,7 +258,7 @@ export class Game {
       // switch toys immediately even when no simulation tick has elapsed.
       const switching = action === 'explore' && input.kind !== player.outing?.kind
       if (!switching && player.until[action] > this.time) return
-      if (action === 'classRun') return runInClass(player, input.kind)
+      if (action === 'classRun') return runInClass(player, input.kind, this.time)
       if (action === 'yard' || action === 'goSchool') {
         if (action === 'yard' && !player.classroom) return
         if (player.inside) this.leaveCottage(player)
@@ -335,7 +335,7 @@ export class Game {
         continue
       }
       if (p.classroom) {
-        if (p.classroom.until <= this.time) {
+        if (p.classroom.until <= this.time || (p.classroom.mode === 'rush' && !isFriday(this.time))) {
           goToSchool(p)
           follow(p, 0)
           this.events.push({ id: p.id, action: 'goSchool', x: p.x, y: 0, z: p.z })

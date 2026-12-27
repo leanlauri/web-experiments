@@ -13,7 +13,8 @@
     "test": "node --test tests/*.test.js",
     "test:e2e": "node tests/play.mjs",
     "test:school": "node tests/school.mjs",
-    "test:mobile": "node tests/mobile.mjs"
+    "test:mobile": "node tests/mobile.mjs",
+    "test:friday": "node tests/friday.mjs"
   },
   "dependencies": {
     "@fontsource/lilita-one": "5.3.1",

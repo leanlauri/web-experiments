@@ -1687,3 +1687,75 @@ dialog:has(#lessons) #close {
     left: 50%;
   }
 }
+
+/* Friday fun */
+#classStatus[data-cue='rush'] {
+  background: #fff28e;
+}
+.fridayHome {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#fridayActivity {
+  display: grid;
+  gap: inherit;
+}
+.pairGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  width: min(100%, 420px);
+  justify-self: center;
+}
+#content .pairGrid button {
+  border-radius: 20px;
+  height: clamp(52px, 11vh, 79px);
+  font-size: clamp(24px, 6vh, 38px);
+}
+.pairGrid .blue::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border-radius: 14px;
+  border: 2px dashed #ffffffbb;
+}
+#bakery {
+  display: grid;
+  grid-template-columns: 26% 1fr;
+  align-items: center;
+  gap: 12px;
+}
+#cupcake {
+  position: relative;
+  grid-row: span 2;
+  width: min(100%, 17vh);
+  justify-self: center;
+}
+#cupcake svg {
+  display: block;
+  width: 100%;
+  stroke: var(--ink);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-width: 3px;
+  fill: #fffaf0;
+}
+#topper {
+  position: absolute;
+  width: 36%;
+  top: 0;
+  left: 32%;
+}
+#bakery button[aria-pressed='true'] {
+  outline: 3px solid #ad2173;
+  outline-offset: 1px;
+  transform: translateY(2px);
+}
+#bakery button:focus-visible {
+  outline: 4px solid #217bd5;
+  outline-offset: 3px;
+}
+@media (max-width: 520px) {
+  #bakery {
+    grid-template-columns: 1fr;
+  }
+}
