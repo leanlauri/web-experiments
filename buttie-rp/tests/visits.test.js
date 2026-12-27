@@ -1,7 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Visits, gracePeriod } from '../server/visits.js'
+import { Visits, gracePeriod, quickRooms, canResume } from '../server/visits.js'
 import { limit, privateFrame } from '../src/village.js'
+
+test('Every Quick Play room can be resumed, including earlier village layouts', () => {
+  for (const name of [...quickRooms, 'public-0', 'public-v2-8', 'public-v10-23', 'ABCD23'])
+    assert.ok(canResume(name), name)
+  for (const name of ['public-v999-1', 'public-v10-24', 'public-v11-01', 'public-0/', '123456', ''])
+    assert.ok(!canResume(name), name)
+})
 
 test('Silence stops movement and reduces traffic without disconnecting idle players', () => {
   const visits = new Visits()

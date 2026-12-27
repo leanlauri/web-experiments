@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers'
 import { step, privateFrame, roomAlphabet } from '../src/village.js'
-import { Visits, gracePeriod } from './visits.js'
+import { Visits, gracePeriod, quickRooms, canResume } from './visits.js'
 import { analyticsRequest } from './analytics.js'
 export { AnalyticsSession } from './analytics.js'
 
@@ -31,10 +31,7 @@ export default {
     if (origin && origin !== url.origin && origin !== env.GAME_ORIGIN) return fail(403, 'Wrong origin')
     if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return fail(426, 'WebSocket required')
     if (action === 'quick') {
-      // Older public villages can still be running while players are connected.
-      // Start new matches with the extra cottages. Keep old tickets valid below.
-      for (let i = 0; i < 24; i++) {
-        const name = 'public-v11-' + i
+      for (const name of quickRooms) {
         url.pathname = '/' + name
         const response = await room(env, name).fetch(new Request(url, request))
         if (response.status !== 409) return response
@@ -47,7 +44,7 @@ export default {
       return room(env, code).fetch(new Request(url, request))
     }
     if (/^join\/[A-HJ-NP-Z2-9]{6}$/.test(action)) return room(env, action.slice(5)).fetch(request)
-    if (/^resume\/(public-(?:v(?:[2-9]|10)-)?(?:[0-9]|1[0-9]|2[0-3])|[A-HJ-NP-Z2-9]{6})$/.test(action))
+    if (action.startsWith('resume/') && canResume(action.slice(7)))
       return room(env, action.slice(7)).fetch(request)
     return fail(404, 'Unknown village')
   },

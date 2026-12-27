@@ -37,7 +37,7 @@ export const furniture = [
   { action: 'flush', label: 'Use toilet', x: 2.05, z: -4.68, w: 1.55, d: 2.15, y: 0.83, duration: 1.85 },
   { action: 'wash', label: 'Bubble bath', x: 5.68, z: -4.53, w: 3.8, d: 2.15, y: 0.69, duration: 3.2 },
   { action: 'sit', label: 'Sit on sofa', x: -5.15, z: 1.27, w: 4.07, d: 1.84, y: 0.72, duration: 5 },
-  { action: 'food', label: 'Choose food', x: 4.84, z: 3.93, w: 3.55, d: 1.54, duration: 1.4 },
+  { action: 'food', label: 'Choose food', x: 4.84, z: 4.18, w: 3.55, d: 1.54, duration: 1.4 },
 ]
 export const beds = [furniture[0], ...[-1, 1].map((s) => ({ ...furniture[0], x: s * 15.46 }))]
 export const sink = {

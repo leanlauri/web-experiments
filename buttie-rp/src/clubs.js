@@ -1,7 +1,7 @@
 export const clubs = {
   patterns: { name: 'Pattern lab', icon: 'blocks', goal: 'Finish 3 rows' },
   shop: { name: 'Star shop', icon: 'cupcake', goal: 'Pay for 3 treats' },
-  words: { name: 'Word builder', icon: 'book', goal: 'Build 3 words' },
+  spelling: { name: 'Word builder', icon: 'book', goal: 'Build 3 words' },
   garden: { name: 'Grow a garden', icon: 'blossom', goal: 'Grow 3 plants' },
   clues: { name: 'Who am I?', icon: 'help', goal: 'Solve 3 riddles' },
 }
@@ -61,7 +61,7 @@ export function clubRound(id, seed, round) {
       hint: 'Say the pattern out loud.',
     }
   }
-  if (id === 'words') {
+  if (id === 'spelling') {
     const word = words[n % words.length]
     return {
       prompt: 'Spell the picture',

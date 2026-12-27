@@ -210,6 +210,19 @@ test('Sliding along furniture cannot push a player across a room or outside the 
   }
 })
 
+test('Walking along the front edge of the bigger house still reaches the kitchen table', () => {
+  const game = new Game(),
+    p = game.addPlayer()
+  use(game, p, 'home')
+  use(game, p)
+  game.input(p.id, { dx: 0, dz: 1 })
+  tick(game, 40)
+  assert.equal(interaction(p)?.action, 'exit')
+  game.input(p.id, { dx: 1, dz: 0 })
+  tick(game, 30)
+  assert.equal(interaction(p)?.action, 'food')
+})
+
 test('The first prompt after entering or leaving a cottage works immediately', () => {
   const game = new Game(),
     p = game.addPlayer()

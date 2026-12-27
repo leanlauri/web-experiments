@@ -2,6 +2,7 @@ import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { isolateAnalytics } from './isolateAnalytics.mjs'
 import { newcomers, twinName } from '../src/family.js'
+import { clubs } from '../src/clubs.js'
 import { rooms } from '../src/house.js'
 
 const url = process.env.GAME_URL || 'http://127.0.0.1:5173/'
@@ -72,7 +73,14 @@ try {
   console.log('Wardrobe, twins, all nine room shortcuts, extra beds, brushing, story and piano passed')
   await click(a, '#schoolDay', '#attend')
   await a.locator('#teacher', { hasText: "Okay class, we've got some new characters." }).waitFor()
-  await click(a, '#clubs', '#garden')
+  await click(a, '#clubs')
+  for (const id of Object.keys(clubs)) {
+    if (id === 'garden') continue
+    await a.locator('#' + id).click()
+    await a.waitForSelector('#lessons[data-lesson="' + id + '"] .clubChoices')
+    await a.click('#clubs')
+  }
+  await a.click('#garden')
   for (let round = 0; round < 3; round++) {
     for (const name of ['Seed', 'Water', 'Sun', 'Pick'])
       await a.click('[data-pick][aria-label="' + name + '"]')

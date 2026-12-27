@@ -6,6 +6,16 @@ import { defaultName } from '../src/profile.js'
 // not have a deadline. Tickets are sent only in the owner's welcome packet.
 export const gracePeriod = returnWindowMs
 
+// Keep existing tickets valid when Quick Play starts using a new village layout.
+const version = 11
+export const quickRooms = Array.from({ length: 24 }, (_, i) => 'public-v' + version + '-' + i)
+export function canResume(name) {
+  if (/^[A-HJ-NP-Z2-9]{6}$/.test(name)) return true
+  const match = /^public-(?:v([1-9]\d*)-)?(0|[1-9]\d*)$/.exec(name)
+  if (!match || Number(match[2]) >= quickRooms.length) return false
+  return !match[1] || (Number(match[1]) >= 2 && Number(match[1]) <= version)
+}
+
 export class Visits {
   game = new Game()
   peers = new Map()
