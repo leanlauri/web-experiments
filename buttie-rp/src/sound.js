@@ -26,12 +26,26 @@ export function play(name) {
     tone.stop(t + length + 0.02)
   }
   if (name === 'quiet' || name === 'finish') return
-  if (name === 'bell') {
+  if (name === 'ducks') {
+    for (const delay of [0.1, 0.36, 1.26, 1.49]) note(514, 251, 0.17, 'sawtooth', delay, 0.034)
+  } else if (['redCap', 'orangeCap', 'purpleCap', 'pinkCap', 'bounce'].includes(name)) {
+    const index = ['redCap', 'orangeCap', 'purpleCap', 'pinkCap'].indexOf(name)
+    for (let i = 0; i < (index < 0 ? 8 : 3); i++) {
+      const hz = [523, 659, 784, 880][index < 0 ? i % 4 : index]
+      note(hz * 0.84, hz, 0.32, 'sine', 0.79 + i * 0.8)
+    }
+  } else if (['water', 'splash', 'pads'].includes(name)) {
+    for (let i = 0; i < 12; i++) note(210 + i * 33, 630 + i * 47, 0.13, 'sine', 0.12 * i, 0.055)
+  } else if (name === 'swing' || name === 'bridge' || name === 'toadstool') {
+    for (let i = 0; i < 4; i++) note(i % 2 ? 550 : 280, i % 2 ? 280 : 550, 0.38, 'sine', 0.48 * i, 0.061)
+  } else if (name === 'bell' || name === 'ring') {
     for (const delay of [0, 0.19]) {
       note(784, 784, 0.7, 'sine', delay, 0.064)
       note(1568, 1568, 0.38, 'sine', delay, 0.021)
     }
-  } else if (name === 'awaken') {
+  } else if (
+    ['awaken', 'lights', 'leaves', 'petals', 'flowers', 'clover', 'garland', 'butterflies'].includes(name)
+  ) {
     for (const [i, pitch] of [523, 659, 784, 1047, 1319, 1568].entries())
       note(pitch, pitch, 0.56, 'sine', 0.073 * i, 0.049)
   } else if (name === 'train' || name === 'whistle') {
@@ -52,7 +66,7 @@ export function play(name) {
     note(470, 750, 0.17, 'sine', 0.92)
   } else if (name === 'hello' || name === 'playroom') {
     for (const [i, pitch] of [392, 494, 587, 784].entries()) note(pitch, pitch, 0.22, 'sine', i * 0.095)
-  } else if (['taco', 'pancakes', 'berry', 'cupcake'].includes(name)) {
+  } else if (['taco', 'pancakes', 'berry', 'cupcake', 'juice', 'apples', 'berries'].includes(name)) {
     for (let i = 0; i < 5; i++) note(400 + i * 85, 90, 0.091, 'triangle', i * 0.069, 0.17)
   } else if (name === 'wash' || name === 'flush') {
     for (let i = 0; i < 9; i++) note(200 + i * 39, 560 + i * 46, 0.23, 'sine', i * 0.093)

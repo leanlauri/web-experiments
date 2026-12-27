@@ -1,4 +1,11 @@
 const shapes = {
+  duck: '<path fill="#ffdb4f" d="M3 16q5 3 10 0a8 8 0 1 1 13 0c4 7-4 13-13 12S2 21 3 16Z"/><path fill="#ff9844" d="m25 11 6 2-6 3"/><circle cx="21" cy="10" r="1.5" fill="#46233f"/><path fill="#ffac46" d="M8 19q12-4 10 3-8 5-10-3Z"/>',
+  apple:
+    '<path fill="#ff5f66" d="M16 10C2 4 0 21 9 28c3 2 5-1 7-1s5 3 8 0c8-9 5-22-8-17Z"/><path d="M16 11 14 3"/><path fill="#88da4f" d="M16 8Q18 0 26 3q-2 7-10 5Z"/><path stroke="white" d="M9 14q-2 2-1 5"/>',
+  cup: '<path fill="#fb95b6" d="M6 10h20l-3 19H9Z"/><path d="m16 16 4-13h6M5 10h22" fill="none"/><path fill="#fff6a2" d="M16 18c-4-4-8 1 0 6 8-5 4-10 0-6Z"/>',
+  swing:
+    '<path d="M3 4h26M8 4 6 23m18-19 2 19" fill="none"/><rect x="3" y="21" width="26" height="6" rx="3" fill="#ffbb5a"/><path fill="#ff91b5" d="M16 11c-5-5-9 2 0 7 9-5 5-12 0-7Z"/>',
+  bell: '<circle cx="16" cy="25" r="4" fill="#ed9847"/><path d="M16 2v3m-9 9C7 3 25 3 25 14q0 6 4 9H3q4-3 4-9Z" fill="#ffd447"/><path d="m3 12 1-4m24 0 1 4"/>',
   school:
     '<path fill="#ffe59a" d="M3 16h26v13H3z"/><path d="M14 10V2h8l-1 3 1 2h-8" fill="#6fe5c4"/><path d="M1 17 16 7l15 10H1Z" fill="#ff655e"/><path d="M12 29v-5a4 4 0 0 1 8 0v5Z" fill="#f58947"/><path d="M7 21v3m18-3v3"/>',
   expand: '<path d="M5 13V5h8m6 0h8v8m0 6v8h-8m-6 0H5v-8" stroke-width="3" fill="none"/>',

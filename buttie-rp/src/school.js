@@ -129,7 +129,10 @@ export function schoolhouse(parent, animate) {
   brass.position.y = -0.898
   bell.add(brass)
   ball(bell, wood, 0, -0.947, 0, 0.119)
-  animate.push((t) => (bell.rotation.z = Math.sin(t * 3) * 0.25))
+  animate.push((t, frame) => {
+    const ringing = frame.players.some((p) => p.outing?.kind === 'ring')
+    bell.rotation.z = ringing ? Math.sin(frame.time * 9) * 0.89 : Math.sin(t * 3) * 0.08
+  })
 
   put('schoolDoor', wood, 0, 0, 2.33, 2.78, 3.117, 0.24)
   put('schoolDoor', vanilla, 0, 0, 2.472, 2.57, 3.014, 0.152)

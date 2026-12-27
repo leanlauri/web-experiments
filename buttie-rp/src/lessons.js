@@ -1,0 +1,109 @@
+import { subjects, answer, earned, graduated, schoolKey, readWork } from './schoolwork.js'
+import { icon } from './icons.js'
+import { play } from './sound.js'
+
+const colors = ['gold', 'blue', 'green']
+const $ = (q) => document.querySelector(q)
+
+export function startLessons({ show, close, story, yard, name, cheer }) {
+  const scores = readWork(localStorage.getItem(schoolKey))
+  function sheet(title, body) {
+    show(title, '<div id="lessons">' + body + '</div>')
+  }
+  function report() {
+    const total = subjects.filter((_, i) => earned(scores, i)).length
+    sheet(
+      'Forest School',
+      `
+      <p>${total === 3 ? 'Three A+ grades! Your certificate is ready.' : 'Get every answer right for an A+ in each subject.'}</p>
+      <div class="answers subjects">
+      ${subjects.map(({ name, icon, work }, i) => `<button data-subject="${i}" class="${colors[i]}" data-icon="${icon}">${name}<span class="${earned(scores, i) ? 'grade' : ''}">${earned(scores, i) ? 'A+' : scores[i] + ' / ' + work.length}</span></button>`).join('')}
+      </div>
+      <div class="classLinks">
+      ${total === 3 ? '<button class="pink" id="diploma" data-icon="star">Certificate</button>' : ''}
+      <button class="cream" id="replay" data-icon="play">Watch school story</button>
+      <button class="cream" id="yard" data-icon="bell">Schoolyard</button>
+      </div>`,
+    )
+    for (const button of document.querySelectorAll('[data-subject]')) {
+      const i = Number(button.dataset.subject)
+      button.onclick = () => (earned(scores, i) ? stamp(i) : question(i))
+    }
+    if ($('#diploma')) $('#diploma').onclick = certificate
+    $('#replay').onclick = story
+    $('#yard').onclick = yard
+  }
+
+  function question(i, progress = scores) {
+    const { work, name } = subjects[i]
+    const [prompt, picture, answers, , hint, sentence] = work[progress[i]]
+    const drawing = picture
+      .split(' ')
+      .map((item) => (item === '+' ? '+' : icon(item)))
+      .join('')
+    sheet(
+      name + ' · ' + (progress[i] + 1) + ' of ' + work.length,
+      `
+      <div class="question"><div class="drawing">${drawing}</div>
+      <div>${prompt}${sentence ? '<br>' + sentence : ''}</div></div>
+      <div class="answers">${answers.map((value, j) => `<button data-answer="${j}" class="${colors[j]}">${value}</button>`).join('')}</div>
+      <div class="classLinks"><button id="report" class="cream">Subjects</button>
+      <p id="hint" role="status">Butko is thinking too!</p></div>`,
+    )
+    $('#report').onclick = report
+    for (const option of document.querySelectorAll('[data-answer]')) {
+      option.onclick = () => {
+        if (!answer(progress, i, option.textContent)) {
+          $('#hint').textContent = hint
+          option.className = 'cream retry'
+          play('pass')
+          return
+        }
+        scores[i] = Math.max(scores[i], progress[i])
+        localStorage.setItem(schoolKey, JSON.stringify(scores))
+        cheer()
+        if (earned(progress, i)) {
+          play('awaken')
+          return stamp(i)
+        }
+        play('made')
+        question(i, progress)
+        $('#hint').textContent = 'That’s right! ' + progress[i] + ' of ' + work.length + ' solved.'
+      }
+    }
+  }
+
+  function stamp(i) {
+    const subject = subjects[i]
+    sheet(
+      subject.name + ' complete!',
+      `
+      <div class="award"><strong>A+</strong><span>All ${subject.work.length} answers correct!</span></div>
+      <div class="classLinks"><button id="continue" class="gold" data-icon="star">${graduated(scores) ? 'Get certificate' : 'Choose a subject'}</button>
+      <button class="cream" id="practise">Practise again</button></div>`,
+    )
+    $('#continue').onclick = graduated(scores) ? certificate : report
+    // Keep an earned stamp on disk while practising, even if the player leaves early.
+    $('#practise').onclick = () =>
+      question(
+        i,
+        subjects.map(() => 0),
+      )
+  }
+  function certificate() {
+    cheer()
+    play('awaken')
+    sheet(
+      'Forest School graduate',
+      `
+      <div id="certificate">${icon('star')}<strong></strong>${icon('star')}</div>
+      <p>Maths A+　 Reading A+　 Nature A+</p>
+      <div class="classLinks"><button id="dismiss" class="gold">School’s out!</button>
+      <button id="report" class="cream">Subjects</button></div>`,
+    )
+    $('#certificate strong').textContent = name + ' & Butko'
+    $('#dismiss').onclick = close
+    $('#report').onclick = report
+  }
+  report()
+}

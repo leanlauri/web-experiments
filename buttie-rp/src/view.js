@@ -5,6 +5,7 @@ import { school } from './trails.js'
 import { makeTitles, makeSchoolStory } from './titles.js'
 import { nightSky } from './night.js'
 import { forest } from './forest.js'
+import { forestPose, forestShot, outdoorEffects } from './forestPlay.js'
 import { woodland } from './woodland.js'
 import { houses, smelly } from './village.js'
 import { doors, furniture, flight } from './house.js'
@@ -190,6 +191,7 @@ export async function buildView(canvas) {
   const photo = lens(renderer, camera)
   const { buildings, dusk } = forest(scene)
   const animateWoods = woodland(scene)
+  const animateOutings = outdoorEffects(scene)
   const indoors = new T.Scene()
   const roomCamera = new T.OrthographicCamera(-10, 10, 7, -7, 0.1, 80)
   const { sun: roomSun, dim: roomLight } = light(indoors)
@@ -225,6 +227,28 @@ export async function buildView(canvas) {
     schoolLight.dim(light * 0.51)
     if (!key.shadow.map) renderer.shadowMap.needsUpdate = true
     photo(classroom, distance)
+  }
+  function showLesson(now, cheer, panelHeight) {
+    resize()
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+    const age = (now - cheer) / 1000
+    const t = age >= 0 && age < 2.1 ? 6.55 + age : 12 + now / 1000
+    const available = Math.max(0.35, 1 - panelHeight / innerHeight - 0.05)
+    camera.setViewOffset(
+      innerWidth,
+      innerHeight,
+      0,
+      innerHeight * (1 - available) * 0.46,
+      innerWidth,
+      innerHeight,
+    )
+    const { distance } = story(camera, t, still)
+    camera.position.z += Math.max(0, 2.1 / available / Math.tan((camera.fov * Math.PI) / 360) - distance)
+    camera.updateMatrixWorld()
+    schoolLight.dim(0)
+    if (!key.shadow.map) renderer.shadowMap.needsUpdate = true
+    photo(classroom, camera.position.z)
+    camera.clearViewOffset()
   }
   const playroom = makePlayroom()
   indoors.add(playroom.home)
@@ -316,8 +340,9 @@ export async function buildView(canvas) {
       twinActor(p, own),
       dt,
       t,
-      own && inside,
+      own && (inside || !!p.outing),
       time,
+      p,
     )
   }
   function remove(key) {
@@ -376,7 +401,7 @@ export async function buildView(canvas) {
     }
   }
   const tags = []
-  function drawActor(data, actor, dt, t, self, time) {
+  function drawActor(data, actor, dt, t, self, time, owner = data) {
     const { model, shadow, label } = actor
     const blend = actor.fresh ? 1 : 1 - Math.exp(-dt * 17)
     actor.phase += dt * (data.speed * 3.2)
@@ -385,7 +410,7 @@ export async function buildView(canvas) {
     const bounce = Math.abs(Math.sin(actor.phase)) * Math.min(0.22, data.speed * 0.07) + hop
     const hover = (data.name || data.character) === 'William' ? 0.42 + 0.13 * Math.cos(t * 3) : 0
     const twin = data.id < 0
-    const pose = data.playroom && playPose(data, time, twin)
+    const pose = data.outing ? forestPose(owner, time, twin) : data.playroom && playPose(data, time, twin)
     const seat = data.activity && furniture.find((item) => item.action === data.activity && item.y)
     const together = seat && data.activity !== 'flush'
     const size = pose ? pose.scale : together ? (data.activity === 'sit' ? 0.96 : 0.77) : 1
@@ -404,10 +429,10 @@ export async function buildView(canvas) {
     const turn = (pose ? pose.angle : data.angle) - model.rotation.y
     model.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * blend
     model.rotation.z = 0.025 * Math.sin(t * 2.7) + Math.sin(actor.phase) * Math.min(0.155, data.speed * 0.04)
-    const quiet = data.activity === 'quiet'
+    const quiet = data.activity === 'quiet' || data.outing?.kind === 'blanket'
     if (quiet) model.rotation.z = twin ? 0.148 : -0.148
     const sleeping = data.activity === 'sleep'
-    model.rotation.x += ((sleeping ? -1.28 : 0) - model.rotation.x) * blend
+    model.rotation.x += ((sleeping ? -1.28 : (pose?.lean ?? 0)) - model.rotation.x) * blend
     if (self && model.userData.eyes) {
       model.userData.eyes.awake.visible = !sleeping && !quiet
       model.userData.eyes.asleep.visible = sleeping || quiet
@@ -424,12 +449,12 @@ export async function buildView(canvas) {
     }
     shadow.position.set(model.position.x, inside ? 0.139 : 0.012, model.position.z)
     shadow.rotation.z = model.rotation.y
-    shadow.scale.setScalar(1 - (data.y || 0) * 0.33)
+    shadow.scale.setScalar((pose?.scale ?? 1) * Math.max(0.3, 1 - (data.y || 0) * 0.33))
     actor.fresh = false
     if (self) {
       label.hidden = true
       model.visible = true
-      shadow.visible = !seat && !pose
+      shadow.visible = !seat && (!pose || !!data.outing)
       return
     }
     const tall = ['Ferendina', 'Snorlax'].includes(data.name || data.character)
@@ -440,7 +465,7 @@ export async function buildView(canvas) {
     const outside = Math.abs(spot.x) > 0.42 / camera.aspect || spot.y > 0.37
     const range = model.position.distanceTo(camera.position)
     model.visible = self || (range > 1.8 && (range > 5.3 || Math.abs(spot.x) * camera.aspect > 0.29))
-    shadow.visible = model.visible
+    shadow.visible = model.visible && (!pose || !!data.outing)
     const show =
       !self &&
       range < 19 &&
@@ -526,23 +551,29 @@ export async function buildView(canvas) {
     }
     drawActor(p, me, dt, t, true, frame.time)
     if (inside) drawTwin(p, dt, t, true, frame.time)
-    const { x, z } = me.model.position
+    const { x, z } = p.outing ? p : me.model.position
     // Frame the school facade and keep the twins above the action buttons.
     const towardsSchool = -(school.ux * Math.sin(yaw) + school.uz * Math.cos(yaw))
     const schoolView =
       T.MathUtils.smoothstep(towardsSchool, 0.65, 0.99) *
       (1 - T.MathUtils.smoothstep(Math.hypot(x - school.x, z - school.z), 6, 16))
     const followDistance = camera.aspect < 0.82 ? Math.min(9, Math.max(6.35, 3.8 / camera.aspect)) : 5.86
-    const dist = T.MathUtils.lerp(followDistance, 9.43, schoolView)
+    const shot = p.outing && forestShot(p, camera.aspect)
+    const dist = shot?.dist ?? T.MathUtils.lerp(followDistance, 9.43, schoolView)
     if (!inside) {
-      animateWoods(t, x, z, yaw, dist)
+      animateWoods(t, x, z, yaw, dist, frame)
+      animateOutings(frame.players, frame.time)
       const height = 1.14 + pitch + p.y * 0.38 + 1.05 * T.MathUtils.smoothstep(Math.hypot(x, z), 14, 20)
-      const offset = camera.aspect < 0.82 ? 0.47 : 0
+      const offset = !shot && camera.aspect < 0.82 ? 0.47 : 0
       const partner = cast.get(-id).model.position
       const cx = T.MathUtils.lerp(x, partner.x, offset),
         cz = T.MathUtils.lerp(z, partner.z, offset)
-      camera.position.set(cx + Math.sin(yaw) * dist, height + schoolView * 0.66, cz + Math.cos(yaw) * dist)
-      camera.lookAt(cx, 1.46 + p.y * 0.38 + schoolView * 0.54, cz)
+      camera.position.set(
+        cx + Math.sin(yaw) * dist,
+        shot ? shot.height + pitch : height + schoolView * 0.66,
+        cz + Math.cos(yaw) * dist,
+      )
+      camera.lookAt(cx, shot?.aim ?? 1.46 + p.y * 0.38 + schoolView * 0.54, cz)
       camera.updateMatrixWorld()
       moonlight(darkness)
       dusk(darkness)
@@ -590,7 +621,7 @@ export async function buildView(canvas) {
       for (const player of frame.players) {
         if (player.inside) continue
         drawTwin(player, dt, t, player.id === id, frame.time)
-        if (player.id !== id) drawActor(player, playerActor(player, false), dt, t, false)
+        if (player.id !== id) drawActor(player, playerActor(player, false), dt, t, false, frame.time)
       }
       for (const v of frame.villagers) {
         drawActor(v, cast.get(v.name) || addActor(v.name, villager(v.name)), dt, t, false)
@@ -694,9 +725,10 @@ export async function buildView(canvas) {
     }
     motes.instanceMatrix.needsUpdate = true
     motes.instanceColor.needsUpdate = true
-    photo(scene, dist)
+    photo(scene, shot ? Math.hypot(dist, shot.height - shot.aim) : dist)
   }
   function reset() {
+    animateOutings([], 0)
     titles.stage.visible = false
     for (const sign of signs) sign.hidden = true
     for (const thought of thoughts) thought.hidden = true
@@ -704,5 +736,5 @@ export async function buildView(canvas) {
     for (const { obj } of particles) obj.removeFromParent()
     particles.length = 0
   }
-  return { render, reset, showTitles, showSchool }
+  return { render, reset, showTitles, showSchool, showLesson }
 }

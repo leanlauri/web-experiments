@@ -1,5 +1,6 @@
 // The same simulation runs in local practise and in a Cloudflare room.
 import { homes as houses, moveInside, useHome, visitTwin, foods, openFloor } from './house.js'
+import { startOuting, updateOuting } from './outdoors.js'
 import { playActions, playWith } from './play.js'
 import { accessories, hats, nickname, defaultName } from './profile.js'
 import { villageRadius, worldRadius, trails, obstacles, outside } from './trails.js'
@@ -27,6 +28,7 @@ export const cooldowns = {
   use: 0.15,
   home: 0.15,
   trail: 0.15,
+  explore: 0.3,
   village: 0.15,
 }
 export const step = 1 / 30
@@ -115,6 +117,7 @@ export function readInput(data) {
     dz: data.dz / factor,
     turn: Number.isFinite(data.turn) ? Math.min(1, Math.max(-1, data.turn)) : 0,
     yaw: Number.isFinite(data.yaw) ? data.yaw % (2 * Math.PI) : 0,
+    kind: typeof data.kind === 'string' ? data.kind : undefined,
     choice: Number.isInteger(data.choice) ? data.choice : undefined,
     trail: Number.isInteger(data.trail) && trails[data.trail] ? data.trail : undefined,
     character: characters.includes(data.character) ? data.character : undefined,
@@ -211,8 +214,14 @@ export class Game {
         }
       }
     } else {
-      if (player.until[action] > this.time) return
-      if (action === 'trail' || action === 'village') {
+      // A menu pauses local time. Debounce a double tap, but let players
+      // switch toys immediately even when no simulation tick has elapsed.
+      const switching = action === 'explore' && input.kind !== player.outing?.kind
+      if (!switching && player.until[action] > this.time) return
+      if (action === 'explore') {
+        if (!startOuting(player, input.kind, this.time)) return
+        player.until.explore = this.time + cooldowns.explore
+      } else if (action === 'trail' || action === 'village') {
         if (player.inside) return
         if (action === 'trail') {
           if (input.trail === undefined) return
@@ -232,6 +241,7 @@ export class Game {
         action = result
       } else player.until[action] = this.time + cooldowns[action]
     }
+    if (!['explore', 'hat', 'hello'].includes(action)) delete player.outing
     if (['door', 'exit'].includes(action)) player.yaw = player.angle
     if (action === 'trail') player.yaw = player.angle + Math.PI
     if (action === 'village') player.yaw = 0
@@ -260,12 +270,15 @@ export class Game {
     if (oldX !== player.x || oldZ !== player.z || oldRoom !== player.playroom || wasInside !== player.inside)
       follow(player, 0)
     const { x, y, z, angle } = player
-    this.events.push({ id, action, x, y, z, angle, inside: player.inside })
+    const event = { id, action, x, y, z, angle, inside: player.inside }
+    if (action === 'explore') event.kind = input.kind
+    this.events.push(event)
   }
 
   tick(dt = step) {
     this.time += dt
     for (const p of this.players.values()) {
+      if (p.outing) updateOuting(p, this.time)
       if (p.inside) {
         if (p.dx || p.dz || (p.finish && this.time + 0.0005 >= p.finish)) {
           p.activity = ''

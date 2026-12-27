@@ -14,7 +14,23 @@ You start fresh. Only pressing **Stink** fills the meter and scares nearby frien
 
 Walk between the cottages and follow the sandy paths out to Lily Pond, Picnic Meadow, Mushroom Grove, Blossom Glade and Forest School. A loop joins the paths. **Forest walk** takes you to the start of a path facing the clearing. Walk forward from there. Outside the village, the map shows your view direction, other walkers as white dots and the village at the centre. Follow a path home or choose **Back to village**. Walks stay in the same multiplayer room.
 
-Choose **Forest walk → Forest School** and follow the yellow signs. At the school door, choose **Watch school story** to replay the classroom scene. Your friends can keep playing while you watch. You’ll be back in the schoolyard when the story ends.
+Out in the woods, use the gold button, **R** or the right controller face button. The choices change as you get closer to each clearing, tree or sign. Move to finish an activity early. Friends in the same village can see you and Butko play.
+
+| Where | Things to try with Butko |
+| --- | --- |
+| Lily Pond | Feed peas to both ducks, hop across lily pads, splash water and dance on the bridge. |
+| Picnic Meadow | Open the apple basket, share pancakes, pour berry juice or rest together on the blanket. |
+| Mushroom Grove | Bounce across all four caps or play the coloured mushrooms like musical notes. |
+| Blossom Glade | Ride the swing, shake petals from the pink tree or make matching flower crowns. |
+| Schoolyard | Ring the bell, read the clock, water the window boxes or go to class. |
+
+Read a trail sign to face the path to its clearing. Get close to a tree to shake down leaves. On the trails or under **More forest fun** in a clearing, call butterflies, grow flowers, pick berries, jump on toadstools, find lucky clover or gather fireflies.
+
+## Forest School
+
+Choose **Forest walk → Forest School** and follow the yellow signs. Choose **Go to class** in the schoolyard or **Enter Forest School** at the door. Solve all three questions in a subject to earn an A+. A missed answer gives you a hint and as many tries as you need. Earn an A+ in Maths, Reading and Nature to collect a certificate with your name and Butko’s.
+
+Your progress stays in this browser between visits. You can practise a completed subject without losing its grade. Other players can keep exploring while you study. Choose **Watch school story** on the subject screen to replay the opening scene.
 
 ## Your name and outfit
 

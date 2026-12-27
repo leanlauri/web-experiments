@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { roomBuilder } from './interior.js'
 import { pieces, ball } from './toys.js'
+import { swingAngle } from './forestPlay.js'
 import { schoolhouse } from './school.js'
 import { trails, school, schoolZ, ponds, mushrooms, blossom, markers, worldPoint } from './trails.js'
 
@@ -48,9 +49,15 @@ function pond(group, put, animate) {
       ball(duck, 0xffad33, side * 0.335, 0.25, -0.06, 0.105, 0.15, 0.3)
       put('rim', 0xc3fffb, x, 0.037, 0, side > 0 ? 1.27 : 0.93, 0.04, side > 0 ? 1.05 : 0.78)
     }
-    animate.push((t) => {
+    animate.push((t, frame) => {
+      const feeding = frame.players.some((p) => p.outing?.kind === 'ducks')
       duck.position.set(x + 0.38 * Math.sin(t * 0.8), 0.04 + 0.04 * Math.sin(t * 3 + x), 0.25 * Math.cos(t))
       duck.rotation.y = -Math.sign(x) * 0.68 + Math.sin(t * 0.8) * 0.38
+      duck.rotation.x = feeding ? Math.max(0, Math.sin(t * 7)) * 0.84 : 0
+      if (feeding) {
+        duck.position.x = Math.sign(x) * 2.65
+        duck.rotation.y = (-Math.sign(x) * Math.PI) / 2
+      }
     })
   }
   for (let i = -6; i <= 6; i++) put('panel', i % 2 ? honey : 0xf9bb6a, 0, 0.027, i * 0.49, 2.78, 0.05, 0.46)
@@ -152,8 +159,10 @@ function glade(group, put, animate, prop) {
   seat.put('cushion', honey, 0, -3.94, 0, 2.08, 0.21, 0.97)
   seat.finish()
   const petals = Array.from({ length: 24 }, () => ball(group, 0xff98c3, 0, 0, 0, 0.1, 0.04, 0.07))
-  animate.push((t) => {
-    swing.rotation.x = 0.16 * Math.sin(1.7 * t)
+  animate.push((t, frame) => {
+    swing.rotation.x = frame.players.some((p) => p.outing?.kind === 'swing')
+      ? swingAngle(frame.time)
+      : 0.16 * Math.sin(1.7 * t)
     petals.forEach((petal, i) => {
       const y = 5 - ((t * 0.73 + i * 1.29) % 5)
       petal.position.set(Math.sin(31 * i) * 4 + Math.cos(t + i), y, z + 3 * Math.sin(i * 3.53))
@@ -208,7 +217,7 @@ export function woodland(scene) {
     for (let j = 0; j < 3; j++) butterfly(group, [0xff649d, yellow, 0x70e0ff][j], j, animate)
     // Colour-coded trail markers at the village edge and loop junction.
     for (const [dx, dz, r] of markers) {
-      const { put, finish } = prop(dx, dz, 0.72)
+      const { put, finish } = prop(dx, dz, 1.65)
       put('disc', wood, dx, 0.72, dz - 0.11, r, 1.44, r)
       put('disc', wood, dx, 1.46, dz, 0.72, 0.16, 0.72, Math.PI / 2)
       put('disc', color, dx, 1.46, dz, 0.64, 0.19, 0.64, Math.PI / 2)
@@ -218,7 +227,7 @@ export function woodland(scene) {
     finish()
     return { group, animate }
   })
-  return (t, x, z, yaw, dist) => {
+  return (t, x, z, yaw, dist, frame) => {
     const sin = Math.sin(yaw),
       cos = Math.cos(yaw)
     for (const [model, px, pz, r] of props) {
@@ -229,7 +238,7 @@ export function woodland(scene) {
     for (const { group, animate } of clearings) {
       const range = Math.hypot(group.position.x - x, group.position.z - z)
       group.visible = range < 48
-      if (range < 26) for (const move of animate) move(t)
+      if (range < 26) for (const move of animate) move(t, frame)
     }
   }
 }

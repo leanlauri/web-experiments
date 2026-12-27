@@ -1,6 +1,8 @@
 import './style.css'
 import { daylight } from './daylight.js'
 import { trails, outside } from './trails.js'
+import { startLessons } from './lessons.js'
+import { surroundings, activity } from './outdoors.js'
 import { drawMap } from './trailMap.js'
 import { controls, readController, controllerHelp, usingController, focusMenu } from './controller.js'
 import { accessories, hats, nickname, defaultName, homeLabel } from './profile.js'
@@ -91,6 +93,7 @@ function modal(title, html) {
   $('#heading').textContent = title
   content.innerHTML = html
   addIcons(content)
+  dialog.scrollTop = 0
   if (!dialog.open) dialog.showModal()
   focusMenu()
 }
@@ -112,7 +115,8 @@ function help() {
     `
     <p>Press Stink to make nearby friends run away! Running and eating tacos won’t make you stinky.</p>
     <p>Fart to let off some stink. Pooping leaves the meter just where it was! Watch for hearts when friends come back.</p>
-    <p>Follow a path between cottages or pick a Forest walk. Follow the yellow signs to Forest School and watch the twins’ story at the front door. White dots are other players.</p>
+    <p>Follow a path between cottages or pick a Forest walk. Use the gold button to play with the things around you. Walk up to a tree or a trail sign to discover more.</p>
+    <p>Follow the yellow signs to Forest School. Get every question right in Maths, Reading and Nature to earn three A+ grades. Try again with Butko if you get stuck! White dots are other players.</p>
     <p>Tap My door to find your cottage. Pick a snack at the table, or take a bath to freshen up.</p>
     <p>At night, go inside your cottage and choose Sleep until morning. Move or press Wake up to get up early. By day, take a short nap beside the bed.</p>
     <p>Butko follows you and copies you! Meet Butko to think of a craft, pass a ball or sit quietly.</p>
@@ -255,6 +259,54 @@ function trailMenu() {
       close()
       send('trail', { trail: Number(button.dataset.trail) })
     }
+}
+function forestMenu(p, more = false) {
+  const area = surroundings(p)
+  if (!area) return
+  const { here, nature, trail } = area
+  const choices = more ? nature : trail >= 0 ? here : [...here, ...nature]
+  const buttons = choices
+    .map((kind, i) => {
+      const { label, icon } = activity(kind)
+      return `<button class="${['gold', 'blue', 'pink', 'green'][i % 4]}" data-forest="${kind}" data-icon="${icon}">${label}</button>`
+    })
+    .join('')
+  modal(
+    more ? 'Forest fun' : area.place,
+    `
+    <div id="explore">
+      ${trail === 4 && !more ? '<button class="gold" id="goClass" data-icon="school">Go to class</button>' : ''}
+      ${buttons}
+      ${trail >= 0 ? `<button class="cream" id="more" data-icon="trees">${more ? 'Back to ' + area.place : 'More forest fun'}</button>` : ''}
+      <button class="cream" id="outdoorTwin" data-icon="plush">Meet Butko</button>
+    </div>`,
+  )
+  for (const item of content.querySelectorAll('[data-forest]')) {
+    item.onclick = () => {
+      close()
+      send('explore', { kind: item.dataset.forest })
+    }
+  }
+  if ($('#goClass')) $('#goClass').onclick = () => study(p)
+  if ($('#more')) $('#more').onclick = () => forestMenu(p, !more)
+  $('#outdoorTwin').onclick = () => twinMenu(false)
+}
+function study(p) {
+  session.cheer = undefined
+  play('bell')
+  startLessons({
+    show: modal,
+    close,
+    name: p.displayName,
+    cheer: () => {
+      session.cheer = performance.now()
+    },
+    story: () => {
+      close()
+      startTitles('school')
+    },
+    yard: () => forestMenu(p),
+  })
 }
 function foodMenu() {
   modal(
@@ -466,7 +518,7 @@ function online(s, mode) {
       s.ping = setInterval(() => send(), 50)
     } else {
       // Keep following the live room during the intro without replaying old effects on entry.
-      if (sequence) data.events = []
+      if (sequence || $('#lessons')) data.events = []
       else data.events.unshift(...(s.frame?.events.slice(-24) || []))
       s.frame = data
       if (!s.ready) enter(s)
@@ -606,7 +658,8 @@ function act(action) {
     const p = session.frame.players.find((p) => p.id === session.id)
     const target = interaction(p, p.twin, session.frame.time)
     if (!target) return
-    if (target.action === 'school') return startTitles('school')
+    if (target.action === 'school') return study(p)
+    if (target.action === 'explore') return forestMenu(p)
     if (target.action === 'cupboard') return cupboard()
     if (target.action === 'twin' && p.thinking > session.frame.time) return send('craft', { choice: p.idea })
     if (target.action === 'food') return foodMenu()
@@ -695,7 +748,10 @@ function update(now) {
   requestAnimationFrame(update)
   readController(now, !!sequence || session?.ready)
   if (sequence) runTitles(now)
-  else if (session?.ready) loop(session, now)
+  else if (session?.ready && $('#lessons')) {
+    session.last = now
+    view.showLesson(now, session.cheer, $('dialog').offsetHeight)
+  } else if (session?.ready) loop(session, now)
 }
 requestAnimationFrame(update)
 
@@ -789,8 +845,16 @@ function loop(s, now) {
   s.stinky = stinky
   frame.events = frame.events.filter((event) => event.id === s.id || (!p.inside && !event.inside))
   for (const event of frame.events) {
-    play(event.action)
+    if (event.action !== 'explore' || Math.hypot(event.x - p.x, event.z - p.z) < 15)
+      play(event.action === 'explore' ? event.kind : event.action)
     if (event.id !== s.id) continue
+    if (event.action === 'explore') {
+      yaw = event.angle
+      pitch = 0
+      const { kind } = event
+      const sign = kind === 'sign' && trails[p.outing?.trail]
+      tip(sign ? 'This way to ' + sign.name + '!' : activity(kind).message, 2800)
+    }
     if (event.action === 'trail' || event.action === 'village') {
       const walk = event.action === 'trail'
       yaw = walk ? event.angle + Math.PI : 0
