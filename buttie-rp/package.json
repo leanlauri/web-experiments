@@ -11,7 +11,8 @@
     "model": "sculta eval --scene --out public/toys.glb model/toys.sculta",
     "deploy": "npm run build && wrangler deploy",
     "test": "node --test tests/*.test.js",
-    "test:e2e": "node tests/play.mjs"
+    "test:e2e": "node tests/play.mjs",
+    "test:mobile": "node tests/mobile.mjs"
   },
   "dependencies": {
     "@fontsource/lilita-one": "5.3.1",

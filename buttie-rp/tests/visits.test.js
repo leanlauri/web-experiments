@@ -22,7 +22,32 @@ test('Silence stops movement and reduces traffic without disconnecting idle play
   assert.equal(visits.game.frame().players[0], player)
 })
 
-test('A disconnected player keeps their slot and personal toys without appearing online', () => {
+test('A host stays visible while sharing an invite and can resume just before 30 seconds', () => {
+  const visits = new Visits()
+  const old = {}
+  const host = visits.enter(old, 0)
+  visits.game.input(1, { dx: 1, dz: 0, turn: 1 })
+  const { x, z, angle } = host.player
+  visits.detach(host, old, 1000)
+  assert.equal(visits.shouldSend(host, 1200), false)
+  const guest = visits.enter({}, 1500)
+  assert.equal(guest.player.id, 2)
+  visits.game.tick()
+  assert.equal(host.player.x, x)
+  assert.equal(host.player.z, z)
+  assert.equal(host.player.angle, angle)
+  visits.expire(30_999)
+  assert.equal(visits.game.frame().players.length, 2)
+  const replacement = {}
+  assert.equal(visits.enter(replacement, 30_999, host.ticket), host)
+  visits.expire(31_000)
+  assert.equal(visits.game.frame().players.length, 2)
+  visits.detach(host, replacement, 32_000, true)
+  assert.deepEqual(visits.game.frame().players, [guest.player])
+  assert.equal(visits.enter({}, 32_001, host.ticket), undefined)
+})
+
+test('After 30 seconds away a player leaves the online count but keeps their slot and toys', () => {
   const visits = new Visits()
   const old = {}
   const peer = visits.enter(old, 0)
@@ -33,10 +58,13 @@ test('A disconnected player keeps their slot and personal toys without appearing
   const train = player.toys
   assert.ok(train)
   visits.detach(peer, old, 1000)
-  assert.equal(visits.game.frame().players.length, 0)
+  assert.equal(visits.game.frame().players.length, 1)
   assert.equal(visits.enter({}, 1200, 'fake'), undefined)
   for (let id = 2; id <= limit; id++) assert.equal(visits.enter({}, 1200).player.id, id)
   assert.equal(visits.enter({}, 1200), undefined)
+  visits.expire(31_000)
+  assert.equal(visits.game.players.has(player.id), false)
+  assert.equal(visits.enter({}, 31_001), undefined)
   const current = {}
   assert.equal(visits.enter(current, 1000 + gracePeriod - 1, ticket).player, player)
   assert.equal(player.toys, train)

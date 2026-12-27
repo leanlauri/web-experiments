@@ -27,10 +27,10 @@ export default {
     if (origin && origin !== url.origin && origin !== env.GAME_ORIGIN) return fail(403, 'Wrong origin')
     if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return fail(426, 'WebSocket required')
     if (action === 'quick') {
-      // Busy Durable Objects can keep running the previous protocol while
-      // players are connected. Start new matches in villages with visit tickets.
+      // Older public villages can still be running while players are connected.
+      // New matches need the app-switch grace period. Keep old tickets valid below.
       for (let i = 0; i < 24; i++) {
-        const name = 'public-v2-' + i
+        const name = 'public-v3-' + i
         url.pathname = '/' + name
         const response = await room(env, name).fetch(new Request(url, request))
         if (response.status !== 409) return response
@@ -43,7 +43,7 @@ export default {
       return room(env, code).fetch(new Request(url, request))
     }
     if (/^join\/[A-HJ-NP-Z2-9]{6}$/.test(action)) return room(env, action.slice(5)).fetch(request)
-    if (/^resume\/(public-(?:v2-)?(?:[0-9]|1[0-9]|2[0-3])|[A-HJ-NP-Z2-9]{6})$/.test(action))
+    if (/^resume\/(public-(?:v[23]-)?(?:[0-9]|1[0-9]|2[0-3])|[A-HJ-NP-Z2-9]{6})$/.test(action))
       return room(env, action.slice(7)).fetch(request)
     return fail(404, 'Unknown village')
   },
@@ -131,7 +131,8 @@ export class Village extends DurableObject {
     } catch {
       /* Already closed. */
     }
-    if (!this.visits.game.players.size) {
+    // A village with only backgrounded players needs no simulation ticks.
+    if (![...this.visits.peers.values()].some((p) => p.socket)) {
       clearInterval(this.timer)
       this.timer = null
       if (!this.visits.peers.size) this.visits = new Visits()

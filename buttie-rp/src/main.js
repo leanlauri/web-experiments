@@ -11,7 +11,7 @@ import { doors, interaction, foods } from './house.js'
 import { addIcons, icon } from './icons.js'
 import { advanceSchool, schoolLine, schoolDuration, creditAt, wakeAt } from './schoolStory.js'
 import { play, muted, toggleMute, speakLine, linePlaying, stopLine } from './sound.js'
-import { connectVillage } from './multiplayer.js'
+import { connectVillage, takeVisit } from './multiplayer.js'
 import { Game, characters, smelly, step } from './village.js'
 
 const $ = (selector) => document.querySelector(selector)
@@ -490,8 +490,10 @@ function leave(showCredit = false) {
   if (showCredit && current?.ready) startTitles('ending')
   else finishTitles()
 }
-function online(s, mode) {
+function online(s, mode, visit) {
   s.connection = connectVillage(mode, {
+    welcome: visit,
+    clearInput,
     sendInput: (fresh) => send(undefined, fresh ? outfit : undefined),
     offline() {
       if (s.reconnecting) return
@@ -525,15 +527,16 @@ function online(s, mode) {
       if (sequence || $('#lessons')) data.events = []
       else if (!fresh) data.events.unshift(...(s.frame?.events.slice(-24) || []))
       s.frame = data
-      if (!s.ready) enter(s)
+      if (!s.ready) enter(s, !fresh)
     },
   })
 }
 
 let loading
-async function start(mode) {
+async function start(mode, visit) {
   const s = (session = { local: mode === 'local', ready: false, dx: 0, dz: 0, accumulator: 0 })
-  modal('Off we go!', '<p>Finding the forest clearing…</p>')
+  if (visit) modal('Welcome back!', '<p>Returning to your village…</p>')
+  else modal('Off we go!', '<p>Finding the forest clearing…</p>')
   try {
     loading ??= import('./view.js').then((module) => module.buildView(world))
     view = await loading
@@ -545,7 +548,7 @@ async function start(mode) {
       send(undefined, outfit)
       s.frame = s.game.frame()
       enter(s)
-    } else online(s, mode)
+    } else online(s, mode, visit)
   } catch (error) {
     loading = null
     if (s === session)
@@ -553,13 +556,17 @@ async function start(mode) {
     console.error(error)
   }
 }
-function enter(s) {
+function enter(s, restored = false) {
   s.ready = true
   close()
   yaw = pitch = 0
   $('#code').hidden = !s.code
   $('#code').textContent = 'Room ' + s.code + ' · Copy'
   window.speechSynthesis?.getVoices()
+  if (restored) {
+    yaw = s.frame.players.find((p) => p.id === s.id)?.yaw ?? 0
+    return finishTitles()
+  }
   startTitles('opening')
 }
 
@@ -938,3 +945,6 @@ function loop(s, now) {
   drawMap(p, frame.players, yaw)
   view.render(frame, s.id, yaw, pitch, dt, now / 1000, clock.darkness)
 }
+
+const visit = takeVisit()
+if (visit) start(visit.code ? 'join/' + visit.code : 'quick', visit)

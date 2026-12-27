@@ -1,11 +1,39 @@
-// One game session may span several WebSockets. The visit ticket stays in
-// memory, scoped to this tab, and is never part of a URL or public frame.
-export function connectVillage(mode, { sendInput, onFrame, offline, refused }) {
+import { appSwitchMs } from './village.js'
+
+// Phones can discard a background page and load it again on return. Save
+// only a short-lived claim in this tab, never in a link or shared storage.
+const storageKey = 'buttie-away'
+function saveVisit(visit) {
+  try {
+    if (visit) sessionStorage.setItem(storageKey, JSON.stringify(visit))
+    else sessionStorage.removeItem(storageKey)
+  } catch {
+    // In-memory reconnects still work when browser storage is disabled.
+  }
+}
+
+export function takeVisit() {
+  try {
+    const saved = sessionStorage.getItem(storageKey)
+    if (!saved) return
+    saveVisit(null)
+    const { ticket, room, until } = JSON.parse(saved)
+    if (!Number.isFinite(until) || until <= Date.now()) return
+    if (!/^visit\.[0-9a-f-]{36}$/.test(ticket) || !/^(?:public-(?:v\d+-)?\d+|[A-HJ-NP-Z2-9]{6})$/.test(room))
+      return
+    return { ticket, room, code: room.startsWith('public-') ? '' : room }
+  } catch {
+    // Ignore unavailable or malformed session data.
+  }
+}
+
+export function connectVillage(mode, { sendInput, onFrame, offline, refused, clearInput, welcome }) {
   const base = new URL('/buttie-rp/api/', import.meta.env.VITE_MULTIPLAYER_ORIGIN || location.href)
   base.protocol = base.protocol === 'https:' ? 'wss:' : 'ws:'
-  let socket, welcome, retry, timeout, ping, lastFrame
+  let socket, retry, timeout, ping, deadline
   let delay = 300
   let connected = false
+  let away = false
 
   function stopSocket(leaving = false) {
     clearTimeout(timeout)
@@ -37,7 +65,7 @@ export function connectVillage(mode, { sendInput, onFrame, offline, refused }) {
         mode = welcome.code ? 'join/' + welcome.code : 'quick'
         welcome = null
       }
-      retry = setTimeout(connect, delay)
+      if (!away) retry = setTimeout(connect, delay)
       delay = Math.min(delay * 2, 5000)
     }
     timeout = setTimeout(lost, 9500)
@@ -45,13 +73,15 @@ export function connectVillage(mode, { sendInput, onFrame, offline, refused }) {
     ws.onmessage = ({ data }) => {
       if (socket !== ws) return
       const packet = JSON.parse(data)
-      lastFrame = Date.now()
+      deadline = Date.now() + 10000
       if (packet.id) {
         welcome = packet
         connected = true
-        sendInput(!ticket)
+        if (away) remember()
+        if (!ticket) sendInput(true)
         ping = setInterval(() => {
-          if (!document.hidden && Date.now() - lastFrame > 10000) return lost()
+          if (away || document.hidden) return
+          if (Date.now() > deadline) return lost()
           sendInput(false)
         }, 50)
         return
@@ -65,29 +95,50 @@ export function connectVillage(mode, { sendInput, onFrame, offline, refused }) {
     }
   }
 
+  function remember() {
+    if (welcome?.ticket)
+      saveVisit({ ticket: welcome.ticket, room: welcome.room, until: Date.now() + appSwitchMs })
+  }
+  function pause() {
+    if (away) return
+    away = true
+    remember()
+    clearTimeout(retry)
+    clearInput()
+  }
   function wake() {
     if (document.hidden) return
-    if (!socket) connect()
-    else if (connected) {
-      // Give a backgrounded tab a chance to receive a fresh snapshot.
-      lastFrame = Date.now()
+    if (away) saveVisit(null)
+    away = false
+    if (!socket || socket.readyState >= WebSocket.CLOSING) {
+      stopSocket()
+      connect()
+    } else if (connected) {
+      // Some mobile sockets still look open after the radio has switched
+      // networks. Ask for a frame now and replace a silent socket promptly.
+      deadline = Date.now() + 1500
       sendInput(false)
     }
   }
-  function pageHidden(event) {
-    if (!event.persisted) leave()
+  function visibility() {
+    if (document.hidden) pause()
+    else wake()
   }
   function leave() {
     window.removeEventListener('online', wake)
-    document.removeEventListener('visibilitychange', wake)
-    window.removeEventListener('pagehide', pageHidden)
+    document.removeEventListener('visibilitychange', visibility)
+    window.removeEventListener('pagehide', pause)
+    window.removeEventListener('pageshow', wake)
+    saveVisit(null)
     clearTimeout(retry)
     stopSocket(true)
   }
   connect()
   window.addEventListener('online', wake)
-  document.addEventListener('visibilitychange', wake)
-  window.addEventListener('pagehide', pageHidden)
+  document.addEventListener('visibilitychange', visibility)
+  window.addEventListener('pagehide', pause)
+  window.addEventListener('pageshow', wake)
+  if (document.hidden) pause()
   return {
     leave,
     send(input) {

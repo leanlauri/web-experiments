@@ -14,6 +14,7 @@ export const friends = [
 ]
 export const characters = ['Main Character', 'Butko', ...friends.map(([name]) => name)]
 export const limit = houses.length
+export const appSwitchMs = 30_000
 export const roomAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 export const smelly = 60
 const twinActions = { playroom: 0.22, hello: 1, quiet: 0.35, catch: 0.35, pass: 0.2, finish: 0.2 }

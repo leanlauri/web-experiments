@@ -79,7 +79,9 @@ Use Node.js 24 and npm. From this directory run `npm ci`, then `npm run dev`. Op
 - **Local Practise** runs the village simulation in your browser. The menu pauses this mode. Online villages continue while the menu is open.
 - **Characters** lets you spin the plushies and try on outfits. Your character, nickname, outfit and sound settings stay on this device.
 
-Taking a break won’t kick you out while your connection is open. If the connection drops, keep the same tab open. The game automatically tries to reconnect, and the village holds your Butty number, cottage and position for up to five minutes. **Leave village** gives up your place immediately. Closing or reloading the tab starts a new visit.
+You can switch apps to send a room code. If your phone drops the connection, friends still see you for 30 seconds and can join while you’re away. Return to the same tab within 30 seconds to resume automatically, even if your browser reloads the game. **Leave village** gives up your place immediately.
+
+An open connection has no idle limit. After a longer interruption, a tab that still has the game loaded can reclaim your number, cottage and position for up to five minutes after the connection dropped.
 
 ## Controls
 
@@ -106,7 +108,7 @@ In **Private Match**, select the room code field to open the controller keypad. 
 
 ## Cloudflare
 
-`npm run deploy` builds the Vite client and publishes it together with the Worker and SQLite-backed Village Durable Object binding. Each public village or private code maps to a separate object. The object owns the simulation and sends snapshots over WebSockets 15 times per second, slowing down for suspended clients. A private visit ticket stays in memory in the game tab. The room and its reservations are ephemeral, so a Worker restart can end a visit.
+`npm run deploy` builds the Vite client and publishes it together with the Worker and SQLite-backed Village Durable Object binding. Each public village or private code maps to a separate object. The object owns the simulation and sends snapshots over WebSockets 15 times per second, slowing down for suspended clients. When the game goes into the background it saves a visit ticket in the tab’s session storage. The game only accepts that copy for 30 seconds and clears it on return or exit. The room and its reservations are ephemeral, so a Worker restart can end a visit.
 
 For a local production check, run `npm run build` then `npx wrangler dev --port 8807`. Open <http://127.0.0.1:8807/buttie-rp/>. Test the package without publishing with `npx wrangler deploy --dry-run`.
 
@@ -118,5 +120,6 @@ The repository build also copies `dist/` under `/web-experiments/buttie-rp/`. A 
 
 - `npm test` exercises the shared simulation and controller input.
 - The browser tests include a simulated controller and a two-player private match. With the dev server running, use `npx playwright install chromium` and `npm run test:e2e`. Set `CHROME_CHANNEL=chrome` to use an installed Chrome. Set `GAME_URL` to test another local instance.
+- `npm run test:mobile` tests inviting a friend, returning after a mobile page unload, losing the connection during an app switch and leaving deliberately. To run it in WebKit, use `npx playwright install webkit` and `BROWSER=webkit npm run test:mobile`.
 - `npm run model` regenerates `public/toys.glb` with the Sculta CLI. The exported mesh is checked into the project so builds need no modeling tools. The game adds the rainbow bands, fur, facial details, accessories and animation in Three.js.
 - [Artwork prompts](model/artwork.md) record the source of the title illustration and logo.

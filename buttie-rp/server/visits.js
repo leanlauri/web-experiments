@@ -1,4 +1,4 @@
-import { Game, limit } from '../src/village.js'
+import { Game, appSwitchMs, limit } from '../src/village.js'
 
 // A lost transport gets a grace period. A quiet but connected player does
 // not have a deadline. Tickets are sent only in the owner's welcome packet.
@@ -25,7 +25,7 @@ export class Visits {
       peer = { player, socket, ticket: 'visit.' + crypto.randomUUID() }
       this.peers.set(peer.ticket, peer)
     }
-    Object.assign(peer, { last: now, sent: 0, packets: 0, expires: Infinity })
+    Object.assign(peer, { last: now, sent: 0, packets: 0, hideAt: Infinity, expires: Infinity })
     return peer
   }
 
@@ -34,15 +34,16 @@ export class Visits {
     peer.socket = null
     const p = peer.player
     p.dx = p.dz = p.turn = p.speed = 0
-    // Keep the original object (including its private cottage and gallery),
-    // but remove it from snapshots, the online count and the simulation.
-    this.game.players.delete(p.id)
+    // A mobile browser can drop its socket while the player shares a code.
+    // Keep their avatar and online count steady during a brief app switch.
+    peer.hideAt = left ? now : now + appSwitchMs
     peer.expires = left ? now : now + gracePeriod
     this.expire(now)
   }
 
   expire(now) {
     for (const [ticket, peer] of this.peers) {
+      if (peer.hideAt <= now) this.game.players.delete(peer.player.id)
       if (peer.expires <= now) this.peers.delete(ticket)
     }
   }
