@@ -16,6 +16,7 @@
     "test:mobile": "node tests/mobile.mjs",
     "test:friday": "node tests/friday.mjs",
     "test:continue": "node tests/continue.mjs",
+    "test:challenges": "node tests/challenges.mjs",
     "test:family": "node tests/family.mjs",
     "test:friends": "node tests/friends.mjs",
     "test:analytics": "npm run build && node tests/analytics.mjs"

@@ -1,4 +1,7 @@
 const shapes = {
+  bubbles: '<circle cx="12" cy="19" r="10" fill="#6eeaff"/><circle cx="24" cy="8" r="6" fill="#fe99ce"/><circle cx="26" cy="24" r="3" fill="#ffda45"/><path stroke="white" d="M7 17q1-3 4-3M22 7l1-1"/>',
+  flag: '<path fill="#fff5ce" d="M6 4q6-3 11 0t11 0v15q-6 3-11 0T6 19z"/><path fill="#fc576e" stroke="none" d="M7 5h6v6H7zm6 6h6v6h-6zm6-5h7v6h-7z"/><path stroke-width="3" d="M6 3v26"/>',
+  clock: '<circle cx="16" cy="16" r="13" fill="#ffca4b"/><circle cx="16" cy="16" r="10" fill="#fffce1"/><path d="M16 9v7l5 3" stroke-width="3"/>',
   mrsKey:
     '<path d="M9 14V9a7 7 0 0 1 14 0v5" fill="none" stroke="#d88a26" stroke-width="4"/><rect x="3" y="10" width="26" height="20" rx="5" fill="#ffcf46"/><circle cx="10" cy="17" r="3" fill="#fff"/><circle cx="22" cy="17" r="3" fill="#fff"/><path d="M16 19v2m-4 3q4 4 8 0" fill="none"/><path fill="#fa6285" d="M5 5l4 2 4-2v6L9 9l-4 2Z"/>',
   plane: '<path fill="#fffdf3" d="M4 13h8L7 3h5l9 10h5q8 3 0 6h-5l-9 10H7l5-10H4l-3 3V10Z"/>',

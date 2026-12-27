@@ -1988,23 +1988,6 @@ dialog:has(#pair) h2 {
   width: 37px;
   flex-shrink: 0;
 }
-#quietCorner {
-  position: absolute;
-  bottom: 13%;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #fff3dd;
-  border: 2px solid;
-  border-radius: 17px;
-  padding: 0.42em 0.88em;
-  width: max-content;
-  max-width: 48%;
-  text-align: center;
-  font: 800 clamp(13px, 1.7vw, 18px)/1.08 'Nunito';
-}
-#hud:not([data-school='running']) #quietCorner {
-  display: none;
-}
 .clubTask {
   display: grid;
   gap: 10px;
@@ -2116,13 +2099,6 @@ dialog:has(#pair) h2 {
   padding: 0 0.6em;
   border-width: 2px;
 }
-#quietCorner:not([hidden]) {
-  display: flex;
-  align-items: center;
-  gap: 0.4em;
-  padding: 0.25em 0.6em;
-}
-#quietCorner canvas,
 #content .guests canvas {
   width: 2.2em;
   height: 2.2em;
@@ -2167,10 +2143,6 @@ dialog:has(#pair) h2 {
   #content .guests button {
     font-size: 15px;
   }
-  #quietCorner:not([hidden]) {
-    bottom: 21%;
-    max-width: 62%;
-  }
 }
 
 @media (max-width: 550px) {
@@ -2183,5 +2155,139 @@ dialog:has(#pair) h2 {
     bottom: 30%;
     width: 90%;
     font-size: 15px;
+  }
+}
+
+#lessons .homePuzzles {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#classList {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+#classList div {
+  padding: 6px 2px 8px;
+  border-radius: 18px;
+  background: #e4f7dc;
+  font: 400 clamp(14px, 3.8vw, 20px)/1.1 var(--display);
+}
+#classList .away {
+  background: #ffe2af;
+}
+#classList canvas {
+  display: block;
+  width: min(60px, 12vw);
+  margin: auto;
+}
+#classList small {
+  display: block;
+  font: 800 0.78em/1.1 'Nunito';
+  margin-top: 4px;
+}
+.clockFace {
+  width: clamp(110px, 22vh, 185px);
+  font: 400 12px var(--display);
+}
+#puzzle {
+  gap: 14px;
+}
+#puzzle #clubHint {
+  font-size: 0.91em;
+}
+#puzzle .clubChoices button {
+  min-width: 2.45em;
+  gap: 0.33em;
+  padding: 0 0.54em;
+  height: clamp(44px, 7vh, 54px);
+}
+#puzzle .clubChoices button[aria-pressed='true'] {
+  outline: 4px solid #ee568c;
+  outline-offset: 3px;
+}
+#lessons[data-lesson='mix'] .clubChoices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.swatch {
+  height: 1em;
+  width: 1em;
+  border: 2px solid;
+  border-radius: 59% 46% 60% 48%;
+}
+.colourTarget {
+  display: grid;
+  justify-items: center;
+  font: 400 1.3em var(--display);
+  gap: 5px;
+}
+.colourTarget .swatch {
+  width: 4em;
+  height: 2.7em;
+  box-shadow:
+    inset 0 0.18em 0 #ffffff66,
+    inset 0 -0.25em 0 #4819391f;
+}
+.toyTray,
+.forestMaze {
+  border-radius: 20px;
+  padding: 8px;
+  border: 3px solid var(--ink);
+  background: #ffe09f;
+  box-shadow: 0 4px #b66442;
+}
+.toyTray {
+  min-height: 76px;
+  gap: 6px;
+  width: min(97%, 390px);
+  font-size: clamp(18px, 4.7vw, 28px);
+}
+.toyTray span {
+  display: grid;
+}
+.forestMaze {
+  --tile: clamp(30px, min(6vh, 12vw), 50px);
+  display: grid;
+  grid-template-columns: repeat(4, var(--tile));
+  gap: 2px;
+  padding: 5px;
+  background: #aac867;
+  box-shadow: 0 4px #56743a;
+}
+.forestMaze span {
+  height: var(--tile);
+  border-radius: 10px;
+  background: #fff3cc;
+  display: grid;
+  place-items: center;
+}
+.forestMaze .tree {
+  background: #84d691;
+}
+.forestMaze .here {
+  background: #ffb0ca;
+}
+.forestMaze svg {
+  width: 84%;
+  height: 84%;
+  fill: #ffdb35;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+#content #puzzle button[data-move] {
+  font: 800 clamp(21px, 5vw, 25px) 'Nunito';
+}
+@media (max-height: 520px) {
+  #puzzle {
+    gap: 6px;
+  }
+  #puzzle .clubChoices button {
+    height: 36px;
+  }
+  #puzzle #clubHint:empty {
+    display: none;
   }
 }

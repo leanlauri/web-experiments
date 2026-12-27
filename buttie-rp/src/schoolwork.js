@@ -1,3 +1,4 @@
+import { challenges } from './challenges.js'
 import { clubs } from './clubs.js'
 import { games } from './classGames.js'
 
@@ -102,6 +103,7 @@ export const activities = {
   cakes: { name: 'Cupcake Club', icon: 'cupcake', goal: 'Serve 3 cakes' },
   ...games,
   ...clubs,
+  ...challenges,
 }
 
 // Keep the original three scores intact, even when two tabs are playing.

@@ -1,4 +1,4 @@
-import { classmates, danceBeat, danceDistance, games, headStart, pads } from './classGames.js'
+import { classmates, danceBeat, danceDistance, games, headStart, pads, raceSide } from './classGames.js'
 import { saveGrade } from './schoolwork.js'
 import { play } from './sound.js'
 
@@ -21,6 +21,15 @@ export function classMessage(frame, pupil, cues, tip, panel) {
   } else if (score && cues.score !== score) play('made')
   cues.score = score
   const progress = won ? 'A+!' : Math.min(score, 3) + '/3'
+  if (mode === 'race') {
+    const c = pupil.classroom
+    const elapsed = c.finish ?? frame.time - (c.started ?? frame.time)
+    const direction = raceSide(score) > 0 ? 'Run right →' : '← Run left'
+    return (won ? 'Finished!' : direction) + ' · ' + elapsed.toFixed(1) + 's\nRibbon race · ' + progress
+  }
+  if (mode === 'bubbles') {
+    return 'Bubble pop · You ' + progress + '\nClass · ' + room.total + ' popped'
+  }
   if (mode === 'mail') {
     panel.dataset.cue = 'run'
     return 'Find ' + classmates[pupil.classroom.recipient] + ' ♥\nClass post · ' + progress

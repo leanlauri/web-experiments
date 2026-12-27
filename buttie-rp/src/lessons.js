@@ -12,6 +12,10 @@ import { askFamily, question as careQuestion } from './familyMenu.js'
 import { fridayDesk } from './friday.js'
 import { icon } from './icons.js'
 import { clubDesk } from './clubDesk.js'
+import { challenges } from './challenges.js'
+import { challengeDesk } from './challengeDesk.js'
+import { classmates, morningBreak } from './classGames.js'
+import { portrait } from './portraits.js'
 import { clubs } from './clubs.js'
 import { play, speakLine } from './sound.js'
 import { artDesk, musicDesk } from './creative.js'
@@ -34,6 +38,7 @@ export function startLessons({
   remote,
   twin,
   day,
+  time,
   artClass,
   roster,
   progress,
@@ -51,6 +56,57 @@ export function startLessons({
     welcomeClass()
     localStorage.setItem(rollKey, roster)
   }
+  let refresh
+  const deskIds = Object.keys(challenges)
+  const challengeIds = remote ? deskIds : [...deskIds, 'race', 'bubbles']
+  function challengeLink() {
+    const grades = reportCard(scores, localStorage)
+    const stamps = challengeIds.filter((id) => grades.includes(activities[id].name)).length
+    return `<button id="challenges" class="gold" data-icon="flag">Challenges · ${stamps}/${challengeIds.length}</button>`
+  }
+  function challengeMenu() {
+    sheet(
+      'Challenges',
+      `<p>${remote ? 'Visit Forest School for Ribbon race and Bubble pop!' : 'Earn an A+ for each challenge. Play again for new puzzles!'}</p>
+      <div class="answers subjects ${remote ? 'homePuzzles' : ''}">${challengeIds.map((id, i) => tile(id, ['blue', 'pink', 'gold', 'green'][i % 4])).join('')}</div>
+      <div class="classLinks"><button id="report" class="cream">Subjects</button>
+      <button id="clubs" class="blue">More activities</button></div>`,
+    )
+    for (const id of deskIds)
+      $('#' + id).onclick = () => challengeDesk(id, desk(id), challengeMenu, attend, cheer)
+    if (!remote) for (const id of ['race', 'bubbles']) $('#' + id).onclick = () => run(id)
+    $('#clubs').onclick = more
+    $('#report').onclick = report
+  }
+  function classList() {
+    sheet(
+      'Class list',
+      `<div id="classList">${classmates
+        .map((name) => `<div><canvas width="112" height="112"></canvas>${name}<small></small></div>`)
+        .join('')}</div>
+      <div class="classLinks"><button id="clubs" class="blue">More activities</button>
+      <button id="report" class="cream">Subjects</button></div>`,
+    )
+    const list = [...document.querySelectorAll('#classList div')]
+    list.forEach((card, i) => portrait(card.firstElementChild.getContext('2d'), classmates[i], 56, 56, 102))
+    let previous
+    refresh = () => {
+      const away = morningBreak(time())
+      const absent = away?.child ?? -1
+      if (absent === previous) return
+      previous = absent
+      list.forEach((card, i) => {
+        const name = classmates[i]
+        const family = name === artClass.character ? 'That’s you!' : name === twin ? 'Your twin' : ''
+        card.classList.toggle('away', !family && i === absent)
+        card.lastElementChild.textContent =
+          family || (i === absent ? 'Time out · ' + away.reason : 'Ready to play')
+      })
+    }
+    refresh()
+    $('#report').onclick = report
+    $('#clubs').onclick = more
+  }
   function more() {
     const ids = Object.keys(clubs)
     const offset = day() % ids.length
@@ -59,13 +115,17 @@ export function startLessons({
       'Mrs. Key’s club',
       `<p>Today’s pick · ${clubs[order[0]].name}</p>
       <div class="answers subjects">${order.map((id, i) => tile(id, colors[i % 3])).join('')}${remote ? '' : tile('mail', 'pink')}</div>
-      <div class="classLinks"><button id="report" class="cream">Subjects</button></div>`,
+      <div class="classLinks"><button id="report" class="cream">Subjects</button>
+      ${challengeLink()}${remote ? '' : '<button id="roll" class="green">Class list</button>'}</div>`,
     )
+    $('#challenges').onclick = challengeMenu
+    if (!remote) $('#roll').onclick = classList
     for (const id of ids) $('#' + id).onclick = () => clubDesk(id, day(), desk(id), more, attend, cheer)
     if (!remote) $('#mail').onclick = () => run('mail')
     $('#report').onclick = report
   }
   function sheet(title, body, lesson = '') {
+    refresh = undefined
     show(title, '<div id="lessons"><div id="register" role="status"></div>' + body + '</div>')
     $('#lessons').dataset.lesson = lesson
     status()
@@ -98,11 +158,11 @@ export function startLessons({
       remote ? 'Remote learning' : 'Forest School',
       `
       ${remote ? '' : `<div id="teacher" role="status">${icon('mrsKey')}<span><b>Mrs. Key</b> ${greeting ? welcome : 'Welcome back! Try ' + clubs[Object.keys(clubs)[day() % Object.keys(clubs).length]].name + ' today.'}</span><button class="pink" id="helpers">${progress === undefined ? 'Help out' : progress < 3 ? 'Twins · ' + progress + '/3' : 'Help again'}</button></div>`}
-      ${
+      <div class="classLinks">${challengeLink()}${
         friday()
-          ? '<div class="classLinks"><button id="fridayFun" class="pink" data-icon="party">Friday fun!</button></div>'
-          : `<p>${grades.length >= 3 ? grades.length + ' A+ grades! Your certificate is ready.' : 'Earn any 3 A+ grades for your certificate!'}</p>`
-      }
+          ? '<button id="fridayFun" class="pink" data-icon="party">Friday fun!</button>'
+          : `<p>${grades.length >= 3 ? grades.length + ' A+ grades!' : 'Earn 3 A+ grades for a certificate!'}</p>`
+      }</div>
       <div class="answers subjects">
       ${subjects.map(({ name, icon, work }, i) => `<button data-subject="${i}" class="${colors[i]}" data-icon="${icon}">${name}<span class="${earned(scores, i) ? 'grade' : ''}">${earned(scores, i) ? 'A+' : scores[i] + ' / ' + work.length}</span></button>`).join('')}
       ${tile('art', 'pink')}
@@ -130,10 +190,13 @@ export function startLessons({
     }
     greeting = false
     $('#clubs').onclick = more
+    $('#challenges').onclick = challengeMenu
     if ($('#fridayFun')) $('#fridayFun').onclick = specials
     if ($('#diploma')) $('#diploma').onclick = certificate
     $('#replay').onclick = story
-    $('#art').onclick = () => artDesk(desk('art'), report, attend, artClass)
+    $('#art').onclick = () => {
+      refresh = artDesk(desk('art'), report, attend, artClass, () => classmates[morningBreak(time())?.child])
+    }
     $('#music').onclick = () => musicDesk(desk('music'), report, attend)
     if (remote) $('#backPlay').onclick = close
     else {
@@ -223,6 +286,7 @@ export function startLessons({
   report()
   // The multiplayer village clock keeps going while a desk is open.
   return () => {
+    refresh?.()
     if (fridayOpen === friday()) return
     fridayOpen = friday()
     if ($('#lessons .subjects') || $('#fridayActivity')) report()

@@ -8,7 +8,7 @@ const $ = (selector) => document.querySelector(selector)
 export const paintingKey = 'buttie-class-art'
 const names = ['Cherry', 'Sunshine', 'Mint', 'Sky', 'Grape', 'Plum']
 
-export function artDesk(sheet, report, work, group) {
+export function artDesk(sheet, report, work, group, absent) {
   sheet(
     'Art studio',
     `
@@ -74,7 +74,15 @@ export function artDesk(sheet, report, work, group) {
     return { artist, subject: (start + 1 + ((group.day + i * 3) % (subjects.length - 1))) % subjects.length }
   })
   let offset = 0,
-    cards = plushCards
+    peers = [],
+    away,
+    cards
+  function refreshArtists() {
+    away = absent()
+    cards = [...peers, ...plushCards.filter((card) => card.artist !== away)]
+    offset = 0
+    renderWall()
+  }
   function renderWall() {
     const row = $('#artCards')
     row.replaceChildren()
@@ -109,7 +117,7 @@ export function artDesk(sheet, report, work, group) {
       row.append(b)
     }
   }
-  renderWall()
+  refreshArtists()
   for (const [id, direction] of [
     ['#prevArt', -1],
     ['#nextArt', 1],
@@ -121,9 +129,8 @@ export function artDesk(sheet, report, work, group) {
   }
   if (!group.local)
     group.watch((other) => {
-      cards = [...other, ...plushCards]
-      offset = 0
-      renderWall()
+      peers = other
+      refreshArtists()
     })
   if (group.privateRoom)
     $('#shareArt').onclick = () => {
@@ -225,6 +232,9 @@ export function artDesk(sheet, report, work, group) {
         : 'Picture saved! ' + used + ' / 3 colours for an A+'
   }
   $('#report').onclick = report
+  return () => {
+    if (away !== absent()) refreshArtists()
+  }
 }
 
 const bells = ['apple', 'star', 'trees', 'butterfly']

@@ -1,3 +1,4 @@
+import { challenges } from './challenges.js'
 import { clubs } from './clubs.js'
 import { schoolDate, calendar, daylight, isFriday } from './daylight.js'
 import { atSchool, school } from './trails.js'
@@ -21,6 +22,7 @@ export function markWork(p, kind, time) {
   if (!p.playroom && !atSchool(p)) return
   if (
     !Object.hasOwn(clubs, kind) &&
+    !Object.hasOwn(challenges, kind) &&
     !['question', 'art', 'music'].includes(kind) &&
     !(isFriday(time) && ['pairs', 'cakes'].includes(kind))
   )

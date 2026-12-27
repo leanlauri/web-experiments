@@ -92,8 +92,8 @@ try {
   await a.waitForSelector('#garden .grade')
   await click(a, '#mail')
   await a.locator('#classStatus', { hasText: 'Class post' }).waitFor()
-  await a.locator('#quietCorner', { hasText: 'Angry Rainbow' }).waitFor()
-  console.log('Mrs. Key, a club grade, attendance, Class post and the quiet corner passed')
+  assert.equal(await a.locator('#quietCorner').count(), 0)
+  console.log('Mrs. Key, a club grade, attendance and Class post without timeout notices passed')
   await click(a, '#use', '#art')
   const b = await open()
   await click(b, '#private')
@@ -114,8 +114,7 @@ try {
   await picture.waitFor({ state: 'detached' })
   console.log('Private portrait received by a second player and removed on leaving Art')
   await click(a, '#classRun')
-  await a.locator('#quietCorner', { hasText: 'Bear' }).waitFor()
-  await a.waitForSelector('#quietCorner canvas')
+  await a.locator('#classStatus', { hasText: 'Class tag' }).waitFor()
   await click(b, '#report', '#helpers')
   await b
     .locator('.familyLine', { hasText: 'Who wants to look after Butmin and Butsley together?' })
@@ -143,12 +142,13 @@ try {
   await click(b, '#friends', '[data-family=endCamp]')
   await b.locator('#friends', { hasText: 'Friends & trips' }).waitFor()
   await click(a, '#use', '#hunt')
-  await a.locator('#quietCorner', { hasText: 'Bao Bun' }).waitFor()
+  await a.locator('#classStatus', { hasText: 'Star hunt' }).waitFor()
+  assert.doesNotMatch(await a.innerText('#hud'), /Time out|Late for school/i)
   await click(a, '#menu', '#exit')
   await click(b, '#menu', '#exit')
   assert.deepEqual(errors, [])
   console.log(
-    'Bear and Bao Bun timeouts, volunteering, Continue, both twins and a sleepover without changing shared time passed',
+    'Class tag, Star hunt, volunteering, Continue, both twins and a sleepover without changing shared time passed',
   )
 } finally {
   await browser.close()

@@ -5,7 +5,19 @@ import { twinOf } from './family.js'
 import { mrsKey, playerToy, dress, pieces } from './toys.js'
 import { paintingKey } from './creative.js'
 import { schoolYaw, pullTime } from './attendance.js'
-import { classmates, runner, starSpots, danceBeat, pads } from './classGames.js'
+import {
+  classmates,
+  runner,
+  morningBreak,
+  starSpots,
+  danceBeat,
+  pads,
+  raceSide,
+  finishX,
+  bubbleAt,
+  bubbleCount,
+  bubbleDelay,
+} from './classGames.js'
 
 const wood = 0xb76540,
   gold = 0xffce33,
@@ -68,7 +80,9 @@ export function makeClassroom(scene, disk) {
   teacher.scale.setScalar(0.97)
   scene.add(teacher)
   const { put, finish } = roomBuilder(scene)
-  for (let i = 0; i < 28; i++)
+  // Keep the floor and back wall in view on tall phones, too.
+  put('panel', 0xffdfaa, 0, 16, -4.05, 32, 12, 0.31)
+  for (let i = 0; i < 54; i++)
     put('panel', i % 2 ? 0xf9bd79 : 0xffcb8b, 0, -0.112, -3.3 + i * 0.68, 32, 0.21, 0.681)
   for (const [i, color] of [0x367dbd, 0x68d2df, cream, 0x83dbc7].entries()) {
     put('disc', color, 0, 0.005 + i * 0.009, 3, 8.53 - i * 0.2, 0.018, 4.65 - i * 0.16)
@@ -118,11 +132,6 @@ export function makeClassroom(scene, disk) {
   for (const s of [-1, 1]) put('bead', red, 5.25 + s * 1.46, 2.48, -2.68, 0.082)
   finish()
 
-  const benchSeat = roomBuilder(scene)
-  benchSeat.put('cushion', red, -7.42, 0.51, -2.48, 1.98, 0.49, 1.26)
-  benchSeat.put('cushion', 0xffa995, -7.42, 1, -2.998, 1.98, 1.21, 0.22)
-  for (const x of [-8, -6.84]) benchSeat.put('panel', wood, x, 0.19, -2.45, 0.27, 0.39, 0.85)
-  benchSeat.finish()
   const letter = new T.Mesh(pieces.cheek, new T.MeshBasicMaterial({ color: 0xff215c }))
   const outline = new T.Mesh(pieces.cheek, new T.MeshBasicMaterial({ color: 0xffffff }))
   outline.scale.set(1.23, 1.23, 0.6)
@@ -193,6 +202,54 @@ export function makeClassroom(scene, disk) {
     group.add(rim, pad, symbol)
     scene.add(group)
     return { group, rim, symbol }
+  })
+  const ribbons = [-1, 1].map((side) => {
+    const line = new T.Group()
+    const stripe = roomBuilder(line)
+    for (let i = 0; i < 20; i++) {
+      for (let j = 0; j < 2; j++)
+        stripe.put(
+          'panel',
+          (i + j) % 2 ? 0x622251 : 0xffffff,
+          j * 0.31 - 0.155,
+          0.082,
+          -1.76 + i * 0.5,
+          0.31,
+          0.02,
+          0.5,
+        )
+    }
+    for (const z of [-2, 8]) {
+      stripe.put('disc', gold, 0, 0.79, z, 0.09, 1.58, 0.09)
+      stripe.put('bead', red, 0, 1.63, z, 0.23)
+    }
+    stripe.finish()
+    const tape = new T.Mesh(pieces.panel, new T.MeshBasicMaterial({ color: 0xffce15 }))
+    tape.scale.set(0.23, 0.36, 10)
+    line.position.x = side * finishX
+    tape.position.z = 3
+    line.add(tape)
+    scene.add(line)
+    return { line, tape, side }
+  })
+  const bubbles = Array.from({ length: bubbleCount }, (_, i) => {
+    const ball = new T.Mesh(
+      pieces.bead,
+      new T.MeshStandardMaterial({
+        color: colors[i % 5],
+        transparent: true,
+        opacity: 0.79,
+        roughness: 0.2,
+      }),
+    )
+    const glint = new T.Mesh(pieces.bead, new T.MeshBasicMaterial({ color: 0xffffff }))
+    glint.position.set(-0.2, 0.42, 0.27)
+    glint.scale.set(0.13, 0.105, 0.13)
+    ball.add(glint)
+    const shadow = disk.clone()
+    shadow.scale.setScalar(0.44)
+    scene.add(ball, shadow)
+    return { ball, shadow, glint }
   })
   const spot = new T.Mesh(pieces.disc, new T.MeshBasicMaterial({ color: 0xffffff }))
   const centre = new T.Mesh(pieces.disc, new T.MeshBasicMaterial({ color: 0x008aba }))
@@ -282,6 +339,26 @@ export function makeClassroom(scene, disk) {
       symbol.position.y = active ? 1.12 + 0.16 * bounce : 0.085
       symbol.rotation.x = active ? -0.62 : -Math.PI / 2
     })
+    ribbons.forEach(({ line, tape, side }) => {
+      line.visible = c.mode === 'race'
+      tape.visible = raceSide(c.score) === side && !c.won
+      tape.position.y = 0.45 + 0.13 * Math.sin(t * 7)
+    })
+    bubbles.forEach(({ ball, shadow, glint }, i) => {
+      ball.visible = shadow.visible = false
+      if (c.mode !== 'bubbles' || !room) return
+      const wait = room.ready[i] - t
+      const burst = wait > 0 ? Math.max(0, (bubbleDelay - wait) / 0.25) : 0
+      if (burst >= 1) return
+      const { x, z } = bubbleAt(i, t - room.start)
+      ball.visible = true
+      ball.position.set(x, 1.24 + 0.23 * Math.cos(t * 3 + i), z)
+      ball.material.opacity = 0.7 * (1 - burst)
+      glint.visible = wait <= 0
+      ball.scale.setScalar(0.6 + 0.055 * Math.sin(t * 4 + i) + burst * 0.55)
+      shadow.visible = wait <= 0
+      shadow.position.set(x, 0.087, z)
+    })
     beat = c.mode === 'dance' && room ? danceBeat(room, t) : null
     lights.forEach((lamp, i) => {
       lamp.visible = !!beat
@@ -297,7 +374,9 @@ export function makeClassroom(scene, disk) {
       star.rotation.z = 0.29 * Math.sin(t * 3 + i)
       star.scale.setScalar(0.9)
     })
+    const absent = morningBreak(t)?.child
     classmates.forEach((name, i) => {
+      if (i === absent || room?.bots[i]?.rest) return
       const r = room?.bots[i] ?? runner(i, t)
       place(
         name,
@@ -305,11 +384,11 @@ export function makeClassroom(scene, disk) {
         r.x,
         r.z,
         r.angle,
-        beat?.freeze || r.rest ? 0 : 3,
+        beat?.freeze ? 0 : 3,
         0.72,
         room?.it === -1 - i,
         null,
-        !!r.rest,
+        false,
         t,
         dt,
       )
@@ -348,9 +427,15 @@ export function makeClassroom(scene, disk) {
         dt,
       )
     }
-    const h = sitting ? Math.max(3, 2.45 / aspect) : Math.max(6.78, Math.min(14, 9.3 / aspect))
+    // On a portrait screen keep both finish lines visible from the start.
+    const limit = c.mode === 'race' ? 17 : 14
+    const h = sitting ? Math.max(3, 2.45 / aspect) : Math.max(6.78, Math.min(limit, 9.3 / aspect))
     const w = h * aspect
-    const pan = sitting ? 0 : T.MathUtils.clamp(c.x, Math.min(0, w - 9.4), Math.max(0, 9.4 - w))
+    const pan = sitting
+      ? 0
+      : c.mode === 'race'
+        ? Math.sign(c.x) * Math.max(0, Math.abs(c.x) + 1.05 - w)
+        : T.MathUtils.clamp(c.x, Math.min(0, w - 9.4), Math.max(0, 9.4 - w))
     Object.assign(camera, { left: -w, right: w, top: h, bottom: -h })
     camera.updateProjectionMatrix()
     camera.position.set(pan, sitting ? 5.8 : 15, 19)

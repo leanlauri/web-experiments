@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { Game, step } from '../src/village.js'
 import { rooms, openFloor, interaction, bedFor } from '../src/house.js'
 import { newcomers, twinOf, siblingsOf, sleepingBags } from '../src/family.js'
-import { classmates } from '../src/classGames.js'
+import { classmates, morningBreak } from '../src/classGames.js'
 import { clubRound, clubs } from '../src/clubs.js'
 import { subjects, width, height } from '../src/portraits.js'
 import { ArtBoard } from '../server/artBoard.js'
@@ -109,29 +109,53 @@ test('The club rounds are solvable, earn attendance at a desk, and vary their ta
   }
 })
 
-test('Time out rotates between classmates. Players can deliver mail for a grade without targeting the bench', () => {
-  const g = new Game(),
-    p = g.addPlayer()
+test('A morning time out is shared by all games and never restarts with a new activity', () => {
+  const reasons = new Set(),
+    children = new Set()
+  for (let day = 0; day < 18; day++) {
+    const away = morningBreak(day * cycle)
+    assert.equal(morningBreak(day * cycle + 45), undefined)
+    if (day % 7 >= 5 || day % 14 >= 9) {
+      assert.equal(away, undefined)
+      continue
+    }
+    children.add(classmates[away.child])
+    reasons.add(away.reason)
+    const g = new Game()
+    g.time = day * cycle
+    for (const kind of ['mail', 'tag', 'dance', 'hunt']) {
+      const pupil = g.addPlayer()
+      input(g, pupil, 'goSchool')
+      input(g, pupil, 'classRun', { kind })
+    }
+    g.tick()
+    assert.equal(Object.keys(g.games).length, 4)
+    for (const game of Object.values(g.games)) {
+      assert.equal(game.bots[away.child].rest, away.reason)
+      assert.equal(game.bots.filter((b) => b.rest).length, 1)
+    }
+    const mail = [...g.players.values()][0]
+    assert.notEqual(mail.classroom.recipient, away.child)
+    g.time += 45
+    g.tick()
+    for (const game of Object.values(g.games)) assert.ok(game.bots.every((b) => !b.rest))
+  }
+  assert.equal(reasons.size, 2)
+  assert.equal(children.size, classmates.length)
+})
+
+test('All classmates keep playing after roll call. Players can deliver mail for a grade', () => {
+  const g = new Game()
+  g.time = 60
+  const p = g.addPlayer()
   input(g, p, 'goSchool')
   input(g, p, 'classRun', { kind: 'mail' })
   g.tick()
   const { bots } = g.games.mail
-  const reasons = new Set(),
-    children = new Set()
-  for (let i = 0; i < (26 * classmates.length) / step; i++) {
+  for (let i = 0; i < 60 / step; i++) {
     g.tick()
-    const seated = bots.filter((b) => b.rest)
-    assert.ok(seated.length <= 1)
-    if (seated.length) {
-      const child = seated[0]
-      reasons.add(child.rest)
-      children.add(classmates[bots.indexOf(child)])
-      assert.equal(child.x, -7.42)
-      assert.notEqual(bots[p.classroom.recipient], child)
-    }
+    assert.ok(bots.every((b) => !b.rest))
   }
-  assert.equal(reasons.size, 2)
-  assert.equal(children.size, classmates.length)
   assert.equal(p.attended, undefined)
   for (let i = 1; i <= 3; i++) {
     const { x, z } = bots[p.classroom.recipient]

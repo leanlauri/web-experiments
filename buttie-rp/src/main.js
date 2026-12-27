@@ -1,10 +1,8 @@
 import './style.css'
 import { twinName, tasks } from './family.js'
 import { familyMenu } from './familyMenu.js'
-import { portrait } from './portraits.js'
 import { countdown, daylight, isFriday } from './daylight.js'
 import { schoolStatus, schoolYaw } from './attendance.js'
-import { classmates } from './classGames.js'
 import { classMessage } from './classHud.js'
 import { atSchool, trails, outside } from './trails.js'
 import { startLessons, welcomeClass } from './lessons.js'
@@ -146,7 +144,7 @@ function help() {
     <p>Follow a path between cottages or pick a Forest walk. Use the gold button to play with the things around you. Walk up to a tree or a trail sign to discover more.</p>
     <p>Monday to Friday is school time! Tap the day or press L to have breakfast with ${companion()}. Choose Skip school after breakfast and the slingshot sends you both to school for a six-second time out!</p>
     <p>Before sunset, try one question, make art, play music or run with the class. Remote learning in your playroom counts too. Miss the last bell and the slingshot comes for you. Weekends are free!</p>
-    <p>Follow the yellow signs to Forest School. Earn any three A+ grades for your certificate! Try Maths, Reading, Nature, Art or Music. Open More activities for Mrs. Key’s club and Class post. You can also play Class tag, Star hunt and Freeze dance with the whole class. Your plush has a white ring.</p>
+    <p>Follow the yellow signs to Forest School. Earn any three A+ grades for your certificate! Try Maths, Reading, Nature, Art or Music. Choose Challenges for new puzzles, Ribbon race and Bubble pop. Open More activities for Mrs. Key’s club, Class post and the class list. You can also play Class tag, Star hunt and Freeze dance with the whole class. Your plush has a white ring.</p>
     <p>Mrs. Key needs helpers! Choose Help out at school, then share a snack, play and tuck in Butmin and Butsley. Find Family fun and Sleepover under Friends &amp; trips.</p>
     <p>Tap My door to find your cottage. Pick Rooms inside to visit the bedrooms, play piano, read a book or brush your teeth. Pick a snack at the table, or take a bath to freshen up.</p>
     <p>Use Friends &amp; trips (V) to find a friend’s house. Plan a playdate or sleepover on weekends and half-terms. On half-term days you can fly to Finland or Spain. Look for snow in Finland in winter!</p>
@@ -396,6 +394,7 @@ function study(p, remote = false) {
   session.cheer = undefined
   play('bell')
   session.refreshLessons = startLessons({
+    time: () => session.frame.time,
     friday: () => isFriday(session.frame.time),
     twin: companion(),
     roster: characters.join('|'),
@@ -664,7 +663,6 @@ function leave(showCredit = false) {
   refreshContinue()
   $('#fullscreen').hidden = true
   $('#mode').classList.remove('reconnecting')
-  $('#quietCorner').hidden = true
   delete hud.dataset.school
   $('#classStatus').hidden = true
   session = null
@@ -957,7 +955,14 @@ window.addEventListener('keydown', (e) => {
     }
     return
   }
-  if (dialog.open || !session?.ready || e.metaKey || e.ctrlKey || e.altKey) return
+  if (!session?.ready || e.metaKey || e.ctrlKey || e.altKey) return
+  if (dialog.open) {
+    if (e.code.startsWith('Arrow') && $('.forestMaze')) {
+      e.preventDefault()
+      if (!e.repeat) document.querySelector(`[data-move="${e.code.slice(5)}"]`)?.click()
+    }
+    return
+  }
   if (e.code === 'Escape' || e.code === 'KeyC') {
     e.preventDefault()
     if (e.code === 'KeyC') chooseCharacter()
@@ -1153,23 +1158,11 @@ function loop(s, now) {
     }
     s.school = state
     hud.dataset.school = state
-    $('#quietCorner').hidden = true
     $('#classStatus').hidden = !state
   }
   if (state) {
     const c = p.classroom
     const panel = $('#classStatus')
-    const bench = frame.games?.[c?.mode]?.bots.findIndex((b) => b.rest)
-    const rest = $('#quietCorner')
-    rest.hidden = !(bench >= 0)
-    if (!rest.hidden) {
-      const reason = classmates[bench] + ' · Time out · ' + frame.games[c.mode].bots[bench].rest
-      if (rest.textContent !== reason) {
-        rest.innerHTML = '<canvas width="100" height="100"></canvas><span></span>'
-        portrait(rest.firstElementChild.getContext('2d'), classmates[bench], 50, 50, 94)
-        rest.lastElementChild.textContent = reason
-      }
-    }
     const message =
       state === 'sling'
         ? 'You’re late! School slingshot!'

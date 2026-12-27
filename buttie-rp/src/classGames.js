@@ -1,5 +1,5 @@
 import { newcomers } from './family.js'
-import { schoolDate, isFriday } from './daylight.js'
+import { schoolDate, isFriday, calendar, cycle } from './daylight.js'
 import { atSchool } from './trails.js'
 
 export const games = {
@@ -26,6 +26,18 @@ export const games = {
     icon: 'heart',
     goal: 'Deliver 3 cards',
     help: 'Run to the plush with a pink heart to deliver a card!',
+  },
+  race: {
+    name: 'Ribbon race',
+    icon: 'flag',
+    goal: 'Run 3 lengths',
+    help: 'Cross the gold ribbon, then turn around. How fast can you go?',
+  },
+  bubbles: {
+    name: 'Bubble pop',
+    icon: 'bubbles',
+    goal: 'Pop 3 bubbles',
+    help: 'Chase the floating bubbles! Help your class pop as many as you can.',
   },
   rush: {
     name: 'Rainbow Rush',
@@ -238,25 +250,26 @@ const breakOrder = [...first, ...classmates.filter((name) => !first.includes(nam
   classmates.indexOf(name),
 )
 
-// The whole class sees the same short breaks. A seated child can't be It,
-// collect a star or be picked as the next delivery.
-function quietCorner(room, time) {
-  const elapsed = time - room.start
-  const turn = Math.floor(elapsed / 12)
-  // Start with the three new plushies, with a different first seat for each game.
-  const child = breakOrder[(turn + (room.firstSeat ?? 0)) % breakOrder.length]
-  const onBreak = elapsed % 12 >= 4 && elapsed % 12 < 10
+// The break belongs to the school morning, never to the start of a game.
+// Seven school days per fortnight, with weekends and half-term off.
+export function morningBreak(time) {
+  const { day, free } = calendar(time)
+  if (free || time - day * cycle >= 45) return
+  const turn = Math.floor(day / 14) * 7 + (day % 14) - (day % 14 >= 7 ? 2 : 0)
+  const child = breakOrder[turn % breakOrder.length]
+  return { child, reason: turn % 2 ? 'Threw a paper plane' : 'Late for school' }
+}
+
+function takeRoll(room, time) {
+  const away = morningBreak(time)
   room.bots.forEach((bot, i) => {
-    if (!onBreak || i !== child) {
-      if (bot.rest) {
-        delete bot.rest
-        Object.assign(bot, runner(i, time))
-      }
-      return
+    if (i === away?.child) {
+      if (room.it === -1 - i) room.it = 0
+      bot.rest = away.reason
+    } else if (bot.rest) {
+      delete bot.rest
+      Object.assign(bot, runner(i, time))
     }
-    if (room.it === -1 - i) room.it = 0
-    bot.rest = turn % 2 ? 'Threw a paper plane' : 'Late for school'
-    Object.assign(bot, { x: -7.42, z: -2.36, angle: 0 })
   })
 }
 
@@ -277,7 +290,56 @@ function mail(room, pupils, time, dt) {
     }
   }
 }
-const play = { tag, hunt, dance, rush, mail }
+export const finishX = 6.7
+export const raceSide = (score) => (score % 2 ? -1 : 1)
+
+function race(room, pupils, time, dt) {
+  room.bots.forEach((bot, i) => {
+    if (bot.rest) return
+    bot.side ??= 1
+    const lane = -1.05 + i
+    runTo(bot, { x: bot.side * finishX, z: lane }, (3.5 + (i % 5) * 0.41) * dt)
+    if (bot.x * bot.side >= finishX - 0.01) bot.side *= -1
+  })
+  for (const p of pupils) {
+    const c = p.classroom
+    if (!p.speed || c.finish !== undefined) continue
+    c.started ??= time
+    if (c.x * raceSide(c.score) < finishX) continue
+    score(p, time)
+    if (c.score === 3) c.finish = time - c.started
+  }
+}
+
+// The room clock drives both the visible bubbles and their hit tests.
+// Pop times are shared so two players can't claim the same bubble.
+export const bubbleCount = 6
+export const bubbleDelay = 2.4
+export function bubbleAt(i, elapsed) {
+  const phase = (i * Math.PI) / 3 + elapsed * (0.46 + 0.04 * (i % 3))
+  return { x: 6.5 * Math.sin(phase), z: 2.98 + 3.75 * Math.cos(phase * 2 + i * 0.7) }
+}
+function bubbles(room, pupils, time, dt) {
+  room.ready ??= Array(bubbleCount).fill(0)
+  room.total ??= 0
+  const spots = room.ready.map((_, i) => bubbleAt(i, time - room.start))
+  for (const p of pupils) {
+    if (!p.speed) continue
+    const hit = spots.findIndex((spot, i) => time >= room.ready[i] && distance(p.classroom, spot) < 1.28)
+    if (hit < 0) continue
+    room.ready[hit] = time + bubbleDelay
+    room.total++
+    score(p, time)
+  }
+  room.bots.forEach((bot, i) => {
+    if (bot.rest) return
+    const index = i % bubbleCount
+    const target = i < bubbleCount && time >= room.ready[index] ? spots[index] : runner(i, time)
+    runTo(bot, target, 2.25 * dt)
+  })
+}
+
+const play = { tag, hunt, dance, rush, mail, race, bubbles }
 export function updateGames(rooms, players, time, dt) {
   for (const mode of Object.keys(games)) {
     const pupils = players.filter((p) => p.classroom?.mode === mode)
@@ -287,12 +349,11 @@ export function updateGames(rooms, players, time, dt) {
     }
     const room = (rooms[mode] ??= {
       start: time,
-      firstSeat: { tag: 1, hunt: 2, dance: 2, rush: 1, mail: 0 }[mode],
       bots: classmates.map((_, i) => runner(i, time)),
     })
     // Continue games saved before the class grew.
     while (room.bots.length < classmates.length) room.bots.push(runner(room.bots.length, time))
-    quietCorner(room, time)
+    takeRoll(room, time)
     play[mode](room, pupils, time, dt)
     for (const p of pupils) {
       const c = p.classroom

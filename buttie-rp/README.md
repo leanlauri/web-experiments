@@ -57,9 +57,18 @@ Try one activity before sunset to get a **Present** stamp for the day. One quest
 
 Choose **More activities** for Mrs. Key’s club. Finish a sequence in Pattern lab, spell pictures in Word builder, pay exact prices in Star shop, tend plants in Grow a garden or solve character riddles in Who am I? Three challenges earn an A+ for that activity. Mrs. Key recommends a different activity each school day.
 
+Choose **Challenges** for six more A+ grades. Clock club, Paint mixer, Memory tray and Forest maze also work in **Remote learning**. Solve three rounds of a puzzle to earn its stamp. Choose **Play again** for another set of puzzles. Your stamp stays on your certificate.
+
+- **Clock club** asks you to read the hour, half hour and quarter hour on three clocks.
+- **Paint mixer** lets you choose two paint colours to make the sample. Tap a paint again to put it back.
+- **Memory tray** lets you look as long as you like. Tap **I’m ready!** and find the missing toy.
+- **Forest maze** lets you guide the plush around the trees to the star. Tap the arrows or use the arrow keys.
+- **Ribbon race** times you from your first step. Cross the gold ribbon on the right, turn back to the left, then race to the right once more.
+- **Bubble pop** lets the whole class chase the same floating bubbles. Pop three yourself for an A+. Your friends’ pops go towards the class total.
+
 Choose **Help out** when Mrs. Key asks who wants to look after Butmin and Butsley. Answer **We do!** to volunteer together and get your attendance stamp. In the family room, choose **Family fun → Snack time**, then **Family disco**, then **Sleepover → Just our family → Lights out**. Everyday meals, playroom games and naps also count in that order. Progress stays with your saved game.
 
-In the bigger classroom, Mrs. Key welcomes new pupils. Nine classmates play alongside you and your twin. Sometimes a plush sits out for six seconds for being late or throwing a paper plane. They rejoin automatically. Look for Bear first in Class tag and Bao Bun first in Star hunt. Their portraits appear with the reason for time out even when the bench is off-screen. Other players in the same village can pick the same game to play together. Look for the white ring under your plush. Move with the stick, arrows or WASD. Choose **Lessons** to return to the desk or **Schoolyard** to step outside.
+In the bigger classroom, Mrs. Key welcomes new pupils. Nine classmates play alongside you and your twin. Choose **More activities → Class list** to see who is ready to play. A classmate can take a short time out during the first 45 seconds of a school morning. They sit out of games and Art until they rejoin. Starting a game never gives anyone a time out. Only the class list shows the reason. Other players in the same village can pick the same game to play together. Look for the white ring under your plush. Move with the stick, arrows or WASD. Choose **Lessons** to return to the desk or **Schoolyard** to step outside.
 
 - **Class post** is under **More activities**. Deliver a card to the classmate under the pink heart. Deliver three for an A+.
 - **Class tag** gives a red star to whoever is It. Run up to another child to pass the star. Now run away! After a short head start, they can tag you back. A plush takes over if the tagger leaves or stands still for six seconds. Make three tags for an A+.
@@ -74,7 +83,7 @@ Every in-game Friday, choose **Friday fun!** on the subject screen. The specials
 
 If you still haven't tried an activity at sunset, the slingshot comes for you then. There's only one ride per school day. Take six seconds of quiet time together on the pink bench, then pick a lesson to turn **Late** into **Present**. Players who join at night or with less than 20 seconds of daylight left start their school routine the next school day.
 
-Choose **Forest walk → Forest School** and follow the yellow signs. Choose **Go to class** in the schoolyard or **Enter Forest School** at the door. Maths, Reading and Nature each have three questions. Get them all right for an A+ in that subject. A missed answer gives you a hint and as many tries as you need. Any three A+ grades unlock a certificate with your name and your twin’s. It grows as you earn more grades, up to seventeen in all.
+Choose **Forest walk → Forest School** and follow the yellow signs. Choose **Go to class** in the schoolyard or **Enter Forest School** at the door. Maths, Reading and Nature each have three questions. Get them all right for an A+ in that subject. A missed answer gives you a hint and as many tries as you need. Any three A+ grades unlock a certificate with your name and your twin’s. It grows as you earn more grades, up to twenty-three in all.
 
 Your progress stays in this browser between visits. You can practise a completed subject without losing its grade. Other players can keep exploring while you study. Choose **Story** on the subject screen to replay the opening scene.
 
@@ -177,7 +186,8 @@ The same-origin Worker validates batches, limits reported time to elapsed sessio
 - `npm test` exercises the shared simulation, controller input and analytics timing and retries.
 - `npm run test:analytics` runs all three modes against a temporary local Worker and test collector with a random test key. The other browser suites intercept analytics requests so their simulated players stay out of the live dashboard.
 - `npm run test:continue` checks saving, reloading, starting fresh, returning to a private or public village, and continuing solo when an online save expires.
-- `npm run test:family` checks the new characters on mobile, room shortcuts, twin activities, Mrs. Key’s club, Class post, time out sharing a portrait with another player, volunteering, staying with the twins after Continue, classmate timeouts and hosting a sleepover.
+- `npm run test:family` checks the new characters on mobile, room shortcuts, twin activities, Mrs. Key’s club, Class post, sharing a portrait with another player, volunteering, staying with the twins after Continue and hosting a sleepover.
+- `npm run test:challenges` starts with the original 17 grades and earns all six new ones. It checks morning roll call, the Art roster, two players in Ribbon race and Bubble pop, replay, remote learning and all 23 grades after a reload.
 - `npm run test:friends` checks the four house signs and playrooms on a phone-sized screen, a weekend sleepover and two players travelling on a winter half-term.
 - The browser tests include a simulated controller and a two-player private match. With the dev server running, use `npx playwright install chromium` and `npm run test:e2e`. Set `CHROME_CHANNEL=chrome` to use an installed Chrome. Set `GAME_URL` to test another local instance.
 - `npm run test:mobile` tests inviting a friend, returning after a mobile page unload, losing the connection during an app switch and leaving deliberately. To run it in WebKit, use `npx playwright install webkit` and `BROWSER=webkit npm run test:mobile`.
