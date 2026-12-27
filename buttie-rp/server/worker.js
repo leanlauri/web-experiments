@@ -27,10 +27,12 @@ export default {
     if (origin && origin !== url.origin && origin !== env.GAME_ORIGIN) return fail(403, 'Wrong origin')
     if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return fail(426, 'WebSocket required')
     if (action === 'quick') {
-      // Each upgrade reserves a slot atomically. Fill public villages in order.
+      // Busy Durable Objects can keep running the previous protocol while
+      // players are connected. Start new matches in villages with visit tickets.
       for (let i = 0; i < 24; i++) {
-        url.pathname = '/public-' + i
-        const response = await room(env, 'public-' + i).fetch(new Request(url, request))
+        const name = 'public-v2-' + i
+        url.pathname = '/' + name
+        const response = await room(env, name).fetch(new Request(url, request))
         if (response.status !== 409) return response
       }
       return fail(503, 'All villages full')
@@ -41,7 +43,7 @@ export default {
       return room(env, code).fetch(new Request(url, request))
     }
     if (/^join\/[A-HJ-NP-Z2-9]{6}$/.test(action)) return room(env, action.slice(5)).fetch(request)
-    if (/^resume\/(public-(?:[0-9]|1[0-9]|2[0-3])|[A-HJ-NP-Z2-9]{6})$/.test(action))
+    if (/^resume\/(public-(?:v2-)?(?:[0-9]|1[0-9]|2[0-3])|[A-HJ-NP-Z2-9]{6})$/.test(action))
       return room(env, action.slice(7)).fetch(request)
     return fail(404, 'Unknown village')
   },

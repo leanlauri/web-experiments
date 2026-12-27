@@ -42,7 +42,9 @@ async function joinQuick(page) {
     .waitForEvent('websocket', (socket) => socket.url().endsWith('/api/quick'))
     .then(async (socket) => {
       const { payload } = await socket.waitForEvent('framereceived', ({ payload }) => JSON.parse(payload).id)
-      return { socket, id: JSON.parse(payload).id }
+      const { id, ticket } = JSON.parse(payload)
+      assert.ok(ticket, 'Quick Play must offer automatic recovery in every active village')
+      return { socket, id }
     })
   await page.click('#quick')
   await page.click('#skip')
