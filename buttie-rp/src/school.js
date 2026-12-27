@@ -213,7 +213,7 @@ function chalkboard(room, put) {
   })
 }
 
-export function classroom(room) {
+export function classroom(room, wallsOnly = false) {
   const { put, finish } = roomBuilder(room)
   const soft = (...args) => put('cushion', ...args)
   const orb = (...args) => put('bead', ...args)
@@ -264,6 +264,7 @@ export function classroom(room) {
       )
     }
   }
+  if (wallsOnly) return finish()
   // The desk top is y=0, so the toys can land directly on it.
   plank(wood, 0, -1.687, -0.08, 13, 3.072, 2.41)
   plank(0xffbf73, 0, -0.157, 0, 13.4, 0.304, 3.16)

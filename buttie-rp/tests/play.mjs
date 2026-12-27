@@ -235,6 +235,18 @@ try {
   await online(a, 1)
   const code = (await a.textContent('#code')).split(' ')[1]
   assert.match(code, /^[A-Z2-9]{6}$/)
+  await a.locator('#schoolDay', { hasText: 'Monday · School time' }).click()
+  await a.click('#learn')
+  await a.locator('#heading', { hasText: 'Remote learning' }).waitFor()
+  await a.click('[data-subject="0"]')
+  await a.click('[data-answer="0"]')
+  await a.locator('#register', { hasText: 'Present' }).waitFor()
+  await a.click('#close')
+  await a.locator('#doorway', { hasText: 'Go outside' }).click()
+  await a.locator('#use', { hasText: 'Enter home' }).waitFor()
+  await a.keyboard.down('s')
+  await a.locator('#doorway', { hasText: 'Butty 1 · My door' }).waitFor()
+  await a.keyboard.up('s')
   await joinWithController(b, code)
   await b.click('#skip')
   await Promise.all([online(a, 2), online(b, 2)])
@@ -379,6 +391,19 @@ try {
   await b.click('form button')
   await b.click('#skip')
   await Promise.all([online(a, 2), online(b, 2)])
+  // Deliberately leaving gave this visitor a new register. Wait for the
+  // new position and check in again before the overnight forest walk.
+  await b.locator('#doorway', { hasText: 'My door' }).waitFor()
+  await b.click('#schoolDay')
+  await b.click('#learn')
+  await b.click('#art')
+  await b.click('#stampArt')
+  await b.locator('#register', { hasText: 'Present' }).waitFor()
+  await b.click('#close')
+  await b.locator('#doorway', { hasText: 'Go outside' }).click()
+  await b.locator('#use', { hasText: 'Enter home' }).waitFor()
+  await b.locator('#schoolDay', { hasText: 'Present' }).waitFor()
+  console.log('Both players marked present before the overnight walk')
   // Wait on the real worker clock so the two clients exercise the same sunset and dawn.
   await a.waitForFunction(
     () => {
@@ -408,6 +433,7 @@ try {
   await a.locator('#use', { hasText: 'Wake up' }).waitFor()
   await a.locator('#use', { hasText: 'Take a nap' }).waitFor({ timeout: 50000 })
   await b.waitForSelector('#clock:not(.night)')
+  await a.locator('#schoolDay', { hasText: 'Tuesday · School time' }).waitFor()
   await online(a, 2)
   console.log('Nighttime sleep, early wake-up, shared dawn and an uninterrupted forest walk passed')
   await leave(b)

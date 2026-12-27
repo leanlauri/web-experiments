@@ -1,5 +1,7 @@
 // The same simulation runs in local practise and in a Cloudflare room.
-import { homes as houses, moveInside, useHome, visitTwin, foods, openFloor } from './house.js'
+import { daylight, schoolDate } from './daylight.js'
+import { markWork, goToSchool, launch, fly, runInClass, moveInClass, schoolStatus } from './attendance.js'
+import { relocate, homes as houses, moveInside, useHome, visitTwin, foods, openFloor } from './house.js'
 import { startOuting, updateOuting } from './outdoors.js'
 import { playActions, playWith } from './play.js'
 import { accessories, hats, nickname, defaultName } from './profile.js'
@@ -19,6 +21,12 @@ export const roomAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 export const smelly = 60
 const twinActions = { playroom: 0.22, hello: 1, quiet: 0.35, catch: 0.35, pass: 0.2, finish: 0.2 }
 export const cooldowns = {
+  goSchool: 0.4,
+  remote: 0.4,
+  homeDay: 0.4,
+  classRun: 0.3,
+  yard: 0.3,
+  work: 0,
   ...twinActions,
   ...playActions,
   stink: 1.2,
@@ -145,8 +153,11 @@ export class Game {
     let id = 1
     while (this.players.has(id) || reserved.includes(id)) id++
     if (id > limit) return
+    const clock = daylight(this.time)
     const player = {
       id,
+      // Give a late joiner enough time to see the opening before the first bell.
+      schoolFrom: schoolDate(this.time).day + Number(clock.night || clock.seconds < 20),
       // Leave space for both plushies in each pair.
       x: [0, -4.2, 4.2][(id - 1) % 3],
       z: [4, 7, 1][Math.floor((id - 1) / 3)],
@@ -174,10 +185,29 @@ export class Game {
     return player
   }
 
+  leaveCottage(player) {
+    // Leave the playroom score and indoor activity timers in the cottage.
+    if (player.toys?.gallery) this.gallery.set(player, player.toys.gallery)
+    delete player.toys
+    delete player.thinking
+    delete player.idea
+    delete player.ballAt
+    delete player.passes
+    delete player.finish
+    for (const key of Object.keys(player.until)) {
+      if (
+        Object.hasOwn(twinActions, key) ||
+        Object.hasOwn(playActions, key) ||
+        !Object.hasOwn(cooldowns, key)
+      )
+        delete player.until[key]
+    }
+  }
+
   input(id, data) {
     const player = this.players.get(id)
     const input = readInput(data)
-    if (!player || !input) return
+    if (!player || !input || player.sling || player.classroom?.until) return
     const { dx, dz } = input
     let { action } = input
     if (input.character) player.character = input.character
@@ -194,33 +224,28 @@ export class Game {
       oldZ = player.z,
       oldRoom = player.playroom,
       wasInside = player.inside
+    if (player.classroom && action !== 'yard' && action !== 'goSchool') return
+    if (action === 'work') return markWork(player, input.kind, this.time)
     if (action === 'use' || action === 'home') {
       action = useHome(player, action === 'home', this.time, cooldowns[action], input.food)
       if (!action) return
       if (action === 'exit') {
-        // Leave the playroom score and indoor activity timers in the cottage.
-        if (player.toys?.gallery) this.gallery.set(player, player.toys.gallery)
-        delete player.toys
-        delete player.thinking
-        delete player.idea
-        delete player.ballAt
-        delete player.passes
-        delete player.finish
-        for (const key of Object.keys(player.until)) {
-          if (
-            Object.hasOwn(twinActions, key) ||
-            Object.hasOwn(playActions, key) ||
-            !Object.hasOwn(cooldowns, key)
-          )
-            delete player.until[key]
-        }
+        this.leaveCottage(player)
       }
     } else {
       // A menu pauses local time. Debounce a double tap, but let players
       // switch toys immediately even when no simulation tick has elapsed.
       const switching = action === 'explore' && input.kind !== player.outing?.kind
       if (!switching && player.until[action] > this.time) return
-      if (action === 'explore') {
+      if (action === 'classRun') return runInClass(player)
+      if (action === 'yard' || action === 'goSchool') {
+        if (action === 'yard' && !player.classroom) return
+        if (player.inside) this.leaveCottage(player)
+        goToSchool(player)
+      } else if (action === 'remote' || action === 'homeDay') {
+        if (action === 'homeDay' && !schoolDate(this.time).weekend) return
+        relocate(player, 0, action === 'remote' ? 2.4 : 2.85, action === 'remote')
+      } else if (action === 'explore') {
         if (!startOuting(player, input.kind, this.time)) return
         player.until.explore = this.time + cooldowns.explore
       } else if (action === 'trail' || action === 'village') {
@@ -278,8 +303,27 @@ export class Game {
   }
 
   tick(dt = step) {
+    const before = this.time
     this.time += dt
+    const bell = !daylight(before).night && daylight(this.time).night
     for (const p of this.players.values()) {
+      if (bell && schoolStatus(p, before).due) {
+        if (p.inside) this.leaveCottage(p)
+        launch(p, this.time)
+      }
+      if (p.sling) {
+        fly(p, this.time)
+        follow(p, 0)
+        continue
+      }
+      if (p.classroom) {
+        if (p.classroom.until <= this.time) {
+          goToSchool(p)
+          follow(p, 0)
+          this.events.push({ id: p.id, action: 'goSchool', x: p.x, y: 0, z: p.z })
+        } else moveInClass(p, this.time, dt)
+        continue
+      }
       if (p.outing) updateOuting(p, this.time)
       if (p.inside) {
         if (p.dx || p.dz || (p.finish && this.time + 0.0005 >= p.finish)) {
@@ -298,7 +342,7 @@ export class Game {
     this.villagers.forEach((v, i) => {
       v.happy = Math.max(0, v.happy - dt)
       const wasScared = v.scared
-      const players = [...this.players.values()].filter((p) => !p.inside)
+      const players = [...this.players.values()].filter((p) => !p.inside && !p.classroom && !p.sling)
       const nearest = players.sort((a, b) => distance(a, v) - distance(b, v))[0]
       const threat = players.find((p) => p.stink >= smelly && distance(p, v) < (wasScared ? 10 : 6))
       v.scared = !!threat
@@ -344,12 +388,13 @@ export class Game {
 
 // Other clients keep the cottage sign while its owner is inside. Only the owner sees indoor activity.
 export function privateFrame(frame, viewer) {
-  const atHome = frame.players.find((p) => p.id === viewer)?.inside
+  const me = frame.players.find((p) => p.id === viewer)
+  const atHome = me?.inside
   return {
     ...frame,
     players: frame.players.map((p) =>
-      p.id !== viewer && (p.inside || atHome)
-        ? { id: p.id, inside: p.inside, displayName: p.displayName }
+      p.id !== viewer && (p.inside || atHome || !!p.classroom !== !!me?.classroom)
+        ? { id: p.id, inside: p.inside || !!p.classroom, displayName: p.displayName }
         : p,
     ),
     events: frame.events.filter((e) => e.id === viewer || (!atHome && !e.inside)),

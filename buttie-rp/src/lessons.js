@@ -1,28 +1,35 @@
 import { subjects, answer, earned, graduated, schoolKey, readWork } from './schoolwork.js'
 import { icon } from './icons.js'
 import { play } from './sound.js'
+import { artDesk, musicDesk } from './creative.js'
 
 const colors = ['gold', 'blue', 'green']
 const $ = (q) => document.querySelector(q)
 
-export function startLessons({ show, close, story, yard, name, cheer }) {
+export function startLessons({ show, close, story, yard, name, cheer, remote, run, work: attend, status }) {
   const scores = readWork(localStorage.getItem(schoolKey))
   function sheet(title, body) {
-    show(title, '<div id="lessons">' + body + '</div>')
+    show(title, '<div id="lessons"><div id="register" role="status"></div>' + body + '</div>')
+    status()
   }
   function report() {
     const total = subjects.filter((_, i) => earned(scores, i)).length
     sheet(
-      'Forest School',
+      remote ? 'Remote learning' : 'Forest School',
       `
       <p>${total === 3 ? 'Three A+ grades! Your certificate is ready.' : 'Get every answer right for an A+ in each subject.'}</p>
       <div class="answers subjects">
       ${subjects.map(({ name, icon, work }, i) => `<button data-subject="${i}" class="${colors[i]}" data-icon="${icon}">${name}<span class="${earned(scores, i) ? 'grade' : ''}">${earned(scores, i) ? 'A+' : scores[i] + ' / ' + work.length}</span></button>`).join('')}
       </div>
+      <div class="answers activities">
+        <button id="art" class="pink" data-icon="palette">Art</button>
+        <button id="music" class="cream" data-icon="music">Music</button>
+        ${remote ? '<button class="green" id="backPlay" data-icon="blocks">Playroom</button>' : '<button id="classRun" class="blue" data-icon="ball">Class tag</button>'}
+      </div>
       <div class="classLinks">
       ${total === 3 ? '<button class="pink" id="diploma" data-icon="star">Certificate</button>' : ''}
       <button class="cream" id="replay" data-icon="play">Watch school story</button>
-      <button class="cream" id="yard" data-icon="bell">Schoolyard</button>
+      ${remote ? '' : '<button class="cream" id="yard" data-icon="bell">Schoolyard</button>'}
       </div>`,
     )
     for (const button of document.querySelectorAll('[data-subject]')) {
@@ -31,7 +38,13 @@ export function startLessons({ show, close, story, yard, name, cheer }) {
     }
     if ($('#diploma')) $('#diploma').onclick = certificate
     $('#replay').onclick = story
-    $('#yard').onclick = yard
+    $('#art').onclick = () => artDesk(sheet, report, attend)
+    $('#music').onclick = () => musicDesk(sheet, report, attend)
+    if (remote) $('#backPlay').onclick = close
+    else {
+      $('#classRun').onclick = run
+      $('#yard').onclick = yard
+    }
   }
 
   function question(i, progress = scores) {
@@ -53,6 +66,7 @@ export function startLessons({ show, close, story, yard, name, cheer }) {
     $('#report').onclick = report
     for (const option of document.querySelectorAll('[data-answer]')) {
       option.onclick = () => {
+        attend('question')
         if (!answer(progress, i, option.textContent)) {
           $('#hint').textContent = hint
           option.className = 'cream retry'

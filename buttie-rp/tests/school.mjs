@@ -1,0 +1,103 @@
+import { chromium } from 'playwright'
+import assert from 'node:assert/strict'
+import { watchSockets } from './continuity.mjs'
+
+const url = process.env.GAME_URL || 'http://127.0.0.1:5173/'
+const browser = await chromium.launch({
+  channel: process.env.CHROME_CHANNEL,
+  args: ['--enable-unsafe-swiftshader'],
+})
+const errors = []
+async function open(mobile) {
+  const page = await browser.newPage({
+    viewport: mobile ? { width: 390, height: 844 } : { width: 960, height: 620 },
+    hasTouch: mobile,
+    isMobile: mobile,
+  })
+  page.setDefaultTimeout(12000)
+  page.on('pageerror', (e) => errors.push(e.message))
+  await watchSockets(page)
+  await page.goto(url)
+  return page
+}
+try {
+  const [a, b] = await Promise.all([open(true), open(false)])
+  await a.tap('#private')
+  await a.tap('#create')
+  await a.tap('#skip')
+  const code = (await a.textContent('#code')).split(' ')[1]
+  await b.click('#private')
+  await b.fill('input', code)
+  await b.click('form button')
+  await b.click('#skip')
+  await a.locator('#schoolDay', { hasText: 'Monday · School time' }).tap()
+  await a.tap('#attend')
+  await a.tap('#art')
+  await a.tap('[data-ink="3"]')
+  await a.tap('#stampArt')
+  await a.tap('#undoArt')
+  await a.tap('#paper')
+  await a.tap('#saveArt')
+  await a.locator('#artHint', { hasText: 'Picture saved' }).waitFor()
+  await a.locator('#register', { hasText: 'Present' }).waitFor()
+  await a.tap('#report')
+  await a.tap('#music')
+  await a.tap('[data-note="3"]')
+  await a.locator('#hint', { hasText: 'Try' }).waitFor()
+  for (const n of [0, 1, 2]) await a.tap('[data-note="' + n + '"]')
+  await a.locator('#hint', { hasText: 'Perfect tune' }).waitFor()
+  await a.tap('#listen')
+  assert.equal(await a.locator('#melody span').count(), 4)
+  await a.tap('#report')
+  await a.tap('#classRun')
+  await a.waitForSelector('#hud[data-school=running]')
+  await a.evaluate(() => {
+    window.villageSocket.addEventListener('message', ({ data }) => {
+      const frame = JSON.parse(data)
+      window.runners = frame.players?.filter((p) => p.classroom).map((p) => p.classroom)
+    })
+  })
+  // Looking at the desk without trying any work still misses the bell.
+  await b.keyboard.press('l')
+  await b.click('#attend')
+  await b.click('[data-subject="0"]')
+  await b.waitForSelector('#hud[data-school=sling]', { timeout: 52000 })
+  await b.keyboard.press('t')
+  await b.waitForSelector('#hud[data-school=timeout]')
+  await b.locator('#classStatus', { hasText: 'Time out' }).waitFor()
+  await b.keyboard.press('r')
+  await b.waitForSelector('#lessons')
+  await b.click('[data-subject="0"]')
+  await b.click('[data-answer="1"]')
+  await b.locator('#register', { hasText: 'Present' }).waitFor()
+  await b.click('#report')
+  await b.click('#classRun')
+  await b.waitForSelector('#hud[data-school=running]')
+  await a.waitForFunction(() => window.runners?.length === 2)
+  await b.keyboard.down('w')
+  await a.waitForFunction(() => window.runners?.[1]?.z < 1)
+  await b.keyboard.up('w')
+  await b.click('#use')
+  await b.waitForSelector('#lessons')
+  await b.click('#close')
+  await a.tap('#doorway')
+  await a.locator('#use', { hasText: 'Enter Forest School' }).waitFor()
+  await a.tap('#doorway')
+  await a.locator('#use', { hasText: 'Enter home' }).tap()
+  await a.tap('#playroom')
+  await a.tap('#toys')
+  await a.tap('[data-play="remote"]')
+  await a.locator('#heading', { hasText: 'Remote learning' }).waitFor()
+  await a.tap('#backPlay')
+  await a.locator('#playroom', { hasText: 'Back to house' }).waitFor()
+  for (const page of [a, b]) {
+    await page.click('#menu')
+    await page.click('#exit')
+  }
+  assert.deepEqual(errors, [])
+  console.log(
+    'Art, music, late bell, slingshot, time out, two runners in one classroom and playroom learning passed',
+  )
+} finally {
+  await browser.close()
+}

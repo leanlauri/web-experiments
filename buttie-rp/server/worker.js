@@ -28,9 +28,9 @@ export default {
     if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return fail(426, 'WebSocket required')
     if (action === 'quick') {
       // Older public villages can still be running while players are connected.
-      // New matches need the app-switch grace period. Keep old tickets valid below.
+      // New matches need the school clock. Keep old tickets valid below.
       for (let i = 0; i < 24; i++) {
-        const name = 'public-v3-' + i
+        const name = 'public-v4-' + i
         url.pathname = '/' + name
         const response = await room(env, name).fetch(new Request(url, request))
         if (response.status !== 409) return response
@@ -43,7 +43,7 @@ export default {
       return room(env, code).fetch(new Request(url, request))
     }
     if (/^join\/[A-HJ-NP-Z2-9]{6}$/.test(action)) return room(env, action.slice(5)).fetch(request)
-    if (/^resume\/(public-(?:v[23]-)?(?:[0-9]|1[0-9]|2[0-3])|[A-HJ-NP-Z2-9]{6})$/.test(action))
+    if (/^resume\/(public-(?:v[234]-)?(?:[0-9]|1[0-9]|2[0-3])|[A-HJ-NP-Z2-9]{6})$/.test(action))
       return room(env, action.slice(7)).fetch(request)
     return fail(404, 'Unknown village')
   },
@@ -116,7 +116,7 @@ export class Village extends DurableObject {
       if (!this.visits.shouldSend(peer, now)) continue
       const { socket, player } = peer
       try {
-        socket.send(player.inside ? serialize(privateFrame(frame, player.id)) : street)
+        socket.send(player.inside || player.classroom ? serialize(privateFrame(frame, player.id)) : street)
       } catch {
         this.detach(peer, socket)
       }

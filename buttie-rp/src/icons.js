@@ -1,4 +1,8 @@
 const shapes = {
+  palette:
+    '<path fill="#ffc870" d="M29 15C29 8 24 3 16 3 8 3 2 9 2 17c0 8 7 12 13 12 7 0-3-7 4-9 5-1 10 2 10-5Z"/><circle cx="9" cy="13" r="2.8" fill="#ff6381"/><circle cx="17" cy="9" r="2.8" fill="#77de92"/><circle cx="24" cy="13" r="2.5" fill="#46baff"/><circle cx="9" cy="21" r="2.3" fill="white"/>',
+  music:
+    '<path fill="#ad91ff" d="M11 23V7l16-4v18h-3V10l-10 3v10Z"/><ellipse cx="9" cy="24" rx="5" ry="4" fill="#fa84b4"/><ellipse cx="22" cy="21" rx="5" ry="4" fill="#67d6ed"/>',
   duck: '<path fill="#ffdb4f" d="M3 16q5 3 10 0a8 8 0 1 1 13 0c4 7-4 13-13 12S2 21 3 16Z"/><path fill="#ff9844" d="m25 11 6 2-6 3"/><circle cx="21" cy="10" r="1.5" fill="#46233f"/><path fill="#ffac46" d="M8 19q12-4 10 3-8 5-10-3Z"/>',
   apple:
     '<path fill="#ff5f66" d="M16 10C2 4 0 21 9 28c3 2 5-1 7-1s5 3 8 0c8-9 5-22-8-17Z"/><path d="M16 11 14 3"/><path fill="#88da4f" d="M16 8Q18 0 26 3q-2 7-10 5Z"/><path stroke="white" d="M9 14q-2 2-1 5"/>',

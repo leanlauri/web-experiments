@@ -28,6 +28,16 @@ Read a trail sign to face the path to its clearing. Get close to a tree to shake
 
 ## Forest School
 
+The village week begins on Monday and changes at dawn. Monday to Friday, tap **School time** or press **L**. Choose **Go to school** or **Remote learning** in your playroom. You can also find remote learning under **Toys & crafts**. Saturday and Sunday are free days. Tap **Home** to head straight to your cottage.
+
+Try one activity before sunset to get a **Present** stamp for the day. One question attempt counts, even if you need a hint. You can also draw, play a matching note or run across the classroom. Just opening a lesson or watching the story doesn’t count. Each player gets their own attendance record for the visit.
+
+- **Art** lets you paint with a finger or mouse, pick colours, stamp smiling stars and undo strokes. Save a picture to put it on the wall by the classroom window on this device.
+- **Music** lets you listen and play the coloured bells in the order shown. Finish a tune to unlock the next one.
+- **Class tag** takes you onto the classroom rug with Butko and other players. Run up to Zip, William and Ferendina to give each a star. Choose **Lessons** to return to the desk or **Schoolyard** to step outside.
+
+Miss the last bell and a giant slingshot sends you and Butko to school. Take six seconds of quiet time together on the pink bench, then pick a lesson. Players who join at night or with less than 20 seconds of daylight left start their school routine the next school day.
+
 Choose **Forest walk → Forest School** and follow the yellow signs. Choose **Go to class** in the schoolyard or **Enter Forest School** at the door. Solve all three questions in a subject to earn an A+. A missed answer gives you a hint and as many tries as you need. Earn an A+ in Maths, Reading and Nature to collect a certificate with your name and Butko’s.
 
 Your progress stays in this browser between visits. You can practise a completed subject without losing its grade. Other players can keep exploring while you study. Choose **Watch school story** on the subject screen to replay the opening scene.
@@ -121,5 +131,6 @@ The repository build also copies `dist/` under `/web-experiments/buttie-rp/`. A 
 - `npm test` exercises the shared simulation and controller input.
 - The browser tests include a simulated controller and a two-player private match. With the dev server running, use `npx playwright install chromium` and `npm run test:e2e`. Set `CHROME_CHANNEL=chrome` to use an installed Chrome. Set `GAME_URL` to test another local instance.
 - `npm run test:mobile` tests inviting a friend, returning after a mobile page unload, losing the connection during an app switch and leaving deliberately. To run it in WebKit, use `npx playwright install webkit` and `BROWSER=webkit npm run test:mobile`.
+- `npm run test:school` plays through a school day with two browsers, including art, music, missing the bell, class tag and remote learning.
 - `npm run model` regenerates `public/toys.glb` with the Sculta CLI. The exported mesh is checked into the project so builds need no modeling tools. The game adds the rainbow bands, fur, facial details, accessories and animation in Three.js.
 - [Artwork prompts](model/artwork.md) record the source of the title illustration and logo.

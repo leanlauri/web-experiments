@@ -21,3 +21,9 @@ export function daylight(time) {
     darkness: fade * fade * (3 - 2 * fade),
   }
 }
+
+const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+export function schoolDate(time) {
+  const day = Math.floor((Math.round(time * 1000) / 1000 + start) / cycle)
+  return { day, name: days[day % 7], weekend: day % 7 >= 5 }
+}

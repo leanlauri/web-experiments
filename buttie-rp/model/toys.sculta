@@ -28,3 +28,4 @@ schoolBell = loft([(0,bellRing(.46)),(.04,bellRing(.5)),(.1,bellRing(.49)),(.19,
 schoolDoor = extrude2d([(-.5,0),(.5,0),(.5,.58),(.483,.689),(.433,.79),(.354,.877),(.25,.944),(.129,.986),(0,1),(-.129,.986),(-.25,.944),(-.354,.877),(-.433,.79),(-.483,.689),(-.5,.58)],-.5,.5) | rot(90,0,0)
 forestLeaf = loft([(-.07,[(.06*cos(i*pi/8),.04*sin(i*pi/8)) for i in range(16)]),(0,[(.34*cos(i*pi/8),.1*sin(i*pi/8)) for i in range(16)]),(.4,[(.47*cos(i*pi/8),.13*sin(i*pi/8)) for i in range(16)]),(.82,[(.21*cos(i*pi/8),.08*sin(i*pi/8)) for i in range(16)]),(1,[(.015*cos(i*pi/8),.01*sin(i*pi/8)) for i in range(16)])]) | smooth()
 waterDrop = loft([(-.48,bellRing(.09)),(-.39,bellRing(.26)),(-.2,bellRing(.33)),(0,bellRing(.28)),(.42,bellRing(.04)),(.52,bellRing(.012))]) | smooth()
+slingFork = tube(bezier([(-2.45,0,3.55),(-2.38,0,0.28),(2.38,0,0.28),(2.45,0,3.55)],segs=42),r=.21) | smooth()

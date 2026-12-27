@@ -88,7 +88,7 @@ export function interaction(p, twin, time = 0) {
   return nearest
 }
 
-function relocate(p, x, z, playroom) {
+export function relocate(p, x, z, playroom) {
   Object.assign(p, {
     inside: true,
     playroom,

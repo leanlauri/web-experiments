@@ -26,7 +26,15 @@ export function play(name) {
     tone.stop(t + length + 0.02)
   }
   if (name === 'quiet' || name === 'finish') return
-  if (name === 'ducks') {
+  if (/^note[0-3]$/.test(name)) {
+    const hz = [523.25, 587.33, 659.25, 783.99][Number(name[4])]
+    note(hz, hz, 0.6, 'sine', 0, 0.18)
+    note(hz * 2, hz * 2, 0.28, 'sine', 0, 0.06)
+  } else if (name === 'sling') {
+    note(340, 88, 1.16, 'triangle')
+    note(112, 1400, 0.61, 'sine', 1.24)
+    note(1320, 155, 1.42, 'sine', 1.91, 0.065)
+  } else if (name === 'ducks') {
     for (const delay of [0.1, 0.36, 1.26, 1.49]) note(514, 251, 0.17, 'sawtooth', delay, 0.034)
   } else if (['redCap', 'orangeCap', 'purpleCap', 'pinkCap', 'bounce'].includes(name)) {
     const index = ['redCap', 'orangeCap', 'purpleCap', 'pinkCap'].indexOf(name)

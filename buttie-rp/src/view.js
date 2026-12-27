@@ -2,6 +2,8 @@ import * as T from 'three'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
 import { loadToys, playerToy, villager, swirl, ball, dress } from './toys.js'
 import { school } from './trails.js'
+import { schoolYaw, pullTime, flightTime } from './attendance.js'
+import { schoolExpress, makeClassroom } from './classroom.js'
 import { schoolLines } from './schoolStory.js'
 import { makeTitles, makeSchoolStory } from './titles.js'
 import { nightSky } from './night.js'
@@ -210,6 +212,12 @@ export async function buildView(canvas) {
     inPlayroom = false
   const disk = softDisk()
   const titles = makeTitles(scene, disk)
+  const sling = schoolExpress(scene)
+  const gym = new T.Scene()
+  gym.background = indoors.background
+  light(gym)
+  let playClass,
+    inClass = false
   const classroom = new T.Scene()
   classroom.background = new T.Color(0xffdfaa)
   const schoolLight = light(classroom)
@@ -426,7 +434,11 @@ export async function buildView(canvas) {
       )
     if (twin && data.activity === 'catch')
       spot.y += 0.245 * Math.max(0, 1 - Math.abs(data.ballAt - time - flight) * 5)
-    model.position.lerp(spot, pose ? 1 : blend)
+    if (data.sling) {
+      const offset = twin ? 0.98 : -0.98
+      spot.set(owner.x + offset * Math.cos(schoolYaw), owner.y, owner.z - offset * Math.sin(schoolYaw))
+    }
+    model.position.lerp(spot, pose || data.sling ? 1 : blend)
     const turn = (pose ? pose.angle : data.angle) - model.rotation.y
     model.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * blend
     model.rotation.z = 0.025 * Math.sin(t * 2.7) + Math.sin(actor.phase) * Math.min(0.155, data.speed * 0.04)
@@ -525,7 +537,19 @@ export async function buildView(canvas) {
     resize()
     titles.stage.visible = false
     motes.visible = true
+    const entering = !!p.classroom !== inClass
+    inClass = !!p.classroom
+    const passenger = p.sling ? p : frame.players.find((pl) => pl.sling)
+    sling(passenger, frame.time)
+    if (inClass) {
+      playClass ??= makeClassroom(gym, disk)
+      playClass(frame, p, roomCamera, camera.aspect, dt, entering)
+      renderer.render(gym, roomCamera)
+      frame.events.length = 0
+      return
+    }
     const me = playerActor(p, true)
+    if (entering) me.fresh = true
     if (p.inside !== inside || inPlayroom !== p.playroom || me.fresh) {
       inPlayroom = p.playroom
       playroom.home.visible = inPlayroom
@@ -545,7 +569,7 @@ export async function buildView(canvas) {
       for (const sign of signs) sign.hidden = true
     }
     for (const e of frame.events) {
-      if (['door', 'trail', 'village'].includes(e.action) && cast.has(e.id)) {
+      if (['door', 'trail', 'village', 'goSchool', 'yard'].includes(e.action) && cast.has(e.id)) {
         cast.get(e.id).fresh = true
         if (cast.has(-e.id)) cast.get(-e.id).fresh = true
       }
@@ -562,6 +586,7 @@ export async function buildView(canvas) {
     const shot = p.outing && forestShot(p, camera.aspect)
     const dist = shot?.dist ?? T.MathUtils.lerp(followDistance, 9.43, schoolView)
     if (!inside) {
+      if (p.sling) yaw = schoolYaw
       animateWoods(t, x, z, yaw, dist, frame)
       animateOutings(frame.players, frame.time)
       const height = 1.14 + pitch + p.y * 0.38 + 1.05 * T.MathUtils.smoothstep(Math.hypot(x, z), 14, 20)
@@ -575,6 +600,19 @@ export async function buildView(canvas) {
         cz + Math.cos(yaw) * dist,
       )
       camera.lookAt(cx, shot?.aim ?? 1.46 + p.y * 0.38 + schoolView * 0.54, cz)
+      if (p.sling) {
+        const u = T.MathUtils.clamp((frame.time - p.sling.start - pullTime) / flightTime, 0, 1)
+        const offset = matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? 0
+          : Math.cos(u * Math.PI) * 0.52 * (1 - u)
+        const distance = Math.max(9, 4.7 / camera.aspect)
+        camera.position.set(
+          p.x + Math.sin(yaw + offset) * distance,
+          p.y + 3 + 2 * Math.sin(Math.PI * u),
+          p.z + Math.cos(yaw + offset) * distance,
+        )
+        camera.lookAt(p.x, p.y + 0.74, p.z)
+      }
       camera.updateMatrixWorld()
       moonlight(darkness)
       dusk(darkness)
@@ -613,14 +651,11 @@ export async function buildView(canvas) {
             'px) translate(-50%,-50%)'
         }
       })
+      // When several pairs miss the same bell, show one pair on the seat.
+      const visible = frame.players.filter((pl) => !pl.inside && (!pl.sling || pl === passenger))
       for (const key of cast.keys())
-        if (
-          typeof key === 'number' &&
-          !frame.players.some((player) => player.id === Math.abs(key) && !player.inside)
-        )
-          remove(key)
-      for (const player of frame.players) {
-        if (player.inside) continue
+        if (typeof key === 'number' && !visible.some((pl) => pl.id === Math.abs(key))) remove(key)
+      for (const player of visible) {
         drawTwin(player, dt, t, player.id === id, frame.time)
         if (player.id !== id) drawActor(player, playerActor(player, false), dt, t, false, frame.time)
       }
@@ -729,6 +764,8 @@ export async function buildView(canvas) {
     photo(scene, shot ? Math.hypot(dist, shot.height - shot.aim) : dist)
   }
   function reset() {
+    inClass = false
+    sling(null)
     animateOutings([], 0)
     titles.stage.visible = false
     for (const sign of signs) sign.hidden = true

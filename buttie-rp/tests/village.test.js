@@ -197,6 +197,8 @@ test('Sliding along furniture cannot push a player across a room or outside the 
     p = game.addPlayer()
   use(game, p, 'home')
   use(game, p)
+  // Two full weekend days of uninterrupted movement in the cottage.
+  game.time = 565
   for (let i = 0; i < 360; i++) {
     game.input(p.id, { dx: Math.sin(i * 12.39), dz: Math.cos(i * 17.84) })
     for (let j = 0; j < 20; j++) {

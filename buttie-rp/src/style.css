@@ -1444,3 +1444,200 @@ dialog:has(#lessons) #close {
     font-size: 16px;
   }
 }
+
+/* The day button is also the shortcut to school and the playroom. */
+#schoolDay {
+  padding: 0.36em 0.74em;
+  font-size: 0.94em;
+  border-width: 2px;
+  gap: 0.38em;
+}
+#classStatus {
+  position: absolute;
+  top: var(--gap);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #fff8df;
+  border: 3px solid;
+  border-radius: 22px;
+  padding: 0.48em 0.86em;
+  box-shadow: 0 4px var(--ink);
+  text-align: center;
+  font-size: clamp(17px, 2vw, 28px);
+}
+#hud:is([data-school='sling'], [data-school='timeout']) > :not(#classStatus),
+#hud[data-school='running']
+  :is(#labels, #actions, #schoolDay, .meter, #code, #mode, #trail, #playroom, #toys) {
+  display: none;
+}
+#hud[data-school='running'] #use {
+  left: 50%;
+  bottom: max(22px, var(--gap));
+}
+#hud[data-school='running'] #tip {
+  top: 18%;
+}
+#register {
+  justify-self: center;
+  font: 800 0.85em/1.12 'Nunito';
+  border-radius: 22px;
+  background: #ffedab;
+  padding: 0.25em 0.94em;
+  color: #894018;
+}
+#register.present {
+  background: #bbf6d5;
+  color: #226651;
+}
+#content .activities button {
+  font-size: clamp(16px, 2.4vw, 22px);
+  height: 46px;
+}
+#artDesk {
+  width: 100%;
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+}
+#paper {
+  cursor: crosshair;
+  background: radial-gradient(#d3d9ee 1px, transparent 1.1px) #fff;
+  background-size: 17px 17px;
+  border: 2px solid #c9aed0;
+  border-radius: 15px;
+  box-sizing: border-box;
+  width: 100%;
+  touch-action: none;
+}
+#paints,
+#melody,
+#bells {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 11px;
+}
+#content #paints button {
+  background: var(--paint);
+  height: 34px;
+  width: 34px;
+  border: 3px solid white;
+  padding: 0;
+  border-radius: 50%;
+  box-shadow: 0 2px 3px #44224150;
+}
+#content #paints button[aria-pressed='true'] {
+  outline: 3px solid var(--ink);
+  transform: scale(1.09);
+}
+#content #paints button:focus-visible {
+  box-shadow: 0 0 0 6px #46bff7;
+}
+#artHint {
+  font-size: 0.86em;
+}
+#melody span {
+  border-radius: 50%;
+  padding: 5px;
+  background: white;
+  border: 2px dashed #cdb3d4;
+  display: flex;
+}
+#melody .sung {
+  border: 2px solid #29ab77;
+  background: #a0f4bd;
+}
+#melody svg {
+  width: clamp(20px, 5.5vw, 39px);
+  fill: #fff6bb;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#content #bells button {
+  width: 21%;
+  padding: 0 5px;
+}
+#lessons .classLinks {
+  flex-wrap: wrap;
+}
+@media (max-width: 620px) {
+  #classStatus {
+    top: 105px;
+    width: 62%;
+  }
+  #hud[data-school='running'] #tip {
+    top: 28%;
+  }
+  #content #bells button {
+    font-size: 16px;
+    flex-direction: column;
+    gap: 1px;
+    height: 60px;
+  }
+  #content .activities button {
+    height: 59px;
+    flex-direction: column;
+    gap: 0;
+  }
+  #content .activities svg {
+    width: 1.55em;
+  }
+  #content #artDesk .classLinks button {
+    font-size: 15px;
+    padding: 0 7px;
+  }
+  #melody {
+    gap: 4px;
+  }
+  #hud #tip {
+    max-width: 67%;
+    top: 32%;
+  }
+}
+@media (max-height: 520px) {
+  #classStatus {
+    max-width: 43%;
+    top: 14px;
+  }
+  #hud[data-school='running'] #tip {
+    top: 21%;
+  }
+  #schoolDay {
+    font-size: 0.88em;
+  }
+  #hud .stats {
+    gap: 5px;
+  }
+  #hud .stats button {
+    padding-top: 0.23em;
+    padding-bottom: 0.23em;
+  }
+  #content .activities button {
+    height: 33px;
+    font-size: 16px;
+  }
+  #paper {
+    max-height: 34vh;
+    max-width: 96%;
+    justify-self: center;
+    width: auto;
+  }
+  #artDesk {
+    gap: 7px;
+  }
+  #artHint {
+    font-size: 13px;
+  }
+  #register {
+    font-size: 13px;
+  }
+}
+
+@media (max-height: 520px) and (pointer: fine) and (min-width: 741px) {
+  #hud:not([data-school='running']) #use {
+    bottom: 94px;
+    left: 50%;
+  }
+}
