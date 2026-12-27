@@ -1765,3 +1765,114 @@ dialog:has(#lessons) #close {
     grid-template-columns: 1fr;
   }
 }
+
+.plaque.friend {
+  background: linear-gradient(#fffdf1, #ffdbeb);
+  border-width: 3px;
+  font-size: clamp(18px, 1.8vw, 29px);
+  line-height: 1.1;
+}
+.plaque.friend::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -0.5em;
+  width: 0.6em;
+  height: 0.6em;
+  background: #ffdbeb;
+  border: solid var(--ink);
+  border-width: 0 3px 3px 0;
+  transform: translateX(-50%) rotate(45deg);
+}
+#friends {
+  padding: 0.38em 0.85em;
+  font-size: 0.92em;
+  gap: 0.4em;
+  border-width: 2px;
+}
+.season,
+#tripInfo {
+  font: 400 1.1em var(--display);
+  background: #fff0ba;
+  border-radius: 16px;
+  padding: 0.38em 0.75em;
+}
+#tripInfo {
+  border: 2px solid;
+  box-shadow: 0 3px var(--ink);
+  font-size: 0.94em;
+  line-height: 1.36;
+  white-space: pre-line;
+}
+.plans {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+#content .plans button {
+  font-size: clamp(15px, 4.35vw, 21px);
+  padding: 0 0.18em;
+  gap: 0.24em;
+}
+#content .plans button:has(small),
+#content .flight {
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: auto auto;
+  gap: 0 0.45em;
+  height: 62px;
+  align-content: center;
+}
+:is(.plans, #content) button:has(small) svg {
+  grid-row: span 2;
+}
+.plans small,
+.flight small {
+  font:
+    800 0.65em 'Nunito',
+    sans-serif;
+}
+#hud.away :is(.meter, #schoolDay, [data-action='stink'], [data-action='poop'], [data-action='fart']),
+.using-pad #friends kbd {
+  display: none;
+}
+@media (pointer: coarse), (max-width: 740px) {
+  #friends kbd {
+    display: none;
+  }
+}
+@media (max-height: 465px) {
+  #hud .stats {
+    font-size: 13px;
+  }
+  #hud .stats #mode:not(.reconnecting) {
+    display: none;
+  }
+}
+@media (max-width: 550px) {
+  #hud:not(.playing) .stats {
+    font-size: 15px;
+    gap: 5px;
+  }
+  #hud:not(.visiting):not(.playing) #tip {
+    top: 29%;
+    width: 90%;
+    font-size: 1em;
+  }
+  #hud.visiting #mode:not(.reconnecting) {
+    display: none;
+  }
+  #hud.visiting .stats {
+    font-size: 14px;
+    gap: 5px;
+  }
+  #hud.visiting #tip {
+    top: 31%;
+    width: 90%;
+    font-size: 1em;
+  }
+  #hud.visiting.playing #tip {
+    top: 26%;
+  }
+}

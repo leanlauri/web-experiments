@@ -1,4 +1,7 @@
 const shapes = {
+  plane: '<path fill="#fffdf3" d="M4 13h8L7 3h5l9 10h5q8 3 0 6h-5l-9 10H7l5-10H4l-3 3V10Z"/>',
+  calendar: '<rect fill="#fff8d9" x="3" y="6" width="26" height="23" rx="4"/><path d="M3 13h26M10 3v6M22 3v6M9 18h3m8 0h3m-14 5h3m8 0h3"/>',
+  snow: '<path fill="none" stroke="#fff" stroke-width="3" d="M16 2v28M4 9l24 14M4 23 28 9M12 5l4 4 4-4M12 27l4-4 4 4M4 14l5-2-1-5m16 0-1 5 5 2M4 18l5 2-1 5m16 0-1-5 5-2"/>',
   continue:
     '<path d="M5 12a12 12 0 1 1 0 9" fill="none" stroke-width="3.5"/><path d="M2 5v10h10Z" fill="currentColor"/><path fill="#fff8b6" d="M14 10v12l9-6Z"/>',
   rainbow:

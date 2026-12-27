@@ -178,7 +178,7 @@ export function villager(name) {
   const brown = 0xc17a43,
     cream = 0xffedc1,
     yellow = 0xffbb39
-  if (name === 'Ferendina') {
+  if (name === 'Ferrandina') {
     ball(toy, brown, 0, 0.64, 0, 0.64, 0.65, 0.49)
     ball(toy, brown, 0, 1.66, 0, 0.56, 0.52, 0.49)
     for (const s of [-1, 1]) {
@@ -242,7 +242,7 @@ export function playerToy(character = 'Main Character', detailed = false) {
     return rainbow(character === 'Butko' ? 1 : 0, detailed)
   const model = villager(character)
   const hat = bat(model)
-  hat.position.y = { Ferendina: 2.24, Snorlax: 2.2, William: 1.85, Zip: 1.69 }[character]
+  hat.position.y = { Ferrandina: 2.24, Snorlax: 2.2, William: 1.85, Zip: 1.69 }[character]
   if (character === 'William') hat.position.z = 0.18
   model.userData.hat = hat
   hat.visible = false
@@ -268,7 +268,7 @@ const faces = {
   Zip: [0.185, 1.29, 0.414, 0.79, 0.465],
   Snorlax: [0.27, 1.67, 0.74, 1.13, 0.89],
   William: [0.17, 1.38, 0.412, 0.878, 0.46],
-  Ferendina: [0.194, 1.76, 0.524, 1.12, 0.49],
+  Ferrandina: [0.194, 1.76, 0.524, 1.12, 0.49],
 }
 
 function makeHat(parent, style) {

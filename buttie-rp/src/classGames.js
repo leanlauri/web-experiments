@@ -29,7 +29,7 @@ export const games = {
 }
 export const headStart = 1.35
 export const danceDistance = 1.5
-export const classmates = ['Zip', 'William', 'Ferendina', 'Snorlax']
+export const classmates = ['Zip', 'William', 'Ferrandina', 'Snorlax']
 
 // When no one is chasing, the plushies run looping paths around the rug.
 export function runner(i, time) {

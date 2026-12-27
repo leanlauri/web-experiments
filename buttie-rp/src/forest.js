@@ -21,6 +21,7 @@ function garden(scene) {
   }
   function finish() {
     const mat = new T.MeshLambertMaterial()
+    const meshes = []
     if (scene.isScene) {
       // Hide tall foreground foliage when the follow camera crosses the forest edge.
       mat.onBeforeCompile = (shader) => {
@@ -44,7 +45,9 @@ function garden(scene) {
       })
       mesh.castShadow = mesh.receiveShadow = true
       scene.add(mesh)
+      meshes.push([mesh, parts])
     }
+    return meshes
   }
   return { put, sphere, bud, trunk, cube, ring, finish }
 }
@@ -279,6 +282,19 @@ export function forest(scene) {
   const pick = (arr) => arr[Math.floor(rng() * arr.length)]
   const { put, sphere, bud, trunk, finish } = garden(scene)
   const grass = lawn(rng)
+  // Keep the winding paths visible when a blanket of snow covers the lawn.
+  const snowCover = { value: 0 }
+  grass.material.onBeforeCompile = (shader) => {
+    shader.uniforms.snowCover = snowCover
+    shader.fragmentShader =
+      'uniform float snowCover;\n' +
+      shader.fragmentShader.replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+       float meadow = smoothstep(-.05, .18, sampledDiffuseColor.g - sampledDiffuseColor.r);
+       diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(.79,.90,1.), snowCover * meadow * .92);`,
+      )
+  }
   scene.add(grass)
   const shadows = new T.Mesh(
     new T.PlaneGeometry(105, 105),
@@ -436,7 +452,7 @@ export function forest(scene) {
       put(bud, 0xffbf22, x, h * 2, z + 0.045, 0.089)
     }
   }
-  finish()
+  const plants = finish()
   const string = new T.MeshLambertMaterial({ color: 0x9b6241 })
   const flag = new T.BufferGeometry()
   flag.setAttribute('position', new T.Float32BufferAttribute([-0.25, 0, 0, 0.25, 0, 0, 0, -0.62, 0], 3))
@@ -463,8 +479,29 @@ export function forest(scene) {
     }
   }
   const moonlight = new T.Color(0x667dcc)
-  function dusk(amount) {
+  const palettes = {
+    Spring: [0x81bf46, 0x459962, 0xffc7df, 0x60b365, 0xb6d849],
+    Summer: leaves,
+    Autumn: [0xffab32, 0xbc4531, 0xe97a28, 0xfecc4e, 0xdc6942],
+    Winter: [0xe3f6ff, 0x387478, 0xb9dfef, 0x71a4a8, 0xffffff],
+  }
+  const dye = new Map(leaves.map((hex, i) => [hex, i]))
+  let current
+  function dusk(amount, season = 'Spring') {
+    if (season !== current) {
+      current = season
+      const shades = palettes[season].map((c) => new T.Color(c))
+      for (const [mesh, parts] of plants) {
+        parts.forEach(([, color], i) => {
+          const index = dye.get(color.getHex())
+          if (index !== undefined) mesh.setColorAt(i, shades[index])
+        })
+        mesh.instanceColor.needsUpdate = true
+      }
+    }
     grass.material.color.setHex(0xffffff).lerp(moonlight, amount)
+    snowCover.value = season === 'Winter' ? 1 : 0
+    if (season === 'Autumn') grass.material.color.multiply(new T.Color(1.6, 0.79, 0.65))
     glass.emissiveIntensity = amount * 1.5
   }
   return { buildings: cottages, dusk }

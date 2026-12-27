@@ -1,4 +1,4 @@
-import { schoolDate, daylight, isFriday } from './daylight.js'
+import { schoolDate, calendar, daylight, isFriday } from './daylight.js'
 import { atSchool, school } from './trails.js'
 
 export const pullTime = 1.25
@@ -7,11 +7,11 @@ export const quietTime = 6
 export const schoolYaw = Math.atan2(-school.ux, -school.uz)
 
 export function schoolStatus(p, time) {
-  const date = schoolDate(time)
+  const date = calendar(time)
   const { night, seconds } = daylight(time)
   const done = p.attended === date.day
   const late = !done && p.lateDay === date.day
-  const due = !date.weekend && !night && !done && !late && p.schoolFrom <= date.day
+  const due = !date.free && !night && !done && !late && p.schoolFrom <= date.day
   const canSkip = due && p.breakfast === date.day
   return { ...date, done, late, due, canSkip, seconds }
 }

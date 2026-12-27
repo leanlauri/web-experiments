@@ -12,9 +12,19 @@ After your first game, choose **Continue** on the title screen to jump back in w
 
 For multiplayer, **Continue** tries the same village for up to five minutes after you leave. Friends can keep playing while you’re away. If someone takes your number you get a free one. If the village is full, closed or unavailable, **Continue solo** lets you carry on in Local Practise from your saved spot. Other players stay in their own game.
 
-Open **Characters** to play as the original rainbow plush (**Main Character**), Butko, Zip, Snorlax, William or Ferendina. You can also choose **Change character** in the game menu. Your Butty number, cottage and hat stay with you when you switch.
+Open **Characters** to play as the original rainbow plush (**Main Character**), Butko, Zip, Snorlax, William or Ferrandina. You can also choose **Change character** in the game menu. Your Butty number, cottage and hat stay with you when you switch.
 
 You start fresh. Only pressing **Stink** fills the meter and scares nearby friends. Fart to drop the meter by 55 points. Pooping leaves the meter unchanged. A pink heart means a friend is coming back.
+
+## Friends, playdates and holidays
+
+Look for the big pink house signs for **Ferrandina**, **Zip**, **Snorlax** and **William**. They walk home at dusk and come out again in the morning. Walk to a door or choose **Friends & trips** (V) and pick a friend. **Find house** takes you to the porch. **Visit** brings your friend home to greet you and Butko. All four cottages have the same kitchen, bedroom, bathroom, living room and playroom as yours. Your own wall of artwork stays at home.
+
+On weekends and during half-term, choose **Playdate** to take the train together, read or play with toys. Tap the pink visit button to **Dance together**. Choose **Sleepover**, then **Lights out** to tuck everyone in. If you’re playing alone in Local Practise or a Private Server, lights out takes you to night and you can choose **Sleep until morning**. In a shared game, only the cottage goes dark and you wake up at the village’s next dawn.
+
+**Calendar** shows the season and the next school break. Spring, summer, autumn and winter each last two weeks. Half-term runs from the second Wednesday through Sunday, with no school bell. After trying one school activity, or on a day off, you can jump to tomorrow, Saturday or any season’s half-term in Local Practise or a Private Server by yourself. Choose the date before inviting people to share the same break. Quick Play and groups use the shared clock.
+
+During half-term open **Friends & trips → Go on holiday**. Travel to **Finland** or **Spain**. Run through five gold stars with Butko to make a snowman, campfire or sandcastle. Players who pick the same country see each other. In winter, Finland can have barely any snow, some snow or lots of snow. Everyone sees the same daily forecast. Choose **Back to village** any time, or return automatically at the end of half-term.
 
 ## Forest walks
 
@@ -34,7 +44,7 @@ Read a trail sign to face the path to its clearing. Get close to a tree to shake
 
 ## Forest School
 
-The village week begins on Monday and changes at dawn. Monday to Friday, tap **School time** or press **L**. Choose **Go to school** or **Remote learning** in your playroom. Remote learning lets you do Maths, Reading, Nature, Art or Music at home with Butko. You can also find it under **Toys & crafts**. Saturday and Sunday are free days. Tap **Home** to head straight to your cottage.
+The village week begins on Monday and changes at dawn. Monday to Friday during term, tap **School time** or press **L**. Choose **Go to school** or **Remote learning** in your playroom. Remote learning lets you do Maths, Reading, Nature, Art or Music at home with Butko. You can also find it under **Toys & crafts**. Weekends and half-terms are free days. Tap **Home** to head straight to your cottage.
 
 Choose **Have breakfast** or eat at the kitchen table. A picnic of pancakes, apples or berries counts too. After you eat, choose **Go to school**, **Remote learning** or **Skip school**. Skipping launches you and Butko straight to Forest School in the slingshot! Closing the choice leaves it available under **School time**.
 
@@ -43,7 +53,7 @@ Try one activity before sunset to get a **Present** stamp for the day. One quest
 - **Art** lets you paint with a finger or mouse, stamp smiling stars and undo strokes. Save a picture with at least three colours for an A+ and hang it by the classroom window on this device.
 - **Music** lets you listen and play the coloured bells in order. Complete all four tunes for an A+. You can come back to the next tune later.
 
-The bottom row at Forest School is for whole-class games. Butko, Zip, William, Ferendina and Snorlax join in. Other players in the same village can pick the same game to play together. Look for the white ring under your plush. Move with the stick, arrows or WASD. Choose **Lessons** to return to the desk or **Schoolyard** to step outside.
+The bottom row at Forest School is for whole-class games. Butko, Zip, William, Ferrandina and Snorlax join in. Other players in the same village can pick the same game to play together. Look for the white ring under your plush. Move with the stick, arrows or WASD. Choose **Lessons** to return to the desk or **Schoolyard** to step outside.
 
 - **Class tag** gives a red star to whoever is It. Run up to another child to pass the star. Now run away! After a short head start, they can tag you back. A plush takes over if the tagger leaves or stands still for six seconds. Make three tags for an A+.
 - **Star hunt** is a team game. Run over the gold stars to collect them. They pop back up after a few seconds. Find three yourself and help the class collect twelve in total for an A+.
@@ -149,6 +159,7 @@ The repository build also copies `dist/` under `/web-experiments/buttie-rp/`. A 
 
 - `npm test` exercises the shared simulation and controller input.
 - `npm run test:continue` checks saving, reloading, starting fresh, returning to a private or public village, and continuing solo when an online save expires.
+- `npm run test:friends` checks the four house signs and playrooms on a phone-sized screen, a weekend sleepover and two players travelling on a winter half-term.
 - The browser tests include a simulated controller and a two-player private match. With the dev server running, use `npx playwright install chromium` and `npm run test:e2e`. Set `CHROME_CHANNEL=chrome` to use an installed Chrome. Set `GAME_URL` to test another local instance.
 - `npm run test:mobile` tests inviting a friend, returning after a mobile page unload, losing the connection during an app switch and leaving deliberately. To run it in WebKit, use `npx playwright install webkit` and `BROWSER=webkit npm run test:mobile`.
 - `npm run test:school` plays through a school day with two browsers, including creative grades, the slingshot, the three everyday class games, the certificate and remote learning.

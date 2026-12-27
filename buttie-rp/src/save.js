@@ -1,6 +1,7 @@
 import { Game, characters, friends, limit, returnWindowMs } from './village.js'
 import { games } from './classGames.js'
 import { dayLength, cycle } from './daylight.js'
+import { countries } from './travel.js'
 
 export const saveKey = 'buttie-last-game-v1'
 let temporary
@@ -19,7 +20,10 @@ export function saveGame(s, yaw, pitch) {
     villagers,
     yaw,
     pitch,
-    gallery: player.toys?.gallery ?? s.game?.gallery.get(player) ?? s.gallery,
+    gallery:
+      (player.visit === undefined ? player.toys?.gallery : undefined) ??
+      s.game?.gallery.get(player) ??
+      s.gallery,
     roomGame: mode ? s.frame.games?.[mode] : undefined,
     online: !s.local,
     bookmark: s.bookmark && { ...s.bookmark, until: Date.now() + returnWindowMs },
@@ -66,6 +70,7 @@ export function lastGame() {
     const data = JSON.parse(temporary ?? localStorage.getItem(saveKey))
     if (!data) return
     const { player, villagers, time, yaw, pitch, bookmark } = data
+    if (player?.character === 'Ferendina') player.character = 'Ferrandina'
     if (
       ![time, yaw, pitch].every(Number.isFinite) ||
       time < 0 ||
@@ -76,11 +81,16 @@ export function lastGame() {
       player.id > limit ||
       !player.until ||
       !characters.includes(player.character) ||
+      (player.visit !== undefined && (!Number.isInteger(player.visit) || !friends[player.visit])) ||
+      (player.trip !== undefined && !countries.includes(player.trip)) ||
       !Array.isArray(villagers) ||
       villagers.length !== friends.length ||
       !villagers.every(placed)
     )
       return
+    villagers.forEach((v, i) => {
+      v.name = friends[i][0]
+    })
     const c = player.classroom
     if (c && (!placed(c) || (!Number.isFinite(c.until) && !Object.hasOwn(games, c.mode)))) return
     if (data.dayLength === undefined) extendOldDay(data)

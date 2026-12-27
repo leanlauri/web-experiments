@@ -14,10 +14,19 @@ export const homes = [
   [-13, 2, 1.95, 0x54b8d5],
   [0, 14.8, 1.9, 0x77c867],
 ]
-export const doors = homes.map(([x, z, r]) => {
+// The four extra cottages have permanent owners, independent of player numbers.
+export const neighbours = [
+  { name: 'Zip', house: [11.7, -14, 2, 0xffab29], waypoint: [4.1, -8] },
+  { name: 'Snorlax', house: [-7, -15.6, 2.1, 0x429dd9], waypoint: [-3.6, -8] },
+  { name: 'William', house: [-17, -2.62, 2, 0x42c8a9], waypoint: [-8, -1.5] },
+  { name: 'Ferrandina', house: [-5.15, 17.92, 2, 0xff659c], waypoint: [-2.4, 8] },
+]
+function porch([x, z, r]) {
   const angle = Math.atan2(-x, -z)
   return { x: x + Math.sin(angle) * (r + 1.55), z: z + Math.cos(angle) * (r + 1.55), angle }
-})
+}
+export const doors = homes.map(porch)
+export const friendDoors = neighbours.map(({ house }) => porch(house))
 
 export const foods = { taco: 'Taco', pancakes: 'Pancakes', berry: 'Strawberry', cupcake: 'Cupcake' }
 export const flight = 0.92
@@ -50,10 +59,12 @@ function edgeDistance(p, item) {
 const twinPrompt = { action: 'twin', label: 'Meet Butko' }
 export function interaction(p, twin, time = 0) {
   if (!p.inside) {
-    const forest = outdoorPrompt(p)
-    if (forest) return forest
     const door = doors[p.id - 1]
     if (Math.hypot(p.x - door.x, p.z - door.z) < 2.05) return enter
+    const choice = friendDoors.findIndex((d) => Math.hypot(p.x - d.x, p.z - d.z) < 2.05)
+    if (choice >= 0) return { action: 'knock', choice, label: 'Visit ' + neighbours[choice].name }
+    const forest = outdoorPrompt(p)
+    if (forest) return forest
     if (twin && Math.hypot(p.x - twin.x, p.z - twin.z) < 3.6) return twinPrompt
     return null
   }
@@ -138,12 +149,13 @@ export function visitTwin(p, action, time, twin) {
 }
 
 export function useHome(p, shortcut, time, cooldown, choice) {
-  const door = doors[p.id - 1]
+  const door = friendDoors[p.visit] ?? doors[p.id - 1]
   const target = shortcut ? (p.inside ? exit : { action: 'door' }) : interaction(p, undefined, time)
   if (!target) return
   // Debounce repeated taps on the same target, never a newly available prompt.
   if (choice && target.action !== 'food') return
   const action = target.action === 'food' ? choice || 'taco' : target.action
+  if (action === 'knock') return
   if (action === 'twin' || action === 'cupboard' || action === 'school' || action === 'explore') return
   if (Object.hasOwn(playActions, action)) {
     if (p.until[action] > time) return

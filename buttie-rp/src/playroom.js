@@ -102,7 +102,7 @@ export function makePlayroom() {
     soft(s > 0 ? butter : teal, tent + s * 0.78, 0.317, -1.72, 1.12, 0.46, 0.99, 0.25, 0.1, s * -0.23)
   }
   star(tent, 3.22, -0.921, 0.752)
-  const bear = villager('Ferendina')
+  const bear = villager('Ferrandina')
   bear.position.set(tent, 0.12, -2.21)
   bear.scale.setScalar(0.7)
   home.add(bear)
@@ -204,11 +204,29 @@ export function makePlayroom() {
 
 // Miniature poses stay separate from the player's walkable dismount point.
 export function playPose(p, t, twin) {
+  if (p.activity === 'party') {
+    const beat = t * 7 + (twin ? 0.6 : p.host ? 1.2 : 0)
+    return {
+      x: (twin ? 2 : p.host ? 0 : -2) + 0.28 * Math.sin(beat),
+      y: 0.14 + 0.62 * Math.abs(Math.sin(beat)),
+      z: p.host ? -0.3 : 0.65,
+      angle: Math.sin(beat) * 0.84,
+      scale: 0.91,
+    }
+  }
   if (p.activity === 'tent') {
+    if (p.visit !== undefined)
+      return {
+        x: -4.62 + (p.host ? 0 : twin ? 0.68 : -0.68),
+        y: 0.51,
+        z: p.host ? -1.9 : -1.5,
+        angle: 0,
+        scale: 0.39,
+      }
     return { x: -4.62 + (twin ? 0.51 : -0.51), y: 0.51, z: -1.6, angle: twin ? -0.16 : 0.16, scale: 0.54 }
   }
   if (p.activity === 'train') {
-    const a = trainAngle(p.toys, t) - (twin ? 2 : 1) * 0.731
+    const a = trainAngle(p.toys, t) - (p.host ? 0 : twin ? 2 : 1) * 0.731
     return {
       x: 4.68 + 1.38 * Math.sin(a),
       z: 2.27 + 0.987 * Math.cos(a),
@@ -229,6 +247,8 @@ export function playCamera(p, aspect, time) {
     rise,
   })
   switch (p.activity) {
+    case 'party':
+      return shot(0, 1.15, 0.5, 3.45, 3.86, 8.5)
     case 'tent':
       return shot(-4.62, 1.32, -1.52, 2.3, 1.9, 4.2)
     case 'train':
@@ -245,9 +265,10 @@ export function playCamera(p, aspect, time) {
       return shot(0, 1.13, 0.65, 3.55, 3.8, 9.8)
     default: {
       if (p.toys?.hungUntil > time && !p.speed) return shot(0, 1.47, -2.44, 3.95, 3.72, 6.5)
-      const cam = shot(0, 0.59, p.z * 0.5, 4.36, 3.08, 14)
+      const visiting = p.visit !== undefined
+      const cam = shot(0, 0.59, p.z * 0.5, 4.36, visiting ? 3.55 : 3.08, 14)
       const reach = Math.max(0, 7.38 - cam.h * aspect)
-      cam.x = T.MathUtils.clamp((p.x + p.twin.x) / 2, -reach, reach)
+      cam.x = T.MathUtils.clamp(visiting ? p.x : (p.x + p.twin.x) / 2, -reach, reach)
       return cam
     }
   }

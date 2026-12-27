@@ -78,7 +78,12 @@ export function play(name) {
     for (let i = 0; i < 5; i++) note(400 + i * 85, 90, 0.091, 'triangle', i * 0.069, 0.17)
   } else if (name === 'wash' || name === 'flush') {
     for (let i = 0; i < 9; i++) note(200 + i * 39, 560 + i * 46, 0.23, 'sine', i * 0.093)
-  } else if (name === 'sleep') {
+  } else if (name === 'party') {
+    for (const [i, hz] of [
+      392, 494, 587, 784, 659, 587, 494, 523, 392, 494, 587, 659, 784, 659, 587, 392,
+    ].entries())
+      note(hz, hz, 0.23, 'triangle', i * 0.225, 0.068)
+  } else if (name === 'sleep' || name === 'bedtime') {
     note(440, 290, 0.8)
     note(330, 226, 1, 'sine', 0.66)
   } else if (name === 'stink') {

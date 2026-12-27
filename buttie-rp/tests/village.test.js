@@ -231,7 +231,7 @@ test('Character changes are validated, preserve the player and respect house pri
   const game = new Game(),
     p = game.addPlayer(),
     friend = game.addPlayer()
-  assert.deepEqual(characters, ['Main Character', 'Butko', 'Zip', 'Snorlax', 'William', 'Ferendina'])
+  assert.deepEqual(characters, ['Main Character', 'Butko', 'Zip', 'Snorlax', 'William', 'Ferrandina'])
   assert.equal(p.character, 'Main Character')
   use(game, p, 'hat')
   use(game, p, 'stink')
@@ -244,7 +244,7 @@ test('Character changes are validated, preserve the player and respect house pri
     assert.equal(visible.id, 1)
   }
   game.input(p.id, { dx: 0, dz: 0, character: 'unknown', hat: 'false', stink: 0 })
-  assert.equal(p.character, 'Ferendina')
+  assert.equal(p.character, 'Ferrandina')
   assert.equal(p.hat, true)
   assert.equal(p.stink, 100)
   assert.equal(friend.character, 'Main Character')

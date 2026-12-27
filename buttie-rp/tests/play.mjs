@@ -77,7 +77,7 @@ try {
   await a.click('#closet')
   await a.waitForFunction(() => document.querySelector('#outfit')?.width > 300)
   await a.waitForSelector('[data-character="Main Character"][aria-pressed=true]')
-  for (const name of ['Butko', 'Zip', 'Snorlax', 'Ferendina', 'William']) {
+  for (const name of ['Butko', 'Zip', 'Snorlax', 'Ferrandina', 'William']) {
     await a.click('[data-character="' + name + '"]')
     await a.waitForSelector('[data-character="' + name + '"][aria-pressed=true]')
   }
@@ -219,9 +219,9 @@ try {
   assert.equal(await a.locator('#bar').evaluate((el) => el.style.width), '45%')
   await a.click('#menu')
   await a.click('#changeCharacter')
-  await a.click('[data-character=Ferendina]')
+  await a.click('[data-character=Ferrandina]')
   await a.click('#done')
-  await a.waitForSelector('#world[aria-label="Playing as Ferendina"]')
+  await a.waitForSelector('#world[aria-label="Playing as Ferrandina"]')
   await a.locator('#doorway', { hasText: 'Butty 1 · Go outside' }).waitFor()
   await a.click('#doorway')
   await a.locator('#use', { hasText: 'Enter home' }).waitFor()
@@ -448,7 +448,7 @@ try {
   if (!full) {
     assert.notEqual(first.id, second.id)
     await first.socket.waitForEvent('framereceived', ({ payload }) =>
-      JSON.parse(payload).players?.some((p) => p.id === second.id && p.character === 'Ferendina'),
+      JSON.parse(payload).players?.some((p) => p.id === second.id && p.character === 'Ferrandina'),
     )
     await second.socket.waitForEvent('framereceived', ({ payload }) =>
       JSON.parse(payload).players?.some((p) => p.id === first.id && p.character === 'Zip'),

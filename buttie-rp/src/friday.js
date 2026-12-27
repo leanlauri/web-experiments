@@ -90,7 +90,7 @@ function twinPairs(show, attend, finish) {
 const icing = { pink: '#ff9bc4', sky: '#80dfff', mint: '#84edb8' }
 const toppings = ['heart', 'star', 'berry']
 function cupcakeClub(show, attend, finish) {
-  const orders = shuffle(['Zip', 'William', 'Ferendina'])
+  const orders = shuffle(['Zip', 'William', 'Ferrandina'])
   const colours = shuffle(Object.keys(icing))
   const treats = shuffle([...toppings])
   let served = 0

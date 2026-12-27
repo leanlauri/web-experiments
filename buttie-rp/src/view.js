@@ -11,7 +11,9 @@ import { forest } from './forest.js'
 import { forestPose, forestShot, outdoorEffects } from './forestPlay.js'
 import { woodland } from './woodland.js'
 import { houses, smelly } from './village.js'
-import { doors, furniture, flight } from './house.js'
+import { doors, furniture, flight, neighbours, friendDoors, openFloor } from './house.js'
+import { calendar } from './daylight.js'
+import { makeHoliday } from './holiday.js'
 import { makeInterior, playroomBackdrop } from './interior.js'
 import { projects } from './play.js'
 import { makePlayroom, playPose, playCamera } from './playroom.js'
@@ -214,6 +216,22 @@ export async function buildView(canvas) {
   const titles = makeTitles(scene, disk)
   const sling = schoolExpress(scene)
   const gym = new T.Scene()
+  const holiday = new T.Scene()
+  const holidayLight = light(holiday)
+  holidayLight.sun.position.set(-5, 14, 7)
+  holidayLight.sun.castShadow = true
+  Object.assign(holidayLight.sun.shadow.camera, {
+    left: -15,
+    right: 15,
+    top: 15,
+    bottom: -15,
+    near: 1,
+    far: 40,
+  })
+  holidayLight.sun.shadow.camera.updateProjectionMatrix()
+  holidayLight.sun.shadow.normalBias = 0.035
+  holidayLight.sun.shadow.mapSize.set(1024, 1024)
+  let trip, showHoliday
   gym.background = indoors.background
   light(gym)
   let playClass,
@@ -300,7 +318,7 @@ export async function buildView(canvas) {
   }
   const signs = houses.map((_, i) => {
     const plaque = document.createElement('span')
-    plaque.className = 'plaque'
+    plaque.className = i >= doors.length ? 'plaque friend' : 'plaque'
     plaque.innerHTML = icon('house') + '<span></span>'
     plaque.hidden = true
     labels.append(plaque)
@@ -360,6 +378,68 @@ export async function buildView(canvas) {
     model.removeFromParent()
     shadow.removeFromParent()
     cast.delete(key)
+  }
+  function drawHost(p, dt, t, time) {
+    const name = neighbours[p.visit]?.name
+    let host = cast.get('host')
+    if (host && host.name !== name) {
+      remove('host')
+      host = null
+    }
+    if (!name) return
+    if (!host) {
+      host = addActor('host', villager(name))
+      host.name = name
+      indoors.add(host.model, host.shadow)
+    }
+    // Take the spare spot beside the twins, or sit with them on the furniture.
+    const side = p.twin.x > p.x ? -1 : 1
+    let x = 0,
+      z = 0.3
+    for (const [dx, dz] of [
+      [side * 2, -0.36],
+      [0, -1.85],
+      [0, 1.85],
+      [-side * 2, 0],
+    ]) {
+      if (
+        !openFloor(p.x + dx, p.z + dz, p.playroom) ||
+        Math.hypot(p.x + dx - p.twin.x, p.z + dz - p.twin.z) < 1.48
+      )
+        continue
+      x = p.x + dx
+      z = p.z + dz
+      break
+    }
+    if (['book', 'box', 'craft', 'quiet', 'catch'].includes(p.activity)) {
+      x = 0
+      z = -1.85
+    }
+    if (p.activity === 'blocks') {
+      x = -3.6
+      z = 0.85
+    }
+    const activity = ['wash', 'flush'].includes(p.activity) ? '' : p.activity
+    drawActor(
+      {
+        name,
+        x,
+        z,
+        angle: activity ? 0 : -side * 0.42,
+        host: true,
+        visit: p.visit,
+        activity,
+        speed: p.speed,
+        playroom: p.playroom,
+        toys: p.toys,
+        happy: !activity && p.visitKind !== 'visit',
+      },
+      host,
+      dt,
+      t,
+      true,
+      time,
+    )
   }
   function effect(e) {
     if (!['fart', 'poop', 'stink'].includes(e.action)) return
@@ -422,9 +502,21 @@ export async function buildView(canvas) {
     const pose = data.outing ? forestPose(owner, time, twin) : data.playroom && playPose(data, time, twin)
     const seat = data.activity && furniture.find((item) => item.action === data.activity && item.y)
     const together = seat && data.activity !== 'flush'
-    const size = pose ? pose.scale : together ? (data.activity === 'sit' ? 0.96 : 0.77) : 1
+    const trio = together && data.visit !== undefined && data.activity !== 'wash'
+    const size = pose
+      ? pose.scale
+      : trio
+        ? data.activity === 'sit'
+          ? 0.67
+          : 0.51
+        : together
+          ? data.activity === 'sit'
+            ? 0.96
+            : 0.77
+          : 1
     if (pose) spot.set(pose.x, pose.y, pose.z)
-    else if (together) spot.set(seat.x + (twin ? 1 : -1) * size, seat.y, seat.z)
+    else if (together)
+      spot.set(seat.x + (data.host ? 0 : twin ? 1 : -1) * size * (trio ? 1.99 : 1), seat.y, seat.z)
     else if (seat && !twin) spot.set(seat.x, seat.y, seat.z)
     else
       spot.set(
@@ -446,7 +538,7 @@ export async function buildView(canvas) {
     if (quiet) model.rotation.z = twin ? 0.148 : -0.148
     const sleeping = data.activity === 'sleep'
     model.rotation.x += ((sleeping ? -1.28 : (pose?.lean ?? 0)) - model.rotation.x) * blend
-    if (self && model.userData.eyes) {
+    if (model.userData.eyes) {
       model.userData.eyes.awake.visible = !sleeping && !quiet
       model.userData.eyes.asleep.visible = sleeping || quiet
     }
@@ -460,7 +552,7 @@ export async function buildView(canvas) {
       if (data.id) dress(model, data)
       model.userData.hat.rotation.z = -0.13 + 0.15 * Math.sin(t * 5 + actor.phase)
     }
-    shadow.position.set(model.position.x, inside ? 0.139 : 0.012, model.position.z)
+    shadow.position.set(model.position.x, data.trip ? 0.06 : inside ? 0.139 : 0.012, model.position.z)
     shadow.rotation.z = model.rotation.y
     shadow.scale.setScalar((pose?.scale ?? 1) * Math.max(0.3, 1 - (data.y || 0) * 0.33))
     actor.fresh = false
@@ -470,7 +562,7 @@ export async function buildView(canvas) {
       shadow.visible = !seat && (!pose || !!data.outing)
       return
     }
-    const tall = ['Ferendina', 'Snorlax'].includes(data.name || data.character)
+    const tall = ['Ferrandina', 'Snorlax'].includes(data.name || data.character)
     const height = (tall ? 2.54 : 2.22) + (data.hat ? 0.43 : 0)
     spot.copy(model.position)
     spot.y += height
@@ -537,6 +629,36 @@ export async function buildView(canvas) {
     resize()
     titles.stage.visible = false
     motes.visible = true
+    if (trip !== p.trip) {
+      reset()
+      trip = p.trip
+    }
+    if (trip) {
+      showHoliday ??= makeHoliday(holiday)
+      holidayLight.dim(darkness)
+      if (showHoliday(p, frame.time, roomCamera, camera.aspect, t)) renderer.shadowMap.needsUpdate = true
+      const visitors = frame.players.filter((pl) => pl.trip === trip)
+      for (const key of cast.keys()) if (!visitors.some((pl) => pl.id === Math.abs(key))) remove(key)
+      for (const pl of visitors) {
+        const actor = playerActor(pl, pl.id === id)
+        const twin = twinActor(pl, pl.id === id)
+        if (actor.model.parent !== holiday) holiday.add(actor.model, actor.shadow, twin.model, twin.shadow)
+        drawActor(pl, actor, dt, t, true, frame.time)
+        drawActor({ ...pl, ...pl.twin, id: -pl.id, character: 'Butko' }, twin, dt, t, true, frame.time)
+        if (pl.id !== id) {
+          spot.copy(actor.model.position)
+          spot.y += 2.5
+          spot.project(roomCamera)
+          actor.label.textContent = pl.displayName
+          actor.label.hidden = Math.abs(spot.x) > 0.9
+          actor.label.style.transform = `translate(${((spot.x + 1) * innerWidth) / 2}px, ${((1 - spot.y) * innerHeight) / 2}px) translate(-50%,-100%)`
+        }
+      }
+      renderer.render(holiday, roomCamera)
+      frame.events.length = 0
+      return
+    }
+    const { season } = calendar(frame.time)
     const entering = !!p.classroom !== inClass
     inClass = !!p.classroom
     const passenger = p.sling ? p : frame.players.find((pl) => pl.sling)
@@ -569,12 +691,16 @@ export async function buildView(canvas) {
       for (const sign of signs) sign.hidden = true
     }
     for (const e of frame.events) {
-      if (['door', 'trail', 'village', 'goSchool', 'yard'].includes(e.action) && cast.has(e.id)) {
+      if (
+        ['door', 'calendar', 'porch', 'return', 'trail', 'village', 'goSchool', 'yard'].includes(e.action) &&
+        cast.has(e.id)
+      ) {
         cast.get(e.id).fresh = true
         if (cast.has(-e.id)) cast.get(-e.id).fresh = true
       }
     }
     drawActor(p, me, dt, t, true, frame.time)
+    drawHost(p, dt, t, frame.time)
     if (inside) drawTwin(p, dt, t, true, frame.time)
     const { x, z } = p.outing ? p : me.model.position
     // Frame the school facade and keep the twins above the action buttons.
@@ -615,15 +741,19 @@ export async function buildView(canvas) {
       }
       camera.updateMatrixWorld()
       moonlight(darkness)
-      dusk(darkness)
+      dusk(darkness, season)
       sky(darkness, camera)
+      const plaques = []
       buildings.forEach((building, i) => {
         const [hx, hz, r] = houses[i]
         const along = (hx - x) * Math.sin(yaw) + (hz - z) * Math.cos(yaw)
         const across = (hx - x) * Math.cos(yaw) - (hz - z) * Math.sin(yaw)
-        building.visible = along < 0 || along > dist + r * 1.5 || Math.abs(across) > r + 0.4
+        // Tall roofs and the fences on either side can block the camera
+        // when looking through the first row towards a friend's porch.
+        building.visible = along < -0.5 || along > dist + r * 1.5 || Math.abs(across) > r * 2.85
         const sign = signs[i],
-          door = doors[i]
+          door = doors[i] ?? friendDoors[i - doors.length]
+        const resident = neighbours[i - doors.length]
         const occupant = frame.players.find((pl) => pl.id === i + 1)
         const range = Math.hypot(x - hx, z - hz)
         const signHeight = r * 1.32 + T.MathUtils.smoothstep(range, 5, 12) * 3.11
@@ -631,26 +761,41 @@ export async function buildView(canvas) {
         const facing =
           (camera.position.x - hx) * Math.sin(door.angle) + (camera.position.z - hz) * Math.cos(door.angle)
         spot.project(camera)
+        const nearby = range < 6
+        const title = resident ? resident.name + '’s house' : occupant ? homeLabel(occupant) : ''
+        const size = resident
+          ? T.MathUtils.clamp(innerWidth * 0.018, 18, 29)
+          : T.MathUtils.clamp(innerWidth * 0.0142, 15, 23)
+        const margin = size * (1.95 + title.length * 0.255)
         sign.hidden =
-          range > 18 ||
-          !occupant ||
+          range > (resident ? 26 : 18) ||
+          (!occupant && !resident) ||
           !building.visible ||
           facing < r ||
           spot.z > 1 ||
           spot.z < 0 ||
-          Math.abs(spot.x) > 1 - 90 / innerWidth
+          Math.abs(spot.x) > (nearby ? 1 : 1 - margin / innerWidth)
         if (!sign.hidden) {
-          const title = homeLabel(occupant)
           if (sign.lastElementChild.textContent !== title) sign.lastElementChild.textContent = title
           sign.classList.toggle('mine', i + 1 === id)
-          sign.style.transform =
-            'translate(' +
-            ((spot.x + 1) * innerWidth) / 2 +
-            'px,' +
-            ((1 - spot.y) * innerHeight) / 2 +
-            'px) translate(-50%,-50%)'
+          const sx = T.MathUtils.clamp(((spot.x + 1) * innerWidth) / 2, margin, innerWidth - margin)
+          const sy = ((1 - spot.y) * innerHeight) / 2
+          plaques.push({ sign, sx, sy, range, margin })
         }
       })
+      // When looking down a row of houses, prioritise the closest readable sign.
+      plaques.sort((a, b) => a.range - b.range)
+      for (const [i, plaque] of plaques.entries()) {
+        const { sign, sx, sy, margin } = plaque
+        sign.hidden = plaques.some(
+          (other, j) =>
+            j < i &&
+            !other.sign.hidden &&
+            Math.abs(other.sx - sx) < other.margin + margin &&
+            Math.abs(other.sy - sy) < 52,
+        )
+        if (!sign.hidden) sign.style.transform = `translate(${sx}px, ${sy}px) translate(-50%,-50%)`
+      }
       // When several pairs miss the same bell, show one pair on the seat.
       const visible = frame.players.filter((pl) => !pl.inside && (!pl.sling || pl === passenger))
       for (const key of cast.keys())
@@ -660,6 +805,10 @@ export async function buildView(canvas) {
         if (player.id !== id) drawActor(player, playerActor(player, false), dt, t, false, frame.time)
       }
       for (const v of frame.villagers) {
+        if (v.home) {
+          if (cast.has(v.name)) remove(v.name)
+          continue
+        }
         drawActor(v, cast.get(v.name) || addActor(v.name, villager(v.name)), dt, t, false)
       }
       // A name behind a closer plush should never be printed across its face.
@@ -709,6 +858,7 @@ export async function buildView(canvas) {
       }
     }
     if (inside) {
+      if (p.visitKind === 'sleepover' && p.activity === 'sleep') darkness = 1
       roomLight(darkness * 0.92)
       indoors.backgroundIntensity = 1 - 0.8 * darkness
       if (inPlayroom) {
@@ -751,11 +901,20 @@ export async function buildView(canvas) {
       const r = stink ? 1.12 : 4 + (i % 15)
       transform.position.set(
         Math.cos(i * 2.4 + t * 0.23) * r,
-        stink ? 0.66 + ((i * 0.31 + t) % 1) * 1.57 : 1 + (i % 13) * 0.45 + 0.32 * Math.sin(i + t),
+        stink
+          ? 0.66 + ((i * 0.31 + t) % 1) * 1.57
+          : season === 'Winter'
+            ? 7 - ((i * 0.73 + t * 1.8) % 7)
+            : 1 + (i % 13) * 0.45 + 0.32 * Math.sin(i + t),
         Math.sin(i * 2.4 + t * 0.23) * r,
       )
       transform.scale.setScalar(stink ? 1.9 : (0.42 + 0.28 * Math.sin(i + t * 2)) * (1 + darkness * 1.2))
-      motes.setColorAt(i, new T.Color(stink ? 0x9efd65 : 0xfff7a3))
+      motes.setColorAt(
+        i,
+        new T.Color(
+          stink ? 0x9efd65 : season === 'Winter' ? 0xffffff : season === 'Autumn' ? 0xff9543 : 0xfff7a3,
+        ),
+      )
       transform.updateMatrix()
       motes.setMatrixAt(i, transform.matrix)
     }
@@ -764,6 +923,7 @@ export async function buildView(canvas) {
     photo(scene, shot ? Math.hypot(dist, shot.height - shot.aim) : dist)
   }
   function reset() {
+    trip = undefined
     inClass = false
     sling(null)
     animateOutings([], 0)

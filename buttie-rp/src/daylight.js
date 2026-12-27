@@ -33,3 +33,21 @@ export function schoolDate(time) {
   return { day, name: days[day % 7], weekend: day % 7 >= 5 }
 }
 export const isFriday = (time) => schoolDate(time).day % 7 === 4
+
+// Two weeks per season. The second Wednesday through Sunday is half-term.
+export const seasons = ['Spring', 'Summer', 'Autumn', 'Winter']
+export function calendar(time) {
+  const date = schoolDate(time)
+  const halfTerm = date.day % 14 >= 9
+  const season = seasons[Math.floor(date.day / 14) % seasons.length]
+  return { ...date, halfTerm, season, free: halfTerm || date.weekend }
+}
+
+export function nextDay(day, kind) {
+  if (kind === 'tomorrow') return day + 1
+  if (kind === 'weekend') return day + ((11 - (day % 7)) % 7) + 1
+  const season = seasons.indexOf(kind)
+  if (season < 0) return
+  const year = seasons.length * 14
+  return day + ((season * 14 + 8 + year - (day % year)) % year) + 1
+}

@@ -163,3 +163,28 @@ test('A full village leaves the save usable, and an interrupted player can retur
   assert.equal(visits.peers.size, limit)
   assert.equal(visits.enter({}, 60002, back.ticket), undefined)
 })
+
+test('Continue keeps the host, toys and holiday progress, and reads the old name', (t) => {
+  storage(t)
+  const g = new Game()
+  g.time = 9 * cycle
+  const p = g.addPlayer()
+  const act = (action, choice, kind) => g.input(p.id, { dx: 0, dz: 0, action, choice, kind })
+  act('playdate', 3)
+  act('tent')
+  const save = () => saveGame({ frame: g.frame(), game: g, local: true, id: p.id }, 0, 0)
+  p.character = 'Ferendina'
+  g.villagers[3].name = 'Ferendina'
+  save()
+  const game = restoreLocal(lastGame())
+  assert.equal(game.players.get(1).visit, 3)
+  assert.equal(game.players.get(1).activity, 'tent')
+  assert.equal(game.players.get(1).character, 'Ferrandina')
+  assert.equal(game.villagers[3].name, 'Ferrandina')
+  act('holiday', 0, 'Spain')
+  p.stars = 3
+  save()
+  const data = lastGame()
+  assert.equal(data.player.trip, 'Spain')
+  assert.equal(data.player.stars, 3)
+})

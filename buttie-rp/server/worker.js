@@ -28,9 +28,9 @@ export default {
     if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return fail(426, 'WebSocket required')
     if (action === 'quick') {
       // Older public villages can still be running while players are connected.
-      // Start new matches on the longer day. Keep old tickets valid below.
+      // Start new matches with the extra cottages. Keep old tickets valid below.
       for (let i = 0; i < 24; i++) {
-        const name = 'public-v9-' + i
+        const name = 'public-v10-' + i
         url.pathname = '/' + name
         const response = await room(env, name).fetch(new Request(url, request))
         if (response.status !== 409) return response
@@ -43,7 +43,7 @@ export default {
       return room(env, code).fetch(new Request(url, request))
     }
     if (/^join\/[A-HJ-NP-Z2-9]{6}$/.test(action)) return room(env, action.slice(5)).fetch(request)
-    if (/^resume\/(public-(?:v[2-9]-)?(?:[0-9]|1[0-9]|2[0-3])|[A-HJ-NP-Z2-9]{6})$/.test(action))
+    if (/^resume\/(public-(?:v(?:[2-9]|10)-)?(?:[0-9]|1[0-9]|2[0-3])|[A-HJ-NP-Z2-9]{6})$/.test(action))
       return room(env, action.slice(7)).fetch(request)
     return fail(404, 'Unknown village')
   },
@@ -90,7 +90,7 @@ export class Village extends DurableObject {
       try {
         const input = JSON.parse(data)
         if (input?.action === 'leave') return this.detach(peer, socket, true)
-        this.visits.game.input(id, input)
+        this.visits.game.input(id, input, !!code && this.visits.peers.size === 1)
         peer.last = Date.now()
       } catch {
         socket.close(1003, 'Invalid input')
@@ -117,7 +117,11 @@ export class Village extends DurableObject {
       if (!this.visits.shouldSend(peer, now)) continue
       const { socket, player } = peer
       try {
-        socket.send(player.inside || player.classroom ? serialize(privateFrame(frame, player.id)) : street)
+        socket.send(
+          player.inside || player.classroom || player.trip
+            ? serialize(privateFrame(frame, player.id))
+            : street,
+        )
       } catch {
         this.detach(peer, socket)
       }

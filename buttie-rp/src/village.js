@@ -1,28 +1,48 @@
 // The same simulation runs in local practise and in a Cloudflare room.
-import { daylight, schoolDate, isFriday } from './daylight.js'
+import { daylight, schoolDate, calendar, cycle, dayLength, nextDay, isFriday } from './daylight.js'
+import { countries, walkOnHoliday } from './travel.js'
 import { markWork, goToSchool, launch, fly, schoolStatus } from './attendance.js'
 import { runInClass, moveInClass, updateGames } from './classGames.js'
-import { relocate, homes as houses, moveInside, useHome, visitTwin, foods, openFloor } from './house.js'
+import {
+  relocate,
+  homes,
+  neighbours,
+  friendDoors,
+  moveInside,
+  useHome,
+  visitTwin,
+  foods,
+  openFloor,
+} from './house.js'
 import { startOuting, updateOuting } from './outdoors.js'
 import { playActions, playWith } from './play.js'
 import { accessories, hats, nickname, defaultName } from './profile.js'
 import { villageRadius, worldRadius, trails, obstacles, outside } from './trails.js'
+export const houses = [...homes, ...neighbours.map((n) => n.house)]
 const outdoorObstacles = [...houses, ...obstacles]
-export { houses }
-export const friends = [
-  ['Zip', 6.25, -2.9],
-  ['Snorlax', -2.95, -4.7],
-  ['William', 3.5, 0.45],
-  ['Ferendina', 2.48, -5.4],
+const green = [
+  [6.25, -2.9],
+  [-2.95, -4.7],
+  [3.5, 0.45],
+  [2.48, -5.4],
 ]
+export const friends = neighbours.map(({ name }, i) => [name, ...green[i]])
 export const characters = ['Main Character', 'Butko', ...friends.map(([name]) => name)]
-export const limit = houses.length
+export const limit = homes.length
 export const appSwitchMs = 30_000
 export const returnWindowMs = 5 * 60 * 1000
 export const roomAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 export const smelly = 60
 const twinActions = { playroom: 0.22, hello: 1, quiet: 0.35, catch: 0.35, pass: 0.2, finish: 0.2 }
 export const cooldowns = {
+  porch: 0.2,
+  visit: 0.2,
+  playdate: 0.2,
+  sleepover: 0.2,
+  party: 0.5,
+  bedtime: 0.2,
+  holiday: 0.2,
+  calendar: 0.2,
   breakfast: 0.15,
   skipSchool: 0,
   goSchool: 0.4,
@@ -78,15 +98,17 @@ function follow(p, dt) {
   const b = p.twin
   b.happy = Math.max(0, b.happy - dt)
   b.angle = p.angle
-  const heading = p.inside ? 0 : p.yaw
+  const heading = p.inside || p.trip ? 0 : p.yaw
   const side = Math.cos(heading) * (b.x - p.x) - Math.sin(heading) * (b.z - p.z) < 0 ? -1 : 1
   const clear = (x, z) =>
-    p.inside
-      ? openFloor(x, z, p.playroom)
-      : Math.hypot(x, z) <= worldRadius &&
-        !outdoorObstacles.some(
-          ([cx, cz, r]) => Math.abs(x - cx) < r + 0.65 && Math.hypot(x - cx, z - cz) < r + 0.65,
-        )
+    p.trip
+      ? Math.abs(x) < 8.6 && Math.abs(z) < 5.2
+      : p.inside
+        ? openFloor(x, z, p.playroom)
+        : Math.hypot(x, z) <= worldRadius &&
+          !outdoorObstacles.some(
+            ([cx, cz, r]) => Math.abs(x - cx) < r + 0.65 && Math.hypot(x - cx, z - cz) < r + 0.65,
+          )
   let x = p.x,
     z = p.z
   for (const a of [1.81, -1.81, 2.52, -2.52, 1.05, -1.05, 3.14, 0, 0.5, -0.5]) {
@@ -192,7 +214,10 @@ export class Game {
 
   leaveCottage(player) {
     // Leave the playroom score and indoor activity timers in the cottage.
-    if (player.toys?.gallery) this.gallery.set(player, player.toys.gallery)
+    if (player.visit === undefined && player.toys?.gallery) this.gallery.set(player, player.toys.gallery)
+    delete player.visit
+    delete player.visitKind
+    delete player.visitDay
     delete player.toys
     delete player.thinking
     delete player.idea
@@ -209,13 +234,24 @@ export class Game {
     }
   }
 
+  outside(p, door = { x: 0, z: 4, angle: 0 }) {
+    if (p.inside) this.leaveCottage(p)
+    delete p.trip
+    delete p.stars
+    delete p.outing
+    relocate(p, door.x, door.z, false)
+    p.inside = false
+    p.yaw = p.angle = door.angle
+    follow(p, 0)
+  }
+
   slingshot(player) {
     if (player.inside) this.leaveCottage(player)
     launch(player, this.time)
     follow(player, 0)
   }
 
-  input(id, data) {
+  input(id, data, canAdvance = true) {
     const player = this.players.get(id)
     const input = readInput(data)
     if (!player || !input || player.sling || player.classroom?.until) return
@@ -236,6 +272,7 @@ export class Game {
       oldRoom = player.playroom,
       wasInside = player.inside
     if (player.classroom && action !== 'yard' && action !== 'goSchool') return
+    if (player.trip && !['village', 'jump', 'hat'].includes(action)) return
     if (action === 'work') return markWork(player, input.kind, this.time)
     if (action === 'skipSchool') {
       if (schoolStatus(player, this.time).canSkip) this.slingshot(player)
@@ -245,6 +282,7 @@ export class Game {
       const school = schoolStatus(player, this.time)
       if (!input.food || !school.due || school.canSkip || Object.hasOwn(foods, player.activity)) return
       // The shortcut seats the twins at their own table for the usual meal.
+      if (player.visit !== undefined) this.leaveCottage(player)
       relocate(player, 2.24, 2.85, false)
       action = 'use'
     }
@@ -260,12 +298,56 @@ export class Game {
       const switching = action === 'explore' && input.kind !== player.outing?.kind
       if (!switching && player.until[action] > this.time) return
       if (action === 'classRun') return runInClass(player, input.kind, this.time)
-      if (action === 'yard' || action === 'goSchool') {
+      if (action === 'calendar') {
+        const date = schoolStatus(player, this.time)
+        const target = nextDay(date.day, input.kind)
+        if (!canAdvance || this.players.size !== 1 || date.due || !target) return
+        this.time = target * cycle
+        this.outside(player)
+      } else if (['visit', 'playdate', 'sleepover', 'porch'].includes(action)) {
+        const door = friendDoors[input.choice]
+        if (!door) return
+        const date = calendar(this.time)
+        if (action !== 'porch' && action !== 'visit' && !date.free) return
+        if (action === 'porch') this.outside(player, door)
+        else {
+          if (player.inside && player.visit !== input.choice) this.leaveCottage(player)
+          player.visit = input.choice
+          player.visitKind = action
+          player.visitDay = date.day
+          relocate(player, 0, action === 'playdate' ? 2.4 : 2.85, action === 'playdate')
+          this.villagers[input.choice].home = true
+        }
+      } else if (action === 'party') {
+        if (!['playdate', 'sleepover'].includes(player.visitKind) || !calendar(this.time).free) return
+        relocate(player, 0, 0.7, true)
+        player.activity = 'party'
+        player.finish = this.time + 8
+      } else if (action === 'bedtime') {
+        if (player.visitKind !== 'sleepover') return
+        if (canAdvance && this.players.size === 1 && !daylight(this.time).night)
+          this.time = player.visitDay * cycle + dayLength + 5
+        relocate(player, -3, -3.34, false)
+        player.activity = 'sleep'
+        player.finish = (schoolDate(this.time).day + 1) * cycle
+      } else if (action === 'holiday') {
+        if (!calendar(this.time).halfTerm || !countries.includes(input.kind)) return
+        const x = [0, 3.9, -3.9][(id - 1) % 3]
+        const z = [1, -0.95, 3.1][Math.floor((id - 1) / 3)]
+        this.outside(player, { x, z, angle: 0 })
+        player.trip = input.kind
+        player.stars = 0
+        player.twin.x = x - 2
+        follow(player, 0)
+      } else if (action === 'village' && player.trip) {
+        this.outside(player)
+      } else if (action === 'yard' || action === 'goSchool') {
         if (action === 'yard' && !player.classroom) return
         if (player.inside) this.leaveCottage(player)
         goToSchool(player)
       } else if (action === 'remote' || action === 'homeDay') {
-        if (action === 'homeDay' && !schoolDate(this.time).weekend) return
+        if (action === 'homeDay' && !calendar(this.time).free) return
+        if (player.visit !== undefined) this.leaveCottage(player)
         relocate(player, 0, action === 'remote' ? 2.4 : 2.85, action === 'remote')
       } else if (action === 'explore') {
         if (!startOuting(player, input.kind, this.time)) return
@@ -309,17 +391,17 @@ export class Game {
       player.activity = ''
       if (!player.inside)
         for (const friend of this.villagers) {
-          if (distance(friend, player) < 11) friend.happy = 3
+          if (!friend.home && distance(friend, player) < 11) friend.happy = 3
         }
     }
-    if (!wasInside && player.inside && this.gallery.has(player)) {
+    if (player.visit === undefined && player.inside && !player.toys?.gallery && this.gallery.has(player)) {
       player.toys ??= {}
       player.toys.gallery = this.gallery.get(player)
     }
     if (oldX !== player.x || oldZ !== player.z || oldRoom !== player.playroom || wasInside !== player.inside)
       follow(player, 0)
     const { x, y, z, angle } = player
-    const event = { id, action, x, y, z, angle, inside: player.inside }
+    const event = { id, action, x, y, z, angle, inside: player.inside, trip: player.trip }
     if (action === 'explore') event.kind = input.kind
     this.events.push(event)
   }
@@ -327,8 +409,18 @@ export class Game {
   tick(dt = step) {
     const before = this.time
     this.time += dt
-    const bell = !daylight(before).night && daylight(this.time).night
+    const clock = daylight(this.time)
+    const date = calendar(this.time)
+    const bell = !daylight(before).night && clock.night
     for (const p of this.players.values()) {
+      if (
+        (p.trip && !date.halfTerm) ||
+        (p.visitKind === 'sleepover' && p.visitDay !== date.day) ||
+        (p.visitKind === 'playdate' && !date.free)
+      ) {
+        this.outside(p, friendDoors[p.visit])
+        this.events.push({ id: p.id, action: 'return', x: p.x, y: 0, z: p.z, angle: p.angle })
+      }
       if (bell && schoolStatus(p, before).due) this.slingshot(p)
       if (p.sling) {
         fly(p, this.time)
@@ -349,7 +441,8 @@ export class Game {
         if (!p.outing && ['apples', 'pancakes', 'berries'].includes(kind))
           p.breakfast = schoolDate(this.time).day
       }
-      if (p.inside) {
+      if (p.trip) walkOnHoliday(p, dt)
+      else if (p.inside) {
         if (p.dx || p.dz || (p.finish && this.time + 0.0005 >= p.finish)) {
           if (Object.hasOwn(foods, p.activity)) p.breakfast = schoolDate(this.time).day
           p.activity = ''
@@ -365,12 +458,32 @@ export class Game {
     }
 
     updateGames(this.games, [...this.players.values()], this.time, dt)
+    const players = [...this.players.values()]
+    const street = players.filter((p) => !p.inside && !p.classroom && !p.sling && !p.trip)
     this.villagers.forEach((v, i) => {
       v.happy = Math.max(0, v.happy - dt)
+      const door = friendDoors[i]
+      if (clock.night || clock.seconds <= 14 || players.some((p) => p.visit === i)) {
+        v.scared = false
+        v.happy = 0
+        if (v.home || distance(v, door) < 0.25 || clock.night) {
+          Object.assign(v, door, { home: true, speed: 0 })
+          return
+        }
+        // Walk via the gap in the first ring of cottages.
+        const [gx, gz] = neighbours[i].waypoint
+        if (Math.hypot(v.x - gx, v.z - gz) < 0.25) v.onPath = true
+        const dx = (v.onPath ? door.x : gx) - v.x
+        const dz = (v.onPath ? door.z : gz) - v.z
+        const rate = 2.5 / Math.max(0.5, Math.hypot(dx, dz))
+        move(v, dx * rate, dz * rate, dt, 0.65)
+        return
+      }
+      if (v.home) Object.assign(v, door, { home: false })
+      delete v.onPath
       const wasScared = v.scared
-      const players = [...this.players.values()].filter((p) => !p.inside && !p.classroom && !p.sling)
-      const nearest = players.sort((a, b) => distance(a, v) - distance(b, v))[0]
-      const threat = players.find((p) => p.stink >= smelly && distance(p, v) < (wasScared ? 10 : 6))
+      const nearest = street.sort((a, b) => distance(a, v) - distance(b, v))[0]
+      const threat = street.find((p) => p.stink >= smelly && distance(p, v) < (wasScared ? 10 : 6))
       v.scared = !!threat
       if (wasScared && !threat) v.happy = 3
       const t = this.time * 0.46 + i * 6.9
@@ -385,8 +498,8 @@ export class Game {
       }
       let dx = tx - v.x,
         dz = tz - v.z
-      for (const other of [...players, ...this.villagers]) {
-        if (other === v) continue
+      for (const other of [...street, ...this.villagers]) {
+        if (other === v || other.home) continue
         const d = distance(v, other)
         if (d < 1.55 && d > 0) {
           const force = ((1.55 - d) * 4) / d
@@ -423,10 +536,14 @@ export function privateFrame(frame, viewer) {
     games: mode ? { [mode]: frame.games[mode] } : undefined,
     players: frame.players.map((p) =>
       p.id !== viewer &&
-      (p.inside || atHome || !!p.classroom !== !!me?.classroom || p.classroom?.mode !== mode)
-        ? { id: p.id, inside: p.inside || !!p.classroom, displayName: p.displayName }
+      (p.inside ||
+        atHome ||
+        p.trip !== me?.trip ||
+        !!p.classroom !== !!me?.classroom ||
+        p.classroom?.mode !== mode)
+        ? { id: p.id, inside: p.inside || !!p.classroom || !!p.trip, displayName: p.displayName }
         : p,
     ),
-    events: frame.events.filter((e) => e.id === viewer || (!atHome && !e.inside)),
+    events: frame.events.filter((e) => e.id === viewer || (!atHome && !e.inside && e.trip === me?.trip)),
   }
 }

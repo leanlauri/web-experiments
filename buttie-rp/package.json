@@ -15,7 +15,8 @@
     "test:school": "node tests/school.mjs",
     "test:mobile": "node tests/mobile.mjs",
     "test:friday": "node tests/friday.mjs",
-    "test:continue": "node tests/continue.mjs"
+    "test:continue": "node tests/continue.mjs",
+    "test:friends": "node tests/friends.mjs"
   },
   "dependencies": {
     "@fontsource/lilita-one": "5.3.1",
