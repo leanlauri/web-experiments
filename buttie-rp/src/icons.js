@@ -1,4 +1,6 @@
 const shapes = {
+  school:
+    '<path fill="#ffe59a" d="M3 16h26v13H3z"/><path d="M14 10V2h8l-1 3 1 2h-8" fill="#6fe5c4"/><path d="M1 17 16 7l15 10H1Z" fill="#ff655e"/><path d="M12 29v-5a4 4 0 0 1 8 0v5Z" fill="#f58947"/><path d="M7 21v3m18-3v3"/>',
   expand: '<path d="M5 13V5h8m6 0h8v8m0 6v8h-8m-6 0H5v-8" stroke-width="3" fill="none"/>',
   shrink: '<path d="M5 13h8V5m6 0v8h8m0 6h-8v8m-6 0v-8H5" stroke-width="3" fill="none"/>',
   butterfly:

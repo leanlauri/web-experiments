@@ -1,4 +1,5 @@
 import { stations, playPrompt, playWith, playActions } from './play.js'
+import { atSchool } from './trails.js'
 import { daylight } from './daylight.js'
 
 // Home coordinates are private to each player. Both modes use these same door,
@@ -49,6 +50,7 @@ function edgeDistance(p, item) {
 const twinPrompt = { action: 'twin', label: 'Meet Butko' }
 export function interaction(p, twin, time = 0) {
   if (!p.inside) {
+    if (atSchool(p)) return { action: 'school', label: 'Watch school story' }
     const door = doors[p.id - 1]
     if (Math.hypot(p.x - door.x, p.z - door.z) < 2.05) return enter
     if (twin && Math.hypot(p.x - twin.x, p.z - twin.z) < 3.6) return twinPrompt
@@ -141,7 +143,7 @@ export function useHome(p, shortcut, time, cooldown, choice) {
   // Debounce repeated taps on the same target, never a newly available prompt.
   if (choice && target.action !== 'food') return
   const action = target.action === 'food' ? choice || 'taco' : target.action
-  if (action === 'twin' || action === 'cupboard') return
+  if (action === 'twin' || action === 'cupboard' || action === 'school') return
   if (Object.hasOwn(playActions, action)) {
     if (p.until[action] > time) return
     const event = playWith(p, action, undefined, time)

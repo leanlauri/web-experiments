@@ -2,7 +2,9 @@
 
 [Play Buttie RP](https://webexperiments.createdinformed.com/buttie-rp/)
 
-Buttie, Butko and William greet you when you join a village. The opening and the farewell after **Leave village** credit Olivia Auronen. Tap the scene, press Space, Enter or Escape, or use the bottom or right controller face button to skip. With reduced motion enabled, the titles are still.
+Butty, Butko and William greet you when you join a village. The opening ends at Forest School, where the twins wonder when their owner will come to play and then spring to life. The classroom scene plays on its own. Speech bubbles show every line, with spoken dialogue when sound is on and the browser has a local English voice.
+
+The opening and the farewell after **Leave village** credit Olivia Auronen. Tap the scene, press Space, Enter or Escape, or use the bottom or right controller face button to skip. With reduced motion enabled, the story uses still poses.
 
 Open **Characters** to play as the original rainbow plush (**Main Character**), Butko, Zip, Snorlax, William or Ferendina. You can also choose **Change character** in the game menu. Your Butty number, cottage and hat stay with you when you switch.
 
@@ -10,7 +12,9 @@ You start fresh. Only pressing **Stink** fills the meter and scares nearby frien
 
 ## Forest walks
 
-Walk between the cottages and follow the sandy paths out to Lily Pond, Picnic Meadow, Mushroom Grove and Blossom Glade. A loop joins the four paths. **Forest walk** takes you to the start of a path facing the clearing. Walk forward from there. Outside the village, the map shows your view direction, other walkers as white dots and the village at the centre. Follow a path home or choose **Back to village**. Walks stay in the same multiplayer room.
+Walk between the cottages and follow the sandy paths out to Lily Pond, Picnic Meadow, Mushroom Grove, Blossom Glade and Forest School. A loop joins the paths. **Forest walk** takes you to the start of a path facing the clearing. Walk forward from there. Outside the village, the map shows your view direction, other walkers as white dots and the village at the centre. Follow a path home or choose **Back to village**. Walks stay in the same multiplayer room.
+
+Choose **Forest walk → Forest School** and follow the yellow signs. At the school door, choose **Watch school story** to replay the classroom scene. Your friends can keep playing while you watch. You’ll be back in the schoolyard when the story ends.
 
 ## Your name and outfit
 

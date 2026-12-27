@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { roomBuilder } from './interior.js'
 import { pieces, ball } from './toys.js'
-import { trails, ponds, mushrooms, blossom, markers, worldPoint } from './trails.js'
+import { schoolhouse } from './school.js'
+import { trails, school, schoolZ, ponds, mushrooms, blossom, markers, worldPoint } from './trails.js'
 
 const wood = 0x965139,
   honey = 0xe8994e,
@@ -200,6 +201,10 @@ export function woodland(scene) {
     if (i === 1) picnic(put)
     if (i === 2) grove(prop)
     if (i === 3) glade(group, put, animate, prop)
+    if (trails[i] === school) {
+      const schoolModel = schoolhouse(group, animate)
+      props.push([schoolModel, ...worldPoint(school, 0, schoolZ), 4.6])
+    }
     for (let j = 0; j < 3; j++) butterfly(group, [0xff649d, yellow, 0x70e0ff][j], j, animate)
     // Colour-coded trail markers at the village edge and loop junction.
     for (const [dx, dz, r] of markers) {

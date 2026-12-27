@@ -7,7 +7,8 @@ import { accessories, hats, nickname, defaultName, homeLabel } from './profile.j
 import { stories, boxes, projects } from './play.js'
 import { doors, interaction, foods } from './house.js'
 import { addIcons, icon } from './icons.js'
-import { play, muted, toggleMute } from './sound.js'
+import { schoolLine, schoolDuration, creditAt, wakeAt } from './schoolStory.js'
+import { play, muted, toggleMute, speakLine, stopLine } from './sound.js'
 import { Game, characters, smelly, step } from './village.js'
 
 const $ = (selector) => document.querySelector(selector)
@@ -111,7 +112,7 @@ function help() {
     `
     <p>Press Stink to make nearby friends run away! Running and eating tacos won’t make you stinky.</p>
     <p>Fart to let off some stink. Pooping leaves the meter just where it was! Watch for hearts when friends come back.</p>
-    <p>Follow a path between cottages or pick a Forest walk. The loop connects all four clearings. White dots are other players.</p>
+    <p>Follow a path between cottages or pick a Forest walk. Follow the yellow signs to Forest School and watch the twins’ story at the front door. White dots are other players.</p>
     <p>Tap My door to find your cottage. Pick a snack at the table, or take a bath to freshen up.</p>
     <p>At night, go inside your cottage and choose Sleep until morning. Move or press Wake up to get up early. By day, take a short nap beside the bed.</p>
     <p>Butko follows you and copies you! Meet Butko to think of a craft, pass a ball or sit quietly.</p>
@@ -245,7 +246,7 @@ function trailMenu() {
       trails
         .map(
           ({ name }, i) =>
-            `<button class="${['blue', 'pink', 'gold', 'cream'][i]}" data-trail="${i}" data-icon="${['pond', 'berry', 'mushroom', 'blossom'][i]}">${name}</button>`,
+            `<button class="${['blue', 'pink', 'gold', 'cream', 'green'][i]}" data-trail="${i}" data-icon="${['pond', 'berry', 'mushroom', 'blossom', 'school'][i]}">${name}</button>`,
         )
         .join(''),
   )
@@ -436,7 +437,7 @@ function leave(showCredit = false) {
   view?.reset()
   dialog.close()
   content.replaceChildren()
-  if (showCredit && current?.ready) startTitles(true)
+  if (showCredit && current?.ready) startTitles('ending')
   else finishTitles()
 }
 function online(s, mode) {
@@ -503,34 +504,69 @@ function enter(s) {
   yaw = pitch = 0
   $('#code').hidden = !s.code
   $('#code').textContent = 'Room ' + s.code + ' · Copy'
-  startTitles(false)
+  window.speechSynthesis?.getVoices()
+  startTitles('opening')
 }
 
-function startTitles(ending) {
+function startTitles(scene) {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches
-  sequence = { ending, still, start: null }
+  clearInput()
+  sequence = { scene, still, start: null, replay: scene === 'school' }
   $('#fullscreen').hidden = true
   $('#home').hidden = hud.hidden = $('#menu').hidden = $('#help').hidden = true
   world.hidden = titles.hidden = false
-  titles.dataset.scene = ending ? 'ending' : 'opening'
-  titles.classList.toggle('signed', ending || still)
-  $('#skip span').textContent = ending ? 'Main menu' : 'Skip'
+  titles.dataset.scene = scene
+  titles.classList.toggle('signed', scene === 'ending')
+  $('#speech').hidden = true
+  $('#skip span').textContent = scene === 'ending' ? 'Main menu' : 'Skip'
   $('#skip').focus({ preventScroll: true })
-  play(ending ? 'ending' : 'opening')
+  play(scene === 'school' ? 'bell' : scene)
 }
 
 function runTitles(now) {
-  const { start, ending, still } = sequence
-  const t = start === null ? 0 : Math.max(0, (now - start) / 1000)
+  const { start, still } = sequence
+  let t = start === null ? 0 : Math.max(0, (now - start) / 1000)
   const { jump, use, menu } = controls.pressed
-  if (jump || use || menu || t >= (still ? 2.8 : ending ? 4.6 : 4.15)) return finishTitles()
-  if (t >= 1.43) titles.classList.add('signed')
-  view.showTitles(t, ending, still)
-  // Exclude the first WebGL shader compilation from the animation clock.
-  if (start === null) sequence.start = performance.now()
+  if (jump || use || menu) return finishTitles()
+  if (sequence.scene === 'opening' && t >= (still ? 1.55 : 3.34)) {
+    sequence.scene = titles.dataset.scene = 'school'
+    sequence.start = null
+    t = 0
+    play('bell')
+  }
+  if (sequence.scene === 'school') {
+    if (t >= schoolDuration) return finishTitles()
+    const line = schoolLine(t)
+    if (t >= wakeAt && !sequence.awake) {
+      sequence.awake = true
+      play('awaken')
+    }
+    if (line !== sequence.line) {
+      sequence.line = line
+      $('#speech').hidden = !line
+      stopLine()
+      if (line) {
+        $('#speaker').textContent = line.speaker
+        $('#words').textContent = line.text
+        $('#speech').dataset.speaker = line.speaker
+        speakLine(line)
+      }
+    }
+    titles.classList.toggle('signed', t >= creditAt)
+    view.showSchool(t, still)
+  } else {
+    const ending = sequence.scene === 'ending'
+    if (ending && t >= (still ? 2.8 : 4.6)) return finishTitles()
+    view.showTitles(t, ending, still)
+  }
+  // Exclude the first WebGL shader compilation of each set from the animation clock.
+  if (sequence.start === null) sequence.start = performance.now()
 }
 
 function finishTitles() {
+  const replay = sequence?.replay
+  stopLine()
+  $('#speech').hidden = true
   sequence = null
   titles.hidden = true
   $('#help').hidden = false
@@ -539,6 +575,7 @@ function finishTitles() {
   hud.hidden = world.hidden = $('#menu').hidden = !playing
   if (!playing) return focusMenu()
   session.last = performance.now()
+  if (replay) return tip('Back in the schoolyard!', 1600)
   tip(
     usingController()
       ? 'Left stick to run · Right stick to look'
@@ -558,7 +595,7 @@ function send(action, appearance) {
   else if (s.socket?.readyState === WebSocket.OPEN) s.socket.send(JSON.stringify(input))
 }
 function act(action) {
-  if (!session?.ready || dialog.open) return
+  if (!session?.ready || dialog.open || sequence) return
   if (action === 'trail') {
     const p = session.frame.players.find((p) => p.id === session.id)
     if (p.inside) return
@@ -569,6 +606,7 @@ function act(action) {
     const p = session.frame.players.find((p) => p.id === session.id)
     const target = interaction(p, p.twin, session.frame.time)
     if (!target) return
+    if (target.action === 'school') return startTitles('school')
     if (target.action === 'cupboard') return cupboard()
     if (target.action === 'twin' && p.thinking > session.frame.time) return send('craft', { choice: p.idea })
     if (target.action === 'food') return foodMenu()
@@ -692,6 +730,7 @@ function loop(s, now) {
       if (pressed[button.dataset.action]) act(button.dataset.action)
     }
   }
+  if (sequence) return
   if (s.local && !dialog.open) {
     send()
     s.accumulator += dt

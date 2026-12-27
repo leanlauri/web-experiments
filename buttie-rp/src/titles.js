@@ -1,8 +1,26 @@
 import * as T from 'three'
-import { pieces, rainbow, villager } from './toys.js'
+import { classroom } from './school.js'
+import { schoolLine, schoolLines, wakeAt } from './schoolStory.js'
+import { pieces, rainbow, villager, ball } from './toys.js'
 
 const { smoothstep, lerp } = T.MathUtils
 const tau = Math.PI * 2
+
+function blink(toy, closed) {
+  toy.userData.eyes.awake.visible = !closed
+  toy.userData.eyes.asleep.visible = closed
+}
+
+// A pair of ballistic hops with a soft landing between them.
+function hop(t, start, duration, height) {
+  const u = (t - start) / duration
+  return u > 0 && u < 1 ? 4 * height * u * (1 - u) : 0
+}
+function bounce(toy, t, landing) {
+  const squash = Math.max(0, 1 - Math.abs(t - landing) / 0.13)
+  const stretch = 0.016 * Math.cos(t * 5) - 0.16 * squash
+  toy.scale.set(1 - stretch * 0.5, 1 + stretch, 1 - stretch * 0.5)
+}
 
 // A short performance in the clearing. These plushies never enter the room simulation.
 export function makeTitles(scene, disk) {
@@ -23,22 +41,6 @@ export function makeTitles(scene, disk) {
     stage.add(gem)
     return gem
   })
-
-  function blink(toy, closed) {
-    toy.userData.eyes.awake.visible = !closed
-    toy.userData.eyes.asleep.visible = closed
-  }
-
-  // A pair of ballistic hops with a soft landing between them.
-  function hop(t, start, duration, height) {
-    const u = (t - start) / duration
-    return u > 0 && u < 1 ? 4 * height * u * (1 - u) : 0
-  }
-  function bounce(toy, t, landing) {
-    const squash = Math.max(0, 1 - Math.abs(t - landing) / 0.13)
-    const stretch = 0.016 * Math.cos(t * 5) - 0.16 * squash
-    toy.scale.set(1 - stretch * 0.5, 1 + stretch, 1 - stretch * 0.5)
-  }
 
   function pose(camera, t, ending, still) {
     stage.visible = true
@@ -102,4 +104,89 @@ export function makeTitles(scene, disk) {
     return distance
   }
   return { stage, pose }
+}
+
+// A separate set keeps the opening and replays independent of player outfits,
+// the room clock, and all other players in a running multiplayer village.
+export function makeSchoolStory(scene, disk) {
+  const pencil = classroom(scene)
+  const twins = [0, 1].map((i) => {
+    const plush = rainbow(i, true)
+    const mouth = new T.Group()
+    mouth.position.set(0, 0.957, 0.592)
+    ball(mouth, 0x3e1931, 0, 0, 0, 0.108, 0.089, 0.025)
+    ball(mouth, 0xff8196, 0, -0.042, 0.019, 0.068, 0.034, 0.009)
+    plush.add(mouth)
+    const shadow = disk.clone()
+    scene.add(plush, shadow)
+    return { plush, mouth, shadow }
+  })
+  const colors = [0xffd341, 0xff7492, 0xffffbd, 0x66ffe1].map(
+    (color) => new T.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.54 }),
+  )
+  const stars = Array.from({ length: 34 }, (_, i) => {
+    const shape = new T.Mesh(i % 4 === 1 ? pieces.cheek : pieces.star, colors[i % 4])
+    scene.add(shape)
+    return shape
+  })
+  return (camera, time, still) => {
+    const awake = time >= wakeAt
+    const t = still ? (awake ? 10.3 : 0) : time
+    const u = t - wakeAt
+    const line = schoolLine(t)
+    const reveal = smoothstep(u, -0.24, 0.42)
+    const push = smoothstep(t, 0, 5.97)
+    const lens = Math.tan((camera.fov * Math.PI) / 360)
+    const distance = Math.max(2.44, 2.61 / camera.aspect) / lens + (1 - push) * 0.81 + reveal * 0.49
+    camera.position.set(
+      still ? 0 : lerp(-0.88, 0.88, push) * (1 - reveal),
+      1.42 + 0.38 * (1 - push),
+      distance,
+    )
+    camera.lookAt(0, 0.65 + 0.21 * reveal, 0)
+    camera.updateMatrixWorld()
+    twins.forEach(({ plush, mouth, shadow }, i) => {
+      const side = i ? 1 : -1
+      const speaking = line === schoolLines[i] || line === schoolLines[2]
+      const talk = speaking && !still ? Math.sin(Math.PI * smoothstep(t, line.start, line.end)) : 0
+      const beat = 0.5 + 0.5 * Math.sin(23 * t + 0.7 * Math.sin(t * 7) + i)
+      const jumpTime = u - i * 0.136
+      const height =
+        hop(jumpTime, 0, 0.72, 0.78) + hop(jumpTime, 0.72, 0.51, 0.32) + hop(jumpTime, 2.25, 0.715, 0.61)
+      const lean = 0.144 * (1 - reveal) + 0.089 * Math.sin(3.35 * t) * talk
+      const x = side * (1.105 + 0.155 * height)
+      plush.position.set(x, height, 0)
+      plush.rotation.set(
+        0.073 * (1 - reveal) + 0.052 * talk * Math.sin(12 * t),
+        -side * (0.175 + 0.226 * push * (1 - reveal) + tau * smoothstep(jumpTime, 2.23, 2.99)),
+        side * (lean + height * 0.27 + 0.054 * reveal * Math.sin(4.5 * t)),
+      )
+      bounce(plush, jumpTime, jumpTime < 1 ? 0.735 : jumpTime < 2 ? 1.235 : 2.976)
+      plush.scale.y *= 1 - 0.09 * (1 - reveal) + talk * beat * 0.028
+      blink(plush, !awake || Math.abs(jumpTime - 1.42) < 0.082 || Math.abs(jumpTime - 3.86) < 0.095)
+      mouth.visible = speaking && !still
+      mouth.scale.y = 0.4 + beat * talk * 0.85
+      shadow.position.set(x, 0.014, 0)
+      shadow.scale.setScalar(1 - height * 0.306)
+    })
+    const roll = smoothstep(u, 0.72, 2)
+    pencil.position.set(0.876, 0.082 + hop(u, 0.72, 0.26, 0.088), 0.84 + 0.411 * roll)
+    pencil.rotation.set(roll * 5.2, -0.195, 0, 'YXZ')
+    stars.forEach((star, i) => {
+      const f = (u - (i % 8) * 0.078) / 2.33
+      star.visible = !still && f > 0 && f < 1
+      if (!star.visible) return
+      const a = i * 2.399
+      star.position.set(
+        (i % 2 ? 1 : -1) * (1.08 + f * 3.4 * Math.cos(a)),
+        0.96 + f * (5.2 + (i % 6) * 0.75) - 8.7 * f * f,
+        Math.sin(a) * 0.84 - 0.68,
+      )
+      star.rotation.set(0, 0.54 * Math.cos(a + u * 3), a + u * 2.4)
+      star.scale.setScalar(
+        (i % 4 === 1 ? 2.45 : 0.236) * smoothstep(f, 0, 0.14) * (1 - smoothstep(f, 0.52, 0.98)),
+      )
+    })
+    return { distance, light: 1 - reveal }
+  }
 }

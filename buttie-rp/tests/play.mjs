@@ -43,6 +43,7 @@ async function joinQuick(page) {
       return { socket, id: JSON.parse(payload).id }
     })
   await page.click('#quick')
+  await page.click('#skip')
   await page.locator('#mode', { hasText: /Quick Play · [1-8] online/ }).waitFor()
   return connection
 }
@@ -85,6 +86,18 @@ try {
   await a.click('#local')
   await a.waitForSelector('#titles[data-scene=opening]')
   assert.equal(await a.locator('#hud').isHidden(), true)
+  await a.waitForSelector('#titles[data-scene=school]')
+  for (const [speaker, words] of [
+    ['Butty', "Where's my owner?"],
+    ['Butko', 'When are they, and when are they gonna come and play?'],
+    ['Butty & Butko', "We're alive. We're free to do what we want."],
+  ]) {
+    await a.locator('#speech', { hasText: words }).waitFor()
+    assert.equal(await a.textContent('#speaker'), speaker)
+    assert.equal(await a.textContent('#words'), words)
+    assert.ok(await a.locator('#hud').isHidden())
+    await a.keyboard.press('g')
+  }
   await a.waitForSelector('#titles.signed')
   assert.equal(await a.textContent('#credit'), 'a game by Olivia Auronen')
   await a.waitForSelector('#titles', { state: 'hidden' })
@@ -197,10 +210,12 @@ try {
   await a.click('#private')
   const hostSocket = a.waitForEvent('websocket', (socket) => socket.url().endsWith('/api/create'))
   await a.click('#create')
+  await a.click('#skip')
   await online(a, 1)
   const code = (await a.textContent('#code')).split(' ')[1]
   assert.match(code, /^[A-Z2-9]{6}$/)
   await joinWithController(b, code)
+  await b.click('#skip')
   await Promise.all([online(a, 2), online(b, 2)])
   const heard = (await hostSocket).waitForEvent('framereceived', ({ payload }) =>
     JSON.parse(payload).events?.some((e) => e.id === 2 && e.action === 'fart'),
@@ -255,6 +270,26 @@ try {
   await b.waitForSelector('#trailMap', { state: 'hidden' })
   console.log('Second player walked to the meadow with unchanged stink and returned to the village')
   console.log('Online name, character, hat, accessory and manual Stink reached the other player')
+  await b.click('#trail')
+  await b.click('[data-trail="4"]')
+  await b.waitForSelector('#trailMap')
+  await b.keyboard.down('w')
+  const schoolDoor = b.locator('#use', { hasText: 'Watch school story' })
+  await schoolDoor.waitFor()
+  await b.keyboard.up('w')
+  await b.keyboard.press('r')
+  await b.locator('#speech', { hasText: "Where's my owner?" }).waitFor()
+  await b.keyboard.down('s')
+  await online(a, 2)
+  await a.keyboard.press('f')
+  await a.locator('#tip', { hasText: 'Toot' }).waitFor()
+  await b.locator('#speech', { hasText: 'When are they' }).waitFor()
+  await b.keyboard.up('s')
+  await b.keyboard.press('Escape')
+  await schoolDoor.waitFor()
+  await b.click('#trail')
+  await b.waitForSelector('#trailMap', { state: 'hidden' })
+  console.log('Forest School replay locked movement while the other player kept playing')
   await b.click('#menu')
   await b.click('#changeName')
   await b.click('#defaultName')
@@ -279,6 +314,7 @@ try {
   await b.click('#private')
   await b.fill('input', code.toLowerCase())
   await b.click('form button')
+  await b.click('#skip')
   await Promise.all([online(a, 2), online(b, 2)])
   // Wait on the real worker clock so the two clients exercise the same sunset and dawn.
   await a.waitForFunction(

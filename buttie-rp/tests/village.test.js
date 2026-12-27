@@ -1,6 +1,6 @@
 import test from 'node:test'
 import { daylight } from '../src/daylight.js'
-import { trails, worldRadius, villageRadius, loopRadius, outside, trees } from '../src/trails.js'
+import { trails, school, worldRadius, villageRadius, loopRadius, outside, trees } from '../src/trails.js'
 import assert from 'node:assert/strict'
 import { doors, furniture, interaction } from '../src/house.js'
 import { Game, characters, distance, houses, limit, readInput, smelly, privateFrame } from '../src/village.js'
@@ -385,12 +385,34 @@ test('Walk all the way from the village to every clearing and back without telep
     assert.ok(Math.hypot(p.x - ux * 35, p.z - uz * 35) < 0.001, name)
     assert.equal(p.stink, 0)
     assert.ok(game.villagers.every((v) => Math.hypot(v.x, v.z) <= villageRadius + 0.001))
-    tick(game, 90)
-    assert.ok(Math.abs(Math.hypot(p.x, p.z) - worldRadius) < 0.001, name)
+    if (name !== school.name) {
+      tick(game, 90)
+      assert.ok(Math.abs(Math.hypot(p.x, p.z) - worldRadius) < 0.001, name)
+    }
     game.input(p.id, { dx: -ux, dz: -uz })
-    tick(game, 252)
+    tick(game, name === school.name ? 210 : 252)
     assert.ok(Math.hypot(p.x, p.z) < 0.001, name)
   }
+})
+
+test('The school door stops walkers, offers the story and keeps them in the shared forest', () => {
+  const game = new Game(),
+    p = game.addPlayer(),
+    friend = game.addPlayer()
+  game.input(p.id, { action: 'trail', trail: trails.indexOf(school), dx: 0, dz: 0 })
+  assert.notEqual(interaction(p, p.twin)?.action, 'school')
+  game.input(p.id, { dx: school.ux, dz: school.uz })
+  tick(game, 180)
+  assert.equal(interaction(p, p.twin).action, 'school')
+  assert.ok(Math.abs(Math.hypot(p.x, p.z) - 36.58) < 0.001)
+  assert.ok(p.speed < 0.001)
+  assert.ok(distance(p, p.twin) < 3)
+  use(game, p)
+  assert.ok(outside(p))
+  assert.equal(p.activity, '')
+  assert.ok(
+    privateFrame(game.frame(), friend.id).players.some((player) => player.id === p.id && outside(player)),
+  )
 })
 
 test('Walk a full lap of the forest loop, with solid tree trunks off the path', () => {
@@ -419,7 +441,7 @@ test('Trail shortcuts preserve players and stink, reject invalid routes and stay
     p = game.addPlayer(),
     friend = game.addPlayer()
   const walk = (trail) => game.input(p.id, { action: 'trail', dx: 0, dz: 0, trail })
-  for (const invalid of [-1, 0.5, 4, '0', 'constructor', null, undefined]) walk(invalid)
+  for (const invalid of [-1, 0.5, trails.length, '0', 'constructor', null, undefined]) walk(invalid)
   assert.equal(game.frame().events.length, 0)
   use(game, p, 'stink')
   walk(1)

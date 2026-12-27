@@ -1128,3 +1128,86 @@ kbd {
     display: none;
   }
 }
+
+#titles[data-scene='school'] img {
+  display: none;
+}
+#titles[data-scene='school'] {
+  background: linear-gradient(#54327318, transparent 28% 65%, #471d4259);
+}
+#speech {
+  position: absolute;
+  left: 50%;
+  bottom: max(5.3vh, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(70vw, 22em);
+  padding: 0.74em 0.84em 0.58em;
+  color: var(--ink);
+  font-size: clamp(21px, min(3.24vw, 4.52vh), 48px);
+  line-height: 1.11;
+  border: 0.12em solid;
+  border-radius: 1em;
+  box-shadow:
+    inset 0 -0.17em #ffe6bc,
+    0 0.13em var(--ink),
+    0 0.31em 0.67em #48223f40;
+  background: #fffbee;
+  text-wrap: balance;
+}
+#speaker {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translate(-50%, -66%) rotate(-2deg);
+  padding: 0.23em 0.9em;
+  font-size: 0.78em;
+  border: 0.12em solid;
+  border-radius: 2em;
+  background: #ffdf62;
+  box-shadow: 0 0.1em var(--ink);
+  white-space: nowrap;
+}
+#speech[data-speaker='Butty'] #speaker {
+  left: 28%;
+  background: #ffacdc;
+}
+#speech[data-speaker='Butko'] #speaker {
+  left: 72%;
+  background: #97efd4;
+  transform: translate(-50%, -66%) rotate(2deg);
+}
+@media (max-aspect-ratio: 6/5) {
+  #speech {
+    width: min(90vw, 22em);
+    bottom: max(12%, 76px);
+    font-size: clamp(20px, 4.68vw, 3.8vh);
+  }
+}
+@media (max-height: 500px) and (min-aspect-ratio: 6/5) {
+  #speech {
+    width: 66vw;
+    bottom: 4%;
+    font-size: clamp(16px, 4.45vh, 22px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #titles[data-scene='school']::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: #fff2cd;
+    animation: schoolLight 0.43s ease-out both;
+    pointer-events: none;
+  }
+  #speech:not([hidden]) p {
+    animation: signOff 0.22s ease-out both;
+  }
+}
+@keyframes schoolLight {
+  from {
+    opacity: 0.86;
+  }
+  to {
+    opacity: 0;
+  }
+}

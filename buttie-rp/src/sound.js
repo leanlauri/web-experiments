@@ -3,6 +3,7 @@ export let muted = localStorage.getItem('buttie-muted') === 'yes'
 export function toggleMute() {
   muted = !muted
   localStorage.setItem('buttie-muted', muted ? 'yes' : 'no')
+  if (muted) stopLine()
   play('tap')
 }
 
@@ -25,7 +26,15 @@ export function play(name) {
     tone.stop(t + length + 0.02)
   }
   if (name === 'quiet' || name === 'finish') return
-  if (name === 'train' || name === 'whistle') {
+  if (name === 'bell') {
+    for (const delay of [0, 0.19]) {
+      note(784, 784, 0.7, 'sine', delay, 0.064)
+      note(1568, 1568, 0.38, 'sine', delay, 0.021)
+    }
+  } else if (name === 'awaken') {
+    for (const [i, pitch] of [523, 659, 784, 1047, 1319, 1568].entries())
+      note(pitch, pitch, 0.56, 'sine', 0.073 * i, 0.049)
+  } else if (name === 'train' || name === 'whistle') {
     for (const delay of [0, 0.24]) {
       note(593, 704, 0.38, 'sine', delay)
       note(742, 880, 0.38, 'sine', delay, 0.055)
@@ -63,4 +72,29 @@ export function play(name) {
   else if (name === 'hat' || name === 'enter')
     [523, 659, 784].forEach((freq, i) => note(freq, freq, 0.25, 'sine', i * 0.077))
   else note(430, 620, 0.13)
+}
+
+// Use available on-device speech only. Captions keep their own clock, including
+// on browsers without a speech engine or where autoplay is disabled.
+let speaking
+export function speakLine({ speaker, text }) {
+  if (muted || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return
+  const voices = window.speechSynthesis
+    .getVoices()
+    .filter((v) => v.localService && /^en(-|_|$)/i.test(v.lang))
+  if (!voices.length) return
+  const speech = new SpeechSynthesisUtterance(text)
+  const first = voices.find((v) => /Samantha|Karen|Ava/.test(v.name)) || voices[0]
+  const second = voices.find((v) => /Daniel|Alex|Eddy/.test(v.name)) || voices[1] || first
+  speech.voice = speaker === 'Butko' ? second : first
+  speech.lang = speech.voice.lang
+  speech.pitch = speaker === 'Butko' ? 1.23 : 1.41
+  speech.rate = speaker === 'Butty' ? 0.98 : 1.12
+  speaking = speech
+  window.speechSynthesis.speak(speech)
+}
+export function stopLine() {
+  if (!speaking) return
+  window.speechSynthesis.cancel()
+  speaking = undefined
 }

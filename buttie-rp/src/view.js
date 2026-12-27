@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
 import { loadToys, playerToy, villager, swirl, ball, dress } from './toys.js'
-import { makeTitles } from './titles.js'
+import { school } from './trails.js'
+import { makeTitles, makeSchoolStory } from './titles.js'
 import { nightSky } from './night.js'
 import { forest } from './forest.js'
 import { woodland } from './woodland.js'
@@ -206,6 +207,25 @@ export async function buildView(canvas) {
     inPlayroom = false
   const disk = softDisk()
   const titles = makeTitles(scene, disk)
+  const classroom = new T.Scene()
+  classroom.background = new T.Color(0xffdfaa)
+  const schoolLight = light(classroom)
+  const key = schoolLight.sun
+  key.position.set(-5, 9, 4)
+  key.castShadow = true
+  Object.assign(key.shadow.camera, { left: -7, right: 7, bottom: -5, top: 6, near: 1, far: 24 })
+  key.shadow.camera.updateProjectionMatrix()
+  key.shadow.mapSize.set(1024, 1024)
+  key.shadow.normalBias = 0.019
+  key.shadow.radius = 3
+  const story = makeSchoolStory(classroom, disk)
+  function showSchool(t, still) {
+    resize()
+    const { distance, light } = story(camera, t, still)
+    schoolLight.dim(light * 0.51)
+    if (!key.shadow.map) renderer.shadowMap.needsUpdate = true
+    photo(classroom, distance)
+  }
   const playroom = makePlayroom()
   indoors.add(playroom.home)
   playroom.home.visible = false
@@ -507,7 +527,13 @@ export async function buildView(canvas) {
     drawActor(p, me, dt, t, true, frame.time)
     if (inside) drawTwin(p, dt, t, true, frame.time)
     const { x, z } = me.model.position
-    const dist = camera.aspect < 0.82 ? Math.min(9, Math.max(6.35, 3.8 / camera.aspect)) : 5.86
+    // Frame the school facade and keep the twins above the action buttons.
+    const towardsSchool = -(school.ux * Math.sin(yaw) + school.uz * Math.cos(yaw))
+    const schoolView =
+      T.MathUtils.smoothstep(towardsSchool, 0.65, 0.99) *
+      (1 - T.MathUtils.smoothstep(Math.hypot(x - school.x, z - school.z), 6, 16))
+    const followDistance = camera.aspect < 0.82 ? Math.min(9, Math.max(6.35, 3.8 / camera.aspect)) : 5.86
+    const dist = T.MathUtils.lerp(followDistance, 9.43, schoolView)
     if (!inside) {
       animateWoods(t, x, z, yaw, dist)
       const height = 1.14 + pitch + p.y * 0.38 + 1.05 * T.MathUtils.smoothstep(Math.hypot(x, z), 14, 20)
@@ -515,8 +541,8 @@ export async function buildView(canvas) {
       const partner = cast.get(-id).model.position
       const cx = T.MathUtils.lerp(x, partner.x, offset),
         cz = T.MathUtils.lerp(z, partner.z, offset)
-      camera.position.set(cx + Math.sin(yaw) * dist, height, cz + Math.cos(yaw) * dist)
-      camera.lookAt(cx, 1.46 + p.y * 0.38, cz)
+      camera.position.set(cx + Math.sin(yaw) * dist, height + schoolView * 0.66, cz + Math.cos(yaw) * dist)
+      camera.lookAt(cx, 1.46 + p.y * 0.38 + schoolView * 0.54, cz)
       camera.updateMatrixWorld()
       moonlight(darkness)
       dusk(darkness)
@@ -678,5 +704,5 @@ export async function buildView(canvas) {
     for (const { obj } of particles) obj.removeFromParent()
     particles.length = 0
   }
-  return { render, reset, showTitles }
+  return { render, reset, showTitles, showSchool }
 }
