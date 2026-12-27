@@ -1,6 +1,6 @@
 # Castle Game
 
-[Play Castle Game](https://leanlauri.github.io/web-experiments/castle-game/)
+[Play Castle Game](https://webexperiments.createdinformed.com/castle-game/)
 
 Explore three castles as a little knight. Bring 10 gold to the gate at Briar Keep, 20 to the gate at Emberwatch and 30 to the throne at Crownspire. You keep your gold and weapon when you change castles.
 
@@ -9,7 +9,7 @@ Explore three castles as a little knight. Bring 10 gold to the gate at Briar Kee
 - Press F to swing your sword, or jump on a Wonkosaurus. Go left to the house and press E to craft a pop gun. F fires it. Return to the workshop to repair your armor.
 - Walk through apples for three hearts and 12 seconds of faster running and higher jumps. Press E near treasure chests, gates and the throne.
 - Jump over the slingshot marked with a skull. Landing in poop means restarting from the beginning. Losing your hearts lets you retry the current castle.
-- Escape pauses. On a touchscreen use the arrows, jump and attack buttons and tap the prompts over the knight.
+- Escape pauses. On a touchscreen, drag the thumbstick a little to walk or farther to run. Push up to climb or down to descend. Use the other thumb to jump or attack, and tap the prompts over the knight.
 
 ## Development
 
@@ -21,4 +21,4 @@ The Sculta source is in [pieces.sculta](model/pieces.sculta). Run `npm run model
 
 ## Publishing
 
-`npm run build` creates a self-contained `dist/` with relative asset paths. The repository’s GitHub Pages workflow builds and publishes the game under `castle-game/` on pushes to main. Check the index link and run the browser checks against the published URL.
+`npm run build` creates a self-contained `dist/` with relative asset paths. The repository’s GitHub Pages workflow builds and publishes the game under `castle-game/` on pushes to main. The shared Cloudflare Worker serves that build on the custom domain. After the deployment succeeds, check the catalog link and run `GAME_URL=https://webexperiments.createdinformed.com/castle-game/ npm run test:e2e`.

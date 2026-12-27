@@ -3,6 +3,7 @@ import '@fontsource/nunito/latin-800.css'
 import '@fontsource/nunito/latin-900.css'
 import { Game, step, clamp } from './game.js'
 import { makeView } from './view.js'
+import { thumbstick } from './thumbstick.js'
 import * as sound from './sounds.js'
 
 const el = (id) => document.getElementById(id)
@@ -26,6 +27,11 @@ const keys = {
   KeyE: 'use',
 }
 const held = new Map()
+const stick = thumbstick(el('stick'), () => {
+  if (game.mode !== 'play') return false
+  held.delete('auto')
+  return true
+})
 let jump = false,
   use = false,
   attack = false,
@@ -38,6 +44,7 @@ let jump = false,
   elapsed = 0
 function clear() {
   held.clear()
+  stick.reset()
   document.querySelectorAll('.held').forEach((b) => b.classList.remove('held'))
   jump = attack = use = false
 }
@@ -119,7 +126,7 @@ el('sound').onclick = () => {
 }
 el('prompt').onclick = () => {
   if (game.prompt()?.action === 'climb') {
-    // Tapping the prompt starts a climb. Direction buttons can take over.
+    // Tapping the prompt starts a climb. Moving the thumbstick takes over.
     press('auto', 'up')
   } else use = true
 }
@@ -167,9 +174,10 @@ function modal(mode) {
     game.level.goal +
     ' gold ' +
     (final ? 'and take the crown.' : 'and enter the gate on the right.')
-  const controls = matchMedia('(pointer:coarse)').matches
-    ? 'Hold ↑ to climb. Tap a prompt to interact.'
-    : 'Move with arrows or WASD. Hold ↑ at walls or ropes. Space jumps, F attacks and E interacts.'
+  const controls =
+    el('stick').offsetWidth > 0
+      ? 'Drag the thumbstick to move. Push up to climb or down to drop through wood. Tap a prompt to interact.'
+      : 'Move with arrows or WASD. Hold ↑ at walls or ropes. Space jumps, F attacks and E interacts.'
   const dialogs = {
     pause: [
       'Castle ' + (game.index + 1) + ' of 3',
@@ -267,7 +275,7 @@ function frame(now) {
   if (['play', 'flight', 'win', 'splat'].includes(game.mode)) {
     t += dt
     elapsed += dt
-    const input = Object.fromEntries(Array.from(held.values(), (k) => [k, true]))
+    const input = { ...stick.read(), ...Object.fromEntries(Array.from(held.values(), (k) => [k, true])) }
     while (elapsed >= step) {
       game.tick({ ...input, jump, use, attack: attack || input.attack })
       if (!game.p.grip) held.delete('auto')

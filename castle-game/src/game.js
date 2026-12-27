@@ -265,7 +265,7 @@ export class Game {
     const p = this.p,
       l = this.level
     if (this.mode !== 'play') return
-    if (near(p, [2, 0], 1.52, 0.6)) return { label: 'Workshop', action: 'house' }
+    if (near(p, [2, 0], 1.6, 0.6)) return { label: 'Workshop', action: 'house' }
     if (near(p, l.gate, 1.15, 0.65))
       return {
         action: 'gate',
@@ -325,8 +325,8 @@ export class Game {
   move(input, dt) {
     const p = this.p,
       l = this.level
-    const dx = +!!input.right - +!!input.left
-    const dy = +!!input.up - +!!input.down
+    const dx = (input.right || 0) - (input.left || 0)
+    const dy = (input.up || 0) - (input.down || 0)
     for (const k of ['power', 'hurt', 'attack', 'grace', 'buffer', 'detach']) p[k] = Math.max(0, p[k] - dt)
     if (input.jump) p.buffer = 0.14
     if (p.ground) p.grace = 0.1
@@ -337,7 +337,7 @@ export class Game {
     }
     if (dy && !p.grip && !p.detach) {
       const grip = this.grip()
-      if (grip && !(dx && dx === -grip.side)) p.grip = grip
+      if (grip && !(dx && Math.sign(dx) === -grip.side)) p.grip = grip
     }
     if (p.buffer && (p.grace || p.grip)) {
       p.vy = p.power ? 14 : 11.7
@@ -349,7 +349,7 @@ export class Game {
     }
     if (p.grip) {
       const g = p.grip
-      if (dx && !dy && dx !== g.side) {
+      if (dx && !dy && Math.sign(dx) !== g.side) {
         p.grip = null
         p.detach = 0.12
       } else {
@@ -366,7 +366,7 @@ export class Game {
         return
       }
     }
-    if (dx) p.dir = dx
+    if (dx) p.dir = Math.sign(dx)
     const speed = p.power ? 7.6 : 6
     p.vx += clamp(dx * speed - p.vx, -dt * 51, dt * 51)
     p.x = clamp(p.x + p.vx * dt, 0.45, l.end - 0.45)

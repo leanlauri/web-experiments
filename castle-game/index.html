@@ -162,19 +162,11 @@
         <span><kbd>E</kbd> Interact</span>
       </div>
       <div id="touch">
-        <div class="pad">
-          <button data-key="left" class="round" aria-label="Left">
-            <svg><use href="#arrow" /></svg>
-          </button>
-          <button data-key="up" class="round" aria-label="Climb up">
-            <svg class="up"><use href="#arrow" /></svg>
-          </button>
-          <button data-key="down" class="round" aria-label="Climb down">
-            <svg class="down"><use href="#arrow" /></svg>
-          </button>
-          <button data-key="right" class="round" aria-label="Right">
-            <svg class="right"><use href="#arrow" /></svg>
-          </button>
+        <div id="stick" role="group" aria-label="Movement thumbstick. Drag to move or climb.">
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <path fill="currentColor" d="M50 6l5 6H45ZM50 94l-5-6h10ZM6 50l6-5v10ZM94 50l-6 5V45Z" />
+          </svg>
+          <span></span>
         </div>
         <div class="moves">
           <button data-key="attack" class="round" aria-label="Attack">
