@@ -22,8 +22,10 @@ export function schoolStatus(p, time) {
   const date = schoolDate(time)
   const { night, seconds } = daylight(time)
   const done = p.attended === date.day
-  const due = !date.weekend && !night && !done && p.schoolFrom <= date.day
-  return { ...date, done, due, seconds }
+  const late = !done && p.lateDay === date.day
+  const due = !date.weekend && !night && !done && !late && p.schoolFrom <= date.day
+  const canSkip = due && p.breakfast === date.day
+  return { ...date, done, late, due, canSkip, seconds }
 }
 
 export function markWork(p, kind, time) {
@@ -90,6 +92,8 @@ export function launch(p, time) {
   // The school express always launches from the open green. This keeps the
   // elastic clear of trees, desks and cottage ceilings, even during a nap.
   goToSchool(p)
+  // Taking the ride settles the penalty, but only doing work earns a stamp.
+  p.lateDay = schoolDate(time).day
   p.sling = { start: time }
   fly(p, time)
 }

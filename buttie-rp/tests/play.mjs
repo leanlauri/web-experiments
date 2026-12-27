@@ -204,6 +204,8 @@ try {
   await a.locator('#use', { hasText: 'Go outside' }).waitFor()
   await a.keyboard.up('s')
   await eatTaco(a)
+  await a.waitForSelector('#skipSchool')
+  await a.keyboard.press('Escape')
   for (const [snack, message] of [
     ['pancakes', 'Mmm'],
     ['berry', 'Sweet strawberry'],

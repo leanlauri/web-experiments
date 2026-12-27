@@ -1,4 +1,6 @@
 const shapes = {
+  slingshot:
+    '<path d="M5 5q0 11 8 13v10q3 3 6 0V18q8-2 8-13l-5-1q-1 9-6 9T10 4Z" fill="#efaa55"/><path d="m7 6 9 2 9-2" fill="none"/><rect x="12" y="5" width="8" height="6" rx="2" fill="#ff686b"/>',
   palette:
     '<path fill="#ffc870" d="M29 15C29 8 24 3 16 3 8 3 2 9 2 17c0 8 7 12 13 12 7 0-3-7 4-9 5-1 10 2 10-5Z"/><circle cx="9" cy="13" r="2.8" fill="#ff6381"/><circle cx="17" cy="9" r="2.8" fill="#77de92"/><circle cx="24" cy="13" r="2.5" fill="#46baff"/><circle cx="9" cy="21" r="2.3" fill="white"/>',
   music:

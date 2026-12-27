@@ -118,7 +118,8 @@ function help() {
     <p>Press Stink to make nearby friends run away! Running and eating tacos won’t make you stinky.</p>
     <p>Fart to let off some stink. Pooping leaves the meter just where it was! Watch for hearts when friends come back.</p>
     <p>Follow a path between cottages or pick a Forest walk. Use the gold button to play with the things around you. Walk up to a tree or a trail sign to discover more.</p>
-    <p>Monday to Friday is school time! Tap the day or press L. Before dark, try one question, make art, play music or run with the class. You can learn remotely in your playroom. Miss the bell and the slingshot takes you to a six-second time out. Weekends are free!</p>
+    <p>Monday to Friday is school time! Tap the day or press L to have breakfast with Butko. Choose Skip school after breakfast and the slingshot sends you both to school for a six-second time out!</p>
+    <p>Before sunset, try one question, make art, play music or run with the class. Remote learning in your playroom counts too. Miss the last bell and the slingshot comes for you. Weekends are free!</p>
     <p>Follow the yellow signs to Forest School. Get every question right in Maths, Reading and Nature to earn three A+ grades. Try again with Butko if you get stuck! White dots are other players.</p>
     <p>Tap My door to find your cottage. Pick a snack at the table, or take a bath to freshen up.</p>
     <p>At night, go inside your cottage and choose Sleep until morning. Move or press Wake up to get up early. By day, take a short nap beside the bed.</p>
@@ -305,31 +306,38 @@ function travel(action) {
 function timetable() {
   const p = pupil()
   if (!p || p.sling || p.classroom || session.reconnecting) return
-  const { name, weekend, done, due } = schoolStatus(p, session.frame.time)
+  const { name, day, weekend, done, late, due, canSkip } = schoolStatus(p, session.frame.time)
   if (weekend) return travel('homeDay')
-  const note = done
-    ? 'You’re marked present! You can keep playing or learn something else.'
-    : due
-      ? 'Try one activity before sunset. Miss the bell and the school slingshot will come for you!'
-      : 'The bell has rung. You can still practise with Butko.'
+  if (canSkip) session.breakfastPrompt = day
+  let note = 'The bell has rung. You can still practise with Butko.'
+  if (done) note = 'You’re marked present! You can keep playing or learn something else.'
+  else if (late) note = 'You arrived late. Try one activity with Butko to get your Present stamp!'
+  else if (canSkip) note = 'Breakfast finished! Are we going to school?'
+  else if (due) note = 'Try one activity before sunset. You can have breakfast with Butko first!'
   modal(
     name + (due ? ' · School time' : ''),
     `
     <p>${note}</p>
+    ${due && !canSkip ? '<button class="green" id="breakfast" data-icon="pancakes">Have breakfast</button>' : ''}
     <button class="gold" id="attend" data-icon="school">Go to school</button>
     <button class="blue" id="learn" data-icon="book">Remote learning</button>
-    <p>Join from your playroom. It counts just like going to class!</p>
-    <button class="cream" id="later">Keep playing</button>`,
+    ${
+      canSkip
+        ? '<button class="pink" id="skipSchool" data-icon="slingshot">Skip school</button><p>Skip school and the slingshot will send you both straight to time out!</p>'
+        : '<p>Join from your playroom. It counts just like going to class!</p><button class="cream" id="later">Keep playing</button>'
+    }`,
   )
+  if ($('#breakfast')) $('#breakfast').onclick = () => foodMenu(true)
   $('#attend').onclick = () => travel('goSchool')
   $('#learn').onclick = () => travel('remote')
-  $('#later').onclick = close
+  if (canSkip) $('#skipSchool').onclick = () => travel('skipSchool')
+  else $('#later').onclick = close
 }
 $('#schoolDay').onclick = timetable
 function register() {
   const el = $('#register')
   if (!el) return
-  const { name, weekend, done, due, seconds } = schoolStatus(pupil(), session.frame.time)
+  const { name, weekend, done, late, due, seconds } = schoolStatus(pupil(), session.frame.time)
   const text =
     name +
     ' · ' +
@@ -337,9 +345,11 @@ function register() {
       ? 'Weekend'
       : done
         ? 'Present ✓'
-        : due
-          ? 'Try one activity · ' + seconds + 's left'
-          : 'After school')
+        : late
+          ? 'Late · Try one activity'
+          : due
+            ? 'Try one activity · ' + seconds + 's left'
+            : 'After school')
   if (el.textContent !== text) el.textContent = text
   el.classList.toggle('present', done)
 }
@@ -367,9 +377,10 @@ function study(p, remote = false) {
     yard: () => forestMenu(p),
   })
 }
-function foodMenu() {
+function foodMenu(shortcut = false) {
+  const { due, canSkip } = schoolStatus(pupil(), session.frame.time)
   modal(
-    'Snack time',
+    due && !canSkip ? 'Breakfast' : 'Snack time',
     Object.entries(foods)
       .map(
         ([id, name], i) =>
@@ -380,7 +391,7 @@ function foodMenu() {
   for (const button of content.querySelectorAll('[data-food]'))
     button.onclick = () => {
       close()
-      send('use', { food: button.dataset.food })
+      send(shortcut ? 'breakfast' : 'use', { food: button.dataset.food })
     }
 }
 function twinMenu(inRoom) {
@@ -930,7 +941,15 @@ function loop(s, now) {
   const label =
     day.name +
     ' · ' +
-    (day.weekend ? 'Home' : day.done ? 'Present ✓' : day.due ? 'School time' : 'After school')
+    (day.weekend
+      ? 'Home'
+      : day.done
+        ? 'Present ✓'
+        : day.late
+          ? 'Late'
+          : day.due
+            ? 'School time'
+            : 'After school')
   if ($('#schoolDay span').textContent !== label) {
     $('#schoolDay span').textContent = label
     $('#schoolDay').className = day.due ? 'gold' : day.weekend ? 'green' : 'cream'
@@ -1081,6 +1100,7 @@ function loop(s, now) {
   }
   if (state) $('#trailMap').hidden = true
   else drawMap(p, frame.players, yaw)
+  if (day.canSkip && s.breakfastPrompt !== day.day && !dialog.open && !state) timetable()
   view.render(frame, s.id, yaw, pitch, dt, now / 1000, clock.darkness)
 }
 

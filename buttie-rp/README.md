@@ -30,13 +30,15 @@ Read a trail sign to face the path to its clearing. Get close to a tree to shake
 
 The village week begins on Monday and changes at dawn. Monday to Friday, tap **School time** or press **L**. Choose **Go to school** or **Remote learning** in your playroom. You can also find remote learning under **Toys & crafts**. Saturday and Sunday are free days. Tap **Home** to head straight to your cottage.
 
+Choose **Have breakfast** or eat at the kitchen table. A picnic of pancakes, apples or berries counts too. After you eat, choose **Go to school**, **Remote learning** or **Skip school**. Skipping launches you and Butko straight to Forest School in the slingshot! Closing the choice leaves it available under **School time**.
+
 Try one activity before sunset to get a **Present** stamp for the day. One question attempt counts, even if you need a hint. You can also draw, play a matching note or run across the classroom. Just opening a lesson or watching the story doesn’t count. Each player gets their own attendance record for the visit.
 
 - **Art** lets you paint with a finger or mouse, pick colours, stamp smiling stars and undo strokes. Save a picture to put it on the wall by the classroom window on this device.
 - **Music** lets you listen and play the coloured bells in the order shown. Finish a tune to unlock the next one.
 - **Class tag** takes you onto the classroom rug with Butko and other players. Run up to Zip, William and Ferendina to give each a star. Choose **Lessons** to return to the desk or **Schoolyard** to step outside.
 
-Miss the last bell and a giant slingshot sends you and Butko to school. Take six seconds of quiet time together on the pink bench, then pick a lesson. Players who join at night or with less than 20 seconds of daylight left start their school routine the next school day.
+If you still haven't tried an activity at sunset, the slingshot comes for you then. There's only one ride per school day. Take six seconds of quiet time together on the pink bench, then pick a lesson to turn **Late** into **Present**. Players who join at night or with less than 20 seconds of daylight left start their school routine the next school day.
 
 Choose **Forest walk → Forest School** and follow the yellow signs. Choose **Go to class** in the schoolyard or **Enter Forest School** at the door. Solve all three questions in a subject to earn an A+. A missed answer gives you a hint and as many tries as you need. Earn an A+ in Maths, Reading and Nature to collect a certificate with your name and Butko’s.
 

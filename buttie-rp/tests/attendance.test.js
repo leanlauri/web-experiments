@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Game, privateFrame, step } from '../src/village.js'
-import { atSchool } from '../src/trails.js'
+import { atSchool, trails } from '../src/trails.js'
 import { schoolDate } from '../src/daylight.js'
 import { runner, schoolStatus } from '../src/attendance.js'
 
@@ -11,6 +11,83 @@ function act(game, p, action, kind) {
 function advance(game, seconds) {
   for (let i = 0; i < Math.round(seconds / step); i++) game.tick()
 }
+
+test('Skipping after breakfast launches just that pair immediately and never twice in one school day', () => {
+  const game = new Game()
+  const p = game.addPlayer(),
+    friend = game.addPlayer()
+  act(game, p, 'skipSchool')
+  assert.ok(!p.sling)
+  game.input(p.id, { dx: 0, dz: 0, action: 'breakfast', food: 'pancakes' })
+  assert.ok(p.inside && !p.playroom)
+  assert.equal(p.activity, 'pancakes')
+  advance(game, 1)
+  act(game, p, 'skipSchool')
+  assert.ok(!p.sling)
+  advance(game, 0.5)
+  assert.ok(schoolStatus(p, game.time).canSkip)
+  act(game, friend, 'skipSchool')
+  assert.ok(!friend.sling)
+  act(game, p, 'skipSchool')
+  assert.equal(p.sling.start, game.time)
+  assert.ok(!p.inside && !p.playroom && !p.activity)
+  advance(game, 3.5)
+  assert.ok(p.classroom.until > game.time)
+  advance(game, 6)
+  assert.ok(atSchool(p) && !p.classroom)
+  assert.equal(schoolStatus(p, game.time).done, false)
+  act(game, p, 'skipSchool')
+  assert.ok(!p.sling)
+  game.time = 45 - step
+  game.tick()
+  assert.ok(!p.sling && friend.sling)
+  game.time = 85
+  const next = schoolStatus(p, game.time)
+  assert.ok(next.due && !next.canSkip && !next.late)
+})
+
+test('After a kitchen or picnic breakfast, going to class or learning remotely avoids the ride', () => {
+  const game = new Game()
+  const home = game.addPlayer(),
+    picnic = game.addPlayer()
+  act(game, home, 'home')
+  act(game, home, 'use')
+  game.input(home.id, { dx: 1, dz: 0 })
+  advance(game, 0.5)
+  game.input(home.id, { dx: 0, dz: 0, action: 'use', food: 'berry' })
+  Object.assign(picnic, { x: trails[1].x, z: trails[1].z })
+  act(game, picnic, 'explore', 'pancakes')
+  advance(game, 4.1)
+  for (const p of [home, picnic]) {
+    assert.ok(schoolStatus(p, game.time).canSkip)
+    act(game, p, p === home ? 'remote' : 'goSchool')
+    act(game, p, 'work', 'question')
+    act(game, p, 'skipSchool')
+    assert.ok(!p.sling && !schoolStatus(p, game.time).canSkip)
+  }
+})
+
+test('A breakfast refusal close to sunset keeps its original launch time. Weekends stay free.', () => {
+  const game = new Game()
+  const p = game.addPlayer()
+  game.time = 43
+  game.input(p.id, { dx: 0, dz: 0, action: 'breakfast', food: 'taco' })
+  advance(game, 1.5)
+  act(game, p, 'skipSchool')
+  const start = game.time
+  advance(game, 1)
+  assert.equal(p.sling.start, start)
+  advance(game, 9)
+  game.time = 5 * 120
+  act(game, p, 'homeDay')
+  game.input(p.id, { dx: 1, dz: 0 })
+  advance(game, 0.5)
+  game.input(p.id, { dx: 0, dz: 0, action: 'use', food: 'cupcake' })
+  assert.equal(p.activity, 'cupcake')
+  advance(game, 1.5)
+  act(game, p, 'skipSchool')
+  assert.ok(p.inside && !p.sling && !schoolStatus(p, game.time).canSkip)
+})
 
 test('Dawn advances the school week, weekends are free and the next Monday is a new register', () => {
   const game = new Game()

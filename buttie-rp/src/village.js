@@ -21,6 +21,8 @@ export const roomAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 export const smelly = 60
 const twinActions = { playroom: 0.22, hello: 1, quiet: 0.35, catch: 0.35, pass: 0.2, finish: 0.2 }
 export const cooldowns = {
+  breakfast: 0.15,
+  skipSchool: 0,
   goSchool: 0.4,
   remote: 0.4,
   homeDay: 0.4,
@@ -204,6 +206,12 @@ export class Game {
     }
   }
 
+  slingshot(player) {
+    if (player.inside) this.leaveCottage(player)
+    launch(player, this.time)
+    follow(player, 0)
+  }
+
   input(id, data) {
     const player = this.players.get(id)
     const input = readInput(data)
@@ -226,6 +234,17 @@ export class Game {
       wasInside = player.inside
     if (player.classroom && action !== 'yard' && action !== 'goSchool') return
     if (action === 'work') return markWork(player, input.kind, this.time)
+    if (action === 'skipSchool') {
+      if (schoolStatus(player, this.time).canSkip) this.slingshot(player)
+      return
+    }
+    if (action === 'breakfast') {
+      const school = schoolStatus(player, this.time)
+      if (!input.food || !school.due || school.canSkip || Object.hasOwn(foods, player.activity)) return
+      // The shortcut seats the twins at their own table for the usual meal.
+      relocate(player, 2.24, 2.85, false)
+      action = 'use'
+    }
     if (action === 'use' || action === 'home') {
       action = useHome(player, action === 'home', this.time, cooldowns[action], input.food)
       if (!action) return
@@ -307,10 +326,7 @@ export class Game {
     this.time += dt
     const bell = !daylight(before).night && daylight(this.time).night
     for (const p of this.players.values()) {
-      if (bell && schoolStatus(p, before).due) {
-        if (p.inside) this.leaveCottage(p)
-        launch(p, this.time)
-      }
+      if (bell && schoolStatus(p, before).due) this.slingshot(p)
       if (p.sling) {
         fly(p, this.time)
         follow(p, 0)
@@ -324,9 +340,15 @@ export class Game {
         } else moveInClass(p, this.time, dt)
         continue
       }
-      if (p.outing) updateOuting(p, this.time)
+      if (p.outing) {
+        const { kind } = p.outing
+        updateOuting(p, this.time)
+        if (!p.outing && ['apples', 'pancakes', 'berries'].includes(kind))
+          p.breakfast = schoolDate(this.time).day
+      }
       if (p.inside) {
         if (p.dx || p.dz || (p.finish && this.time + 0.0005 >= p.finish)) {
+          if (Object.hasOwn(foods, p.activity)) p.breakfast = schoolDate(this.time).day
           p.activity = ''
           delete p.finish
         }
