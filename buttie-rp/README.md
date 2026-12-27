@@ -34,15 +34,20 @@ Choose **Have breakfast** or eat at the kitchen table. A picnic of pancakes, app
 
 Try one activity before sunset to get a **Present** stamp for the day. One question attempt counts, even if you need a hint. You can also draw, play a matching note or run across the classroom. Just opening a lesson or watching the story doesn’t count. Each player gets their own attendance record for the visit.
 
-- **Art** lets you paint with a finger or mouse, pick colours, stamp smiling stars and undo strokes. Save a picture to put it on the wall by the classroom window on this device.
-- **Music** lets you listen and play the coloured bells in the order shown. Finish a tune to unlock the next one.
-- **Class tag** takes you onto the classroom rug with Butko and other players. Run up to Zip, William and Ferendina to give each a star. Choose **Lessons** to return to the desk or **Schoolyard** to step outside.
+- **Art** lets you paint with a finger or mouse, stamp smiling stars and undo strokes. Save a picture with at least three colours for an A+ and hang it by the classroom window on this device.
+- **Music** lets you listen and play the coloured bells in order. Complete all four tunes for an A+. You can come back to the next tune later.
+
+The bottom row at Forest School is for whole-class games. Butko, Zip, William, Ferendina and Snorlax join in. Other players in the same village can pick the same game to play together. Look for the white ring under your plush. Move with the stick, arrows or WASD. Choose **Lessons** to return to the desk or **Schoolyard** to step outside.
+
+- **Class tag** gives a red star to whoever is It. Run up to another child to pass the star. Now run away! After a short head start, they can tag you back. A plush takes over if the tagger leaves or stands still for six seconds. Make three tags for an A+.
+- **Star hunt** is a team game. Run over the gold stars to collect them. They pop back up after a few seconds. Find three yourself and help the class collect twelve in total for an A+.
+- **Freeze dance** gives the whole class the same beat. Move while the music plays, then stop when the lights turn blue and **Freeze!** appears. Three good stops earn an A+. The countdown works with sound off too.
 
 If you still haven't tried an activity at sunset, the slingshot comes for you then. There's only one ride per school day. Take six seconds of quiet time together on the pink bench, then pick a lesson to turn **Late** into **Present**. Players who join at night or with less than 20 seconds of daylight left start their school routine the next school day.
 
-Choose **Forest walk → Forest School** and follow the yellow signs. Choose **Go to class** in the schoolyard or **Enter Forest School** at the door. Solve all three questions in a subject to earn an A+. A missed answer gives you a hint and as many tries as you need. Earn an A+ in Maths, Reading and Nature to collect a certificate with your name and Butko’s.
+Choose **Forest walk → Forest School** and follow the yellow signs. Choose **Go to class** in the schoolyard or **Enter Forest School** at the door. Maths, Reading and Nature each have three questions. Get them all right for an A+ in that subject. A missed answer gives you a hint and as many tries as you need. Any three A+ grades unlock a certificate with your name and Butko’s. It grows as you earn more grades, up to eight in all.
 
-Your progress stays in this browser between visits. You can practise a completed subject without losing its grade. Other players can keep exploring while you study. Choose **Watch school story** on the subject screen to replay the opening scene.
+Your progress stays in this browser between visits. You can practise a completed subject without losing its grade. Other players can keep exploring while you study. Choose **Story** on the subject screen to replay the opening scene.
 
 ## Your name and outfit
 
@@ -133,6 +138,6 @@ The repository build also copies `dist/` under `/web-experiments/buttie-rp/`. A 
 - `npm test` exercises the shared simulation and controller input.
 - The browser tests include a simulated controller and a two-player private match. With the dev server running, use `npx playwright install chromium` and `npm run test:e2e`. Set `CHROME_CHANNEL=chrome` to use an installed Chrome. Set `GAME_URL` to test another local instance.
 - `npm run test:mobile` tests inviting a friend, returning after a mobile page unload, losing the connection during an app switch and leaving deliberately. To run it in WebKit, use `npx playwright install webkit` and `BROWSER=webkit npm run test:mobile`.
-- `npm run test:school` plays through a school day with two browsers, including art, music, missing the bell, class tag and remote learning.
+- `npm run test:school` plays through a school day with two browsers, including creative grades, the slingshot, all three class games, the certificate and remote learning.
 - `npm run model` regenerates `public/toys.glb` with the Sculta CLI. The exported mesh is checked into the project so builds need no modeling tools. The game adds the rainbow bands, fur, facial details, accessories and animation in Three.js.
 - [Artwork prompts](model/artwork.md) record the source of the title illustration and logo.

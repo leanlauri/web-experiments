@@ -5,18 +5,6 @@ export const pullTime = 1.25
 export const flightTime = 2.15
 export const quietTime = 6
 export const schoolYaw = Math.atan2(-school.ux, -school.uz)
-export const classmates = ['Zip', 'William', 'Ferendina']
-
-// The runner paths and tag checks use the same room clock on every device.
-export function runner(i, time) {
-  const t = time * (0.63 + i * 0.075) + i * 2.1
-  const w = 3.8 + 0.46 * i
-  return {
-    x: w * Math.sin(t),
-    z: 2 + 2.48 * Math.cos(t * 1.5 + i),
-    angle: Math.atan2(w * Math.cos(t), -3.72 * Math.sin(t * 1.5 + i)),
-  }
-}
 
 export function schoolStatus(p, time) {
   const date = schoolDate(time)
@@ -53,39 +41,6 @@ export function goToSchool(p) {
   delete p.outing
   delete p.classroom
   delete p.sling
-}
-
-export function runInClass(p) {
-  if (!atSchool(p)) return
-  // Leave the spot to each child's right free for their twin.
-  const x = [-2.35, 0.8, -5.45, 3.94][(p.id - 1) % 4]
-  p.classroom = { x, z: p.id <= 4 ? 3.65 : 5.3, angle: 0, tags: 0, distance: 0 }
-  p.dx = p.dz = p.turn = p.speed = p.yaw = 0
-  delete p.outing
-}
-
-export function moveInClass(p, time, dt) {
-  const c = p.classroom
-  if (c.until) return
-  const day = schoolDate(time).day
-  if (c.day !== day) {
-    c.day = day
-    c.tags = c.distance = 0
-  }
-  const x = c.x,
-    z = c.z
-  c.x = Math.min(5.68, Math.max(-5.68, x + p.dx * dt * 5.6))
-  c.z = Math.min(5.45, Math.max(-1.56, z + p.dz * dt * 5.6))
-  if (p.dx || p.dz) c.angle = Math.atan2(p.dx, p.dz)
-  const step = Math.hypot(c.x - x, c.z - z)
-  p.speed = step / dt
-  if (!step) return
-  c.distance += step
-  for (let i = 0; i < classmates.length; i++) {
-    const friend = runner(i, time)
-    if (Math.hypot(friend.x - c.x, friend.z - c.z) < 1.32) c.tags |= 1 << i
-  }
-  if (c.tags || c.distance >= 3) p.attended = day
 }
 
 export function launch(p, time) {

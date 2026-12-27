@@ -1,4 +1,14 @@
-import { subjects, answer, earned, graduated, schoolKey, readWork } from './schoolwork.js'
+import {
+  activities,
+  subjects,
+  answer,
+  earned,
+  graduated,
+  schoolKey,
+  readWork,
+  reportCard,
+} from './schoolwork.js'
+import { games } from './classGames.js'
 import { icon } from './icons.js'
 import { play } from './sound.js'
 import { artDesk, musicDesk } from './creative.js'
@@ -13,23 +23,26 @@ export function startLessons({ show, close, story, yard, name, cheer, remote, ru
     status()
   }
   function report() {
-    const total = subjects.filter((_, i) => earned(scores, i)).length
+    const grades = reportCard(scores, localStorage)
+    function tile(id, color) {
+      const { name, icon, goal } = activities[id]
+      const done = grades.includes(name)
+      return `<button id="${id === 'tag' ? 'classRun' : id}" class="${color}" data-icon="${icon}">${name}<span class="${done ? 'grade' : ''}">${done ? 'A+' : goal}</span></button>`
+    }
     sheet(
       remote ? 'Remote learning' : 'Forest School',
       `
-      <p>${total === 3 ? 'Three A+ grades! Your certificate is ready.' : 'Get every answer right for an A+ in each subject.'}</p>
+      <p>${grades.length >= 3 ? grades.length + ' A+ grades! Your certificate is ready.' : 'Earn any 3 A+ grades for your certificate!'}</p>
       <div class="answers subjects">
       ${subjects.map(({ name, icon, work }, i) => `<button data-subject="${i}" class="${colors[i]}" data-icon="${icon}">${name}<span class="${earned(scores, i) ? 'grade' : ''}">${earned(scores, i) ? 'A+' : scores[i] + ' / ' + work.length}</span></button>`).join('')}
-      </div>
-      <div class="answers activities">
-        <button id="art" class="pink" data-icon="palette">Art</button>
-        <button id="music" class="cream" data-icon="music">Music</button>
-        ${remote ? '<button class="green" id="backPlay" data-icon="blocks">Playroom</button>' : '<button id="classRun" class="blue" data-icon="ball">Class tag</button>'}
+      ${tile('art', 'pink')}
+      ${tile('music', 'green')}
+      <button class="cream" id="replay" data-icon="play">Story<span>Watch again</span></button>
+      ${remote ? '' : tile('tag', 'blue') + tile('hunt', 'gold') + tile('dance', 'pink')}
       </div>
       <div class="classLinks">
-      ${total === 3 ? '<button class="pink" id="diploma" data-icon="star">Certificate</button>' : ''}
-      <button class="cream" id="replay" data-icon="play">Watch school story</button>
-      ${remote ? '' : '<button class="cream" id="yard" data-icon="bell">Schoolyard</button>'}
+      ${grades.length >= 3 ? '<button class="pink" id="diploma" data-icon="star">Certificate</button>' : ''}
+      ${remote ? '<button class="green" id="backPlay" data-icon="blocks">Playroom</button>' : '<button class="cream" id="yard" data-icon="bell">Schoolyard</button>'}
       </div>`,
     )
     for (const button of document.querySelectorAll('[data-subject]')) {
@@ -42,7 +55,10 @@ export function startLessons({ show, close, story, yard, name, cheer, remote, ru
     $('#music').onclick = () => musicDesk(sheet, report, attend)
     if (remote) $('#backPlay').onclick = close
     else {
-      $('#classRun').onclick = run
+      for (const mode of Object.keys(games)) {
+        const button = mode === 'tag' ? $('#classRun') : $('#' + mode)
+        button.onclick = () => run(mode)
+      }
       $('#yard').onclick = yard
     }
   }
@@ -93,10 +109,10 @@ export function startLessons({ show, close, story, yard, name, cheer, remote, ru
       subject.name + ' complete!',
       `
       <div class="award"><strong>A+</strong><span>All ${subject.work.length} answers correct!</span></div>
-      <div class="classLinks"><button id="continue" class="gold" data-icon="star">${graduated(scores) ? 'Get certificate' : 'Choose a subject'}</button>
+      <div class="classLinks"><button id="continue" class="gold" data-icon="star">${graduated(scores, localStorage) ? 'Get certificate' : 'Choose a subject'}</button>
       <button class="cream" id="practise">Practise again</button></div>`,
     )
-    $('#continue').onclick = graduated(scores) ? certificate : report
+    $('#continue').onclick = graduated(scores, localStorage) ? certificate : report
     // Keep an earned stamp on disk while practising, even if the player leaves early.
     $('#practise').onclick = () =>
       question(
@@ -111,7 +127,9 @@ export function startLessons({ show, close, story, yard, name, cheer, remote, ru
       'Forest School graduate',
       `
       <div id="certificate">${icon('star')}<strong></strong>${icon('star')}</div>
-      <p>Maths A+　 Reading A+　 Nature A+</p>
+      <div id="honours">${reportCard(scores, localStorage)
+        .map((name) => `<span>${name} <b>A+</b></span>`)
+        .join('')}</div>
       <div class="classLinks"><button id="dismiss" class="gold">School’s out!</button>
       <button id="report" class="cream">Subjects</button></div>`,
     )

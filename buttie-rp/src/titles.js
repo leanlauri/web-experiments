@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { classroom } from './school.js'
-import { schoolLine, schoolLines, wakeAt } from './schoolStory.js'
+import { schoolLine, wakeAt } from './schoolStory.js'
 import { pieces, rainbow, villager, ball } from './toys.js'
 
 const { smoothstep, lerp } = T.MathUtils
@@ -147,7 +147,7 @@ export function makeSchoolStory(scene, disk) {
     camera.updateMatrixWorld()
     twins.forEach(({ plush, mouth, shadow }, i) => {
       const side = i ? 1 : -1
-      const speaking = line === schoolLines[i] || line === schoolLines[2]
+      const speaking = line?.speaker === 'Butty & Butko' || line?.speaker === (i ? 'Butko' : 'Butty')
       const talk = speaking && !still ? Math.sin(Math.PI * smoothstep(t, line.start, line.end)) : 0
       const beat = 0.5 + 0.5 * Math.sin(23 * elapsed + 0.7 * Math.sin(elapsed * 7) + i)
       const jumpTime = u - i * 0.136

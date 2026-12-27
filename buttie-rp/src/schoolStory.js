@@ -1,14 +1,13 @@
 // One timeline for captions, voices and the puppets, both on start and on a visit.
-export const wakeAt = 7
+export const wakeAt = 5.2
 export const creditAt = wakeAt + 3.95
 export const schoolDuration = creditAt + 1.8
 export const schoolLines = [
-  { start: 0.31, end: 2.22, speaker: 'Butty', text: "Where's my owner?" },
   {
-    start: 2.22,
+    start: 0.31,
     end: wakeAt,
-    speaker: 'Butko',
-    text: 'Where are they and where and when are they going to come?',
+    speaker: 'Butty',
+    text: "Where's my owner and when are they going to come?",
   },
   {
     start: wakeAt + 0.45,

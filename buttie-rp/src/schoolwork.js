@@ -1,3 +1,5 @@
+import { games } from './classGames.js'
+
 // Each exercise has three choices and one hint. A pupil can correct a mistake
 // on the same sheet without losing any of the questions already solved.
 export const subjects = [
@@ -86,7 +88,30 @@ export function readWork(saved) {
   })
 }
 export const earned = (scores, index) => scores[index] === subjects[index].work.length
-export const graduated = (scores) => subjects.every((_, i) => earned(scores, i))
+export const tunes = [
+  [0, 1, 2],
+  [3, 2, 1, 0],
+  [0, 2, 1, 3, 2],
+  [0, 0, 2, 2, 3, 3, 2],
+]
+export const activities = {
+  art: { name: 'Art', icon: 'palette', goal: 'Use 3 colours' },
+  music: { name: 'Music', icon: 'music', goal: 'Play 4 tunes' },
+  ...games,
+}
+
+// Keep the original three scores intact, even when two tabs are playing.
+export function saveGrade(id) {
+  localStorage.setItem(schoolKey + '-' + id, 'A+')
+}
+export function reportCard(scores, storage) {
+  const grades = subjects.filter((_, i) => earned(scores, i)).map((s) => s.name)
+  for (const [id, activity] of Object.entries(activities)) {
+    if (storage?.getItem(schoolKey + '-' + id) === 'A+') grades.push(activity.name)
+  }
+  return grades
+}
+export const graduated = (scores, storage) => reportCard(scores, storage).length >= 3
 export function answer(scores, index, choice) {
   const task = subjects[index]?.work[scores[index]]
   if (!task || task[3] !== choice) return false

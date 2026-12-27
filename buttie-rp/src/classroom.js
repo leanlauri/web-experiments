@@ -3,7 +3,8 @@ import { classroom } from './school.js'
 import { roomBuilder } from './interior.js'
 import { playerToy, dress, pieces } from './toys.js'
 import { paintingKey } from './creative.js'
-import { classmates, runner, schoolYaw, pullTime } from './attendance.js'
+import { schoolYaw, pullTime } from './attendance.js'
+import { classmates, runner, starSpots, danceBeat } from './classGames.js'
 
 const wood = 0xb76540,
   gold = 0xffce33,
@@ -148,31 +149,63 @@ export function makeClassroom(scene, disk) {
   furniture.put('cushion', 0xea749e, 0, 0.58, 1.25, 3.75, 0.39, 1.49)
   furniture.put('cushion', 0xffb5c3, 0, 1.1, 0.66, 3.75, 1.26, 0.27)
   furniture.finish()
+  // Reuse the toy stars and round rug pieces for the three class games.
+  function marker(color, edge) {
+    const star = new T.Mesh(pieces.star, new T.MeshBasicMaterial({ color }))
+    const rim = new T.Mesh(pieces.star, new T.MeshBasicMaterial({ color: edge }))
+    rim.position.z = -0.07
+    rim.scale.set(1.25, 1.25, 0.6)
+    star.add(rim)
+    star.rotation.x = -0.62
+    scene.add(star)
+    return star
+  }
+  const tagger = marker(0xff204a, 0xffffff)
+  const prizes = starSpots.map(() => marker(0xffef54, 0xde7412))
+  const spot = new T.Mesh(pieces.disc, new T.MeshBasicMaterial({ color: 0xffffff }))
+  const centre = new T.Mesh(pieces.disc, new T.MeshBasicMaterial({ color: 0x008aba }))
+  spot.scale.set(1.04, 0.012, 0.93)
+  centre.scale.set(0.9, 1, 0.86)
+  centre.position.y = 0.6
+  spot.add(centre)
+  scene.add(spot)
+  const lights = Array.from({ length: 16 }, (_, i) => {
+    const lamp = new T.Mesh(pieces.disc, new T.MeshBasicMaterial({ transparent: true, opacity: 0.72 }))
+    const angle = (i * Math.PI) / 8
+    lamp.position.set(3.92 * Math.cos(angle), 0.074, 2 + 1.94 * Math.sin(angle))
+    scene.add(lamp)
+    return lamp
+  })
+  let beat
   const actors = new Map()
   function place(id, kind, x, z, angle, speed, scale, tag, owner, seat, time, dt) {
     let a = actors.get(id)
     if (!a || a.kind !== kind) {
-      if (a) scene.remove(a.model, a.shadow, a.star)
+      if (a) scene.remove(a.model, a.shadow)
       const model = playerToy(kind, id === 'me' || id === 'twin')
       const shadow = disk.clone()
-      const star = new T.Mesh(pieces.star, new T.MeshStandardMaterial({ color: gold, emissive: 0x845113 }))
-      scene.add(model, shadow, star)
-      a = { kind, model, shadow, star, phase: 0 }
+      scene.add(model, shadow)
+      a = { kind, model, shadow, phase: 0 }
       actors.set(id, a)
       model.position.set(x, 0, z)
     }
-    const { model, shadow, star } = a
-    const f = 1 - Math.exp(-dt * 20)
+    const { model, shadow } = a
+    const f = a.seen ? 1 - Math.exp(-dt * 20) : 1
+    a.seen = true
     model.visible = true
     model.position.x += (x - model.position.x) * f
     model.position.z += (z - model.position.z) * f
     a.phase += speed * dt * 3.1
-    const jump = Math.min(0.18, speed * 0.046) * Math.abs(Math.sin(a.phase))
+    const groove = beat && !beat.freeze && speed > 0
+    const jump = groove
+      ? 0.33 * Math.abs(Math.sin(beat.phase * Math.PI))
+      : Math.min(0.18, speed * 0.046) * Math.abs(Math.sin(a.phase))
     model.position.y = seat ? 0.75 : 0.069 + jump
     model.scale.setScalar(scale)
     model.scale.y *= 1 + 0.023 * Math.sin(time * 4) + jump * 0.32
     model.rotation.y += Math.atan2(Math.sin(angle - model.rotation.y), Math.cos(angle - model.rotation.y)) * f
     model.rotation.z = 0.022 * Math.sin(time * 4) + 0.097 * Math.sin(a.phase) * Math.min(speed, 1)
+    if (groove) model.rotation.z = 0.31 * Math.sin(beat.phase * Math.PI)
     if (owner) dress(model, owner)
     if (model.userData.eyes) {
       model.userData.eyes.awake.visible = !seat
@@ -181,28 +214,76 @@ export function makeClassroom(scene, disk) {
     shadow.visible = !seat
     shadow.position.set(model.position.x, 0.082, model.position.z)
     shadow.scale.setScalar(scale)
-    star.visible = tag
-    star.scale.setScalar(0.54)
-    star.position.set(x, 2.05 + 0.12 * Math.sin(time * 6), z)
-    star.rotation.y = time * 2
+    if (tag) {
+      tagger.visible = true
+      tagger.position.set(model.position.x, 2.32 + 0.12 * Math.sin(time * 6), model.position.z)
+      tagger.rotation.z = 0.2 * Math.sin(time * 4)
+    }
+    if (id === 'me') spot.position.set(model.position.x, 0.096, model.position.z)
   }
   return (frame, p, camera, aspect, dt, entering) => {
     if (entering) displayPicture()
-    for (const a of actors.values()) a.model.visible = a.star.visible = a.shadow.visible = false
+    for (const a of actors.values()) {
+      a.seen = !entering && a.model.visible
+      a.model.visible = a.shadow.visible = false
+    }
     const c = p.classroom
     const t = frame.time
     const sitting = !!c.until
-    const seated = sitting ? p : frame.players.find((pl) => pl.classroom?.until)
-    bench.visible = !!seated
+    const room = frame.games?.[c.mode]
+    bench.visible = sitting
+    tagger.visible = false
+    spot.visible = !sitting
+    beat = c.mode === 'dance' && room ? danceBeat(room, t) : null
+    lights.forEach((lamp, i) => {
+      lamp.visible = !!beat
+      if (!beat) return
+      lamp.material.color.setHex(beat.freeze ? 0x92eaff : colors[(i + beat.beat) % colors.length])
+      const size = beat.freeze ? 0.32 : 0.37 + 0.105 * Math.cos(beat.phase * Math.PI * 2 + i)
+      lamp.scale.set(size, 0.008, size)
+    })
+    prizes.forEach((star, i) => {
+      star.visible = c.mode === 'hunt' && !!room && t >= room.ready[i]
+      if (!star.visible) return
+      star.position.set(starSpots[i].x, 0.64 + 0.12 * Math.sin(4 * t + i), starSpots[i].z)
+      star.rotation.z = 0.29 * Math.sin(t * 3 + i)
+      star.scale.setScalar(0.9)
+    })
     classmates.forEach((name, i) => {
-      const r = runner(i, t)
-      place(name, name, r.x, r.z, r.angle, 3, 0.72, !!(c.tags & (1 << i)), null, false, t, dt)
+      const r = room?.bots[i] ?? runner(i, t)
+      place(
+        name,
+        name,
+        r.x,
+        r.z,
+        r.angle,
+        beat?.freeze ? 0 : 3,
+        0.72,
+        room?.it === -1 - i,
+        null,
+        false,
+        t,
+        dt,
+      )
     })
     for (const pl of frame.players) {
-      if (!pl.classroom || (pl.classroom.until && pl !== seated)) continue
+      if (!pl.classroom || pl.classroom.mode !== c.mode || (sitting && pl !== p)) continue
       const { x, z, angle, until } = pl.classroom
       const self = pl.id === p.id
-      place(self ? 'me' : pl.id, pl.character, x, z, angle, pl.speed, 0.79, false, pl, !!until, t, dt)
+      place(
+        self ? 'me' : pl.id,
+        pl.character,
+        x,
+        z,
+        angle,
+        pl.speed,
+        0.79,
+        room?.it === pl.id,
+        pl,
+        !!until,
+        t,
+        dt,
+      )
       const side = until ? 1.5 : x > 4 ? -1.42 : 1.42
       place(
         self ? 'twin' : -pl.id,
@@ -219,7 +300,7 @@ export function makeClassroom(scene, disk) {
         dt,
       )
     }
-    const h = sitting ? Math.max(3, 2.45 / aspect) : Math.max(5.85, Math.min(8.9, 8.75 / aspect))
+    const h = sitting ? Math.max(3, 2.45 / aspect) : Math.max(5.85, Math.min(13.5, 7.1 / aspect))
     const w = h * aspect
     const pan = sitting ? 0 : T.MathUtils.clamp(c.x, Math.min(0, w - 7.5), Math.max(0, 7.5 - w))
     Object.assign(camera, { left: -w, right: w, top: h, bottom: -h })

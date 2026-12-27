@@ -1,6 +1,7 @@
 // The same simulation runs in local practise and in a Cloudflare room.
 import { daylight, schoolDate } from './daylight.js'
-import { markWork, goToSchool, launch, fly, runInClass, moveInClass, schoolStatus } from './attendance.js'
+import { markWork, goToSchool, launch, fly, schoolStatus } from './attendance.js'
+import { runInClass, moveInClass, updateGames } from './classGames.js'
 import { relocate, homes as houses, moveInside, useHome, visitTwin, foods, openFloor } from './house.js'
 import { startOuting, updateOuting } from './outdoors.js'
 import { playActions, playWith } from './play.js'
@@ -143,6 +144,7 @@ export function readInput(data) {
 
 export class Game {
   players = new Map()
+  games = {}
   // Keep the gallery for this visit, even after a walk. A new player who
   // reuses a departed player's slot gets a fresh wall.
   gallery = new WeakMap()
@@ -256,7 +258,7 @@ export class Game {
       // switch toys immediately even when no simulation tick has elapsed.
       const switching = action === 'explore' && input.kind !== player.outing?.kind
       if (!switching && player.until[action] > this.time) return
-      if (action === 'classRun') return runInClass(player)
+      if (action === 'classRun') return runInClass(player, input.kind)
       if (action === 'yard' || action === 'goSchool') {
         if (action === 'yard' && !player.classroom) return
         if (player.inside) this.leaveCottage(player)
@@ -361,6 +363,7 @@ export class Game {
       follow(p, dt)
     }
 
+    updateGames(this.games, [...this.players.values()], this.time, dt)
     this.villagers.forEach((v, i) => {
       v.happy = Math.max(0, v.happy - dt)
       const wasScared = v.scared
@@ -401,6 +404,7 @@ export class Game {
   frame() {
     return {
       time: this.time,
+      games: this.games,
       players: [...this.players.values()],
       villagers: this.villagers,
       events: this.events.splice(0),
@@ -412,10 +416,13 @@ export class Game {
 export function privateFrame(frame, viewer) {
   const me = frame.players.find((p) => p.id === viewer)
   const atHome = me?.inside
+  const mode = me?.classroom?.mode
   return {
     ...frame,
+    games: mode ? { [mode]: frame.games[mode] } : undefined,
     players: frame.players.map((p) =>
-      p.id !== viewer && (p.inside || atHome || !!p.classroom !== !!me?.classroom)
+      p.id !== viewer &&
+      (p.inside || atHome || !!p.classroom !== !!me?.classroom || p.classroom?.mode !== mode)
         ? { id: p.id, inside: p.inside || !!p.classroom, displayName: p.displayName }
         : p,
     ),

@@ -1297,8 +1297,12 @@ dialog:has(#lessons) #close {
   white-space: normal;
   line-height: 1.02;
 }
+#lessons:has(.subjects) {
+  gap: 10px;
+}
 #content .subjects button {
-  height: 66px;
+  height: 59px;
+  font-size: clamp(17px, 2.3vw, 22px);
   display: grid;
   grid-template-columns: auto auto;
   gap: 0 0.33em;
@@ -1368,6 +1372,21 @@ dialog:has(#lessons) #close {
   padding: 0.13em 0.32em;
   border: 4px solid;
 }
+#honours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  justify-content: center;
+}
+#honours span {
+  padding: 0.2em 0.65em;
+  border-radius: 14px;
+  background: #ffeeb1;
+}
+#honours b {
+  color: #b81451;
+  font-family: var(--display);
+}
 #certificate strong {
   font: inherit;
   color: #ae2862;
@@ -1391,11 +1410,17 @@ dialog:has(#lessons) #close {
   #content .subjects button {
     display: flex;
     flex-direction: column;
-    height: 85px;
-    gap: 3px;
+    height: 81px;
+    border-radius: 23px;
+    gap: 2px;
+    padding: 0 2px;
+    font-size: clamp(15px, 4vw, 19px);
   }
-  #content .answers button {
+  #content .answers:not(.subjects) button {
     font-size: clamp(16px, 4.59vw, 20px);
+  }
+  #lessons .subjects .grade {
+    font-size: 16px;
   }
   .question {
     flex-direction: column;
@@ -1414,6 +1439,12 @@ dialog:has(#lessons) #close {
   }
   #content .classLinks button svg {
     display: none;
+  }
+}
+@media (max-width: 360px) {
+  #content .subjects button {
+    font-size: 14px;
+    height: 74px;
   }
 }
 @media (max-height: 500px) {
@@ -1470,6 +1501,23 @@ dialog:has(#lessons) #close {
   :is(#labels, #actions, #schoolDay, .meter, #code, #mode, #trail, #playroom, #toys) {
   display: none;
 }
+#hud[data-school='running'] #classStatus {
+  white-space: pre-line;
+  line-height: 1.12;
+  max-width: 46%;
+  font-size: clamp(16px, 1.8vw, 23px);
+  transition: background-color 0.15s;
+}
+#classStatus[data-cue='it'] {
+  background: #ffb6cc;
+}
+#classStatus[data-cue='run'],
+#classStatus[data-cue='dance'] {
+  background: #aeffd7;
+}
+#classStatus[data-cue='freeze'] {
+  background: #a7eaff;
+}
 #hud[data-school='running'] #use {
   left: 50%;
   bottom: max(22px, var(--gap));
@@ -1488,10 +1536,6 @@ dialog:has(#lessons) #close {
 #register.present {
   background: #bbf6d5;
   color: #226651;
-}
-#content .activities button {
-  font-size: clamp(16px, 2.4vw, 22px);
-  height: 46px;
 }
 #artDesk {
   width: 100%;
@@ -1567,22 +1611,18 @@ dialog:has(#lessons) #close {
     top: 105px;
     width: 62%;
   }
+  #hud[data-school='running'] #classStatus {
+    max-width: 80%;
+    width: max-content;
+  }
   #hud[data-school='running'] #tip {
-    top: 28%;
+    top: 24%;
   }
   #content #bells button {
     font-size: 16px;
     flex-direction: column;
     gap: 1px;
     height: 60px;
-  }
-  #content .activities button {
-    height: 59px;
-    flex-direction: column;
-    gap: 0;
-  }
-  #content .activities svg {
-    width: 1.55em;
   }
   #content #artDesk .classLinks button {
     font-size: 15px;
@@ -1602,7 +1642,17 @@ dialog:has(#lessons) #close {
     top: 14px;
   }
   #hud[data-school='running'] #tip {
-    top: 21%;
+    top: 22%;
+    font-size: 15px;
+  }
+  #hud[data-school='running'] #classStatus {
+    font-size: 15px;
+    max-width: 45%;
+    padding: 0.32em 0.7em;
+  }
+  #lessons:has(.subjects),
+  #lessons .subjects {
+    gap: 7px;
   }
   #schoolDay {
     font-size: 0.88em;
@@ -1613,10 +1663,6 @@ dialog:has(#lessons) #close {
   #hud .stats button {
     padding-top: 0.23em;
     padding-bottom: 0.23em;
-  }
-  #content .activities button {
-    height: 33px;
-    font-size: 16px;
   }
   #paper {
     max-height: 34vh;

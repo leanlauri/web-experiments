@@ -1,5 +1,6 @@
 import { icon } from './icons.js'
 import { play } from './sound.js'
+import { saveGrade, schoolKey, tunes } from './schoolwork.js'
 
 const $ = (selector) => document.querySelector(selector)
 export const paintingKey = 'buttie-class-art'
@@ -20,7 +21,7 @@ export function artDesk(sheet, report, work) {
     <button class="gold" id="saveArt">Save picture</button>
     <button class="cream" id="report">Subjects</button>
     </div>
-    <p id="artHint" role="status">Draw or stamp a picture for the classroom wall.</p>
+    <p id="artHint" role="status">Use 3 colours and save your picture for an A+!</p>
   </div>`,
   )
   const canvas = $('#paper')
@@ -47,7 +48,7 @@ export function artDesk(sheet, report, work) {
   }
   function done() {
     work('art')
-    $('#artHint').textContent = 'Lovely! Save your picture to hang it in class.'
+    $('#artHint').textContent = 'Save a picture with 3 colours for an A+!'
   }
   for (const button of document.querySelectorAll('[data-ink]')) {
     button.onclick = () => {
@@ -104,7 +105,8 @@ export function artDesk(sheet, report, work) {
     ctx.strokeStyle = paints[ink]
     ctx.lineWidth = 9
     ctx.stroke()
-    ctx.fillStyle = ctx.strokeStyle = ink === 5 ? 'white' : paints[5]
+    // The smile is a separate colour so it doesn't count as a second paint.
+    ctx.fillStyle = ctx.strokeStyle = ink === 5 ? 'white' : '#391730'
     for (const x of [-14, 14]) {
       ctx.beginPath()
       ctx.ellipse(x, -4, 4, 6, 0, 0, 2 * Math.PI)
@@ -125,31 +127,38 @@ export function artDesk(sheet, report, work) {
     ctx.clearRect(0, 0, 760, 266)
   }
   $('#saveArt').onclick = () => {
-    if (!ctx.getImageData(0, 0, 760, 266).data.some((v, i) => i % 4 === 3 && v)) {
+    // Count the paints still visible after undoing, clearing or reopening a picture.
+    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data
+    const palette = new Set(paints.map((hex) => parseInt(hex.slice(1), 16)))
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (pixels[i + 3] === 255) palette.delete((pixels[i] << 16) | (pixels[i + 1] << 8) | pixels[i + 2])
+    }
+    const used = paints.length - palette.size
+    if (!used) {
       $('#artHint').textContent = 'Add a little colour first!'
       return
     }
     localStorage.setItem(paintingKey, canvas.toDataURL())
-    play('made')
-    $('#artHint').textContent = 'Picture saved! Find it by the classroom window.'
+    if (used >= 3) saveGrade('art')
+    play(used >= 3 ? 'awaken' : 'made')
+    $('#artHint').textContent =
+      used >= 3
+        ? 'Picture saved! Art A+ · See it by the classroom window!'
+        : 'Picture saved! ' + used + ' / 3 colours for an A+'
   }
   $('#report').onclick = report
 }
 
 const bells = ['apple', 'star', 'trees', 'butterfly']
-const tunes = [
-  [0, 1, 2],
-  [3, 2, 1, 0],
-  [0, 2, 1, 3, 2],
-  [0, 0, 2, 2, 3, 3, 2],
-]
 export function musicDesk(sheet, report, work) {
-  let round = 0,
+  const key = schoolKey + '-tunes'
+  const saved = Number(localStorage.getItem(key))
+  let round = Number.isInteger(saved) && saved > 0 && saved < tunes.length ? saved : 0,
     step = 0
   function newTune() {
-    const tune = tunes[round % tunes.length]
+    const tune = tunes[round]
     sheet(
-      'Music · Tune ' + (round + 1),
+      'Music · Tune ' + (round + 1) + ' of ' + tunes.length,
       `
       <div id="melody">${tune.map((n) => '<span>' + icon(bells[n]) + '</span>').join('')}</div>
       <div id="bells">${bells.map((name, i) => `<button class="${['pink', 'gold', 'green', 'blue'][i]}" data-note="${i}" data-icon="${name}">${['Do', 'Re', 'Mi', 'Sol'][i]}</button>`).join('')}</div>
@@ -182,10 +191,16 @@ export function musicDesk(sheet, report, work) {
         notes[step++].classList.add('sung')
         $('#hint').textContent = 'Keep going!'
         if (step === tune.length) {
-          $('#hint').textContent = 'Perfect tune!'
-          $('#listen').textContent = 'Next tune'
+          const final = round + 1 === tunes.length
+          if (final) {
+            saveGrade('music')
+            play('awaken')
+          }
+          localStorage.setItem(key, String((round + 1) % tunes.length))
+          $('#hint').textContent = final ? 'Perfect tune! Music A+!' : 'Perfect tune!'
+          $('#listen').textContent = final ? 'Play again' : 'Next tune'
           $('#listen').onclick = () => {
-            round++
+            round = (round + 1) % tunes.length
             step = 0
             newTune()
           }

@@ -1,6 +1,7 @@
 import './style.css'
 import { daylight } from './daylight.js'
-import { schoolStatus, schoolYaw, classmates } from './attendance.js'
+import { schoolStatus, schoolYaw } from './attendance.js'
+import { classMessage } from './classHud.js'
 import { trails, outside } from './trails.js'
 import { startLessons } from './lessons.js'
 import { surroundings, activity } from './outdoors.js'
@@ -120,7 +121,7 @@ function help() {
     <p>Follow a path between cottages or pick a Forest walk. Use the gold button to play with the things around you. Walk up to a tree or a trail sign to discover more.</p>
     <p>Monday to Friday is school time! Tap the day or press L to have breakfast with Butko. Choose Skip school after breakfast and the slingshot sends you both to school for a six-second time out!</p>
     <p>Before sunset, try one question, make art, play music or run with the class. Remote learning in your playroom counts too. Miss the last bell and the slingshot comes for you. Weekends are free!</p>
-    <p>Follow the yellow signs to Forest School. Get every question right in Maths, Reading and Nature to earn three A+ grades. Try again with Butko if you get stuck! White dots are other players.</p>
+    <p>Follow the yellow signs to Forest School. Earn any three A+ grades for your certificate! Try Maths, Reading, Nature, Art or Music. You can also play Class tag, Star hunt and Freeze dance with the whole class. Your plush has a white ring.</p>
     <p>Tap My door to find your cottage. Pick a snack at the table, or take a bath to freshen up.</p>
     <p>At night, go inside your cottage and choose Sleep until morning. Move or press Wake up to get up early. By day, take a short nap beside the bed.</p>
     <p>Butko follows you and copies you! Meet Butko to think of a craft, pass a ball or sit quietly.</p>
@@ -298,10 +299,10 @@ function forestMenu(p, more = false) {
 function pupil() {
   return session?.frame?.players.find((p) => p.id === session.id)
 }
-function travel(action) {
+function travel(action, kind) {
   if (dialog.open) close()
   clearInput()
-  send(action)
+  send(action, { kind })
 }
 function timetable() {
   const p = pupil()
@@ -365,7 +366,7 @@ function study(p, remote = false) {
       send('work', { kind })
       register()
     },
-    run: () => travel('classRun'),
+    run: (mode) => travel('classRun', mode),
     name: p.displayName,
     cheer: () => {
       session.cheer = performance.now()
@@ -968,7 +969,9 @@ function loop(s, now) {
       yaw = state === 'running' ? 0 : schoolYaw
       pitch = 0
       if (state === 'timeout') play('bell')
-      if (state === 'running') tip('Run up to your classmates to tag them!', 2400)
+      delete $('#classStatus').dataset.cue
+      s.cues = {}
+      if (s.school === 'running') tip('', 0)
       if (state === 'sling') tip('', 0)
     }
     s.school = state
@@ -977,19 +980,14 @@ function loop(s, now) {
   }
   if (state) {
     const c = p.classroom
-    const left = classmates.filter((_, i) => !(c?.tags & (1 << i)))
+    const panel = $('#classStatus')
     const message =
       state === 'sling'
         ? 'You’re late! School slingshot!'
         : state === 'timeout'
           ? 'Time out · ' + Math.ceil(c.until - frame.time) + 's · Breathe with Butko'
-          : left.length
-            ? 'Class tag · ' + (3 - left.length) + '/3 · ' + left.join(' + ')
-            : '3/3 · Everyone tagged!'
-    if ($('#classStatus').textContent !== message) {
-      $('#classStatus').textContent = message
-      if (state === 'running') play(left.length ? 'pass' : 'made')
-    }
+          : classMessage(frame, p, s.cues, tip, panel)
+    if (panel.textContent !== message) panel.textContent = message
   }
   const action = p.classroom ? { action: 'lessons', label: 'Lessons' } : interaction(p, p.twin, frame.time)
   $('#trail').hidden = p.inside || !!state

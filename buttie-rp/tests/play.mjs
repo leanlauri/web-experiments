@@ -94,8 +94,7 @@ try {
   assert.equal(await a.locator('#hud').isHidden(), true)
   await a.waitForSelector('#titles[data-scene=school]')
   const dialogue = [
-    ['Butty', "Where's my owner?"],
-    ['Butko', 'Where are they and where and when are they going to come?'],
+    ['Butty', "Where's my owner and when are they going to come?"],
     ['Butty & Butko', "We're alive. We're free to do what we want."],
   ]
   for (const [speaker, words] of dialogue) {
@@ -110,7 +109,7 @@ try {
     await a.evaluate(() => window.lines),
     dialogue.map(([, text]) => [text, text]),
   )
-  console.log('All three slow voices finished before their captions changed')
+  console.log('Both slow voices finished before their captions changed')
   assert.equal(await a.textContent('#credit'), 'a game by Olivia Auronen')
   await a.waitForSelector('#titles', { state: 'hidden' })
   await a.waitForSelector('#world[aria-label="Playing as William"]')
@@ -346,12 +345,12 @@ try {
   assert.equal(await b.locator('.grade').count(), 3)
   await b.click('#replay')
   console.log('Shared picnic, schoolwork, hints, saved A+ grades and certificate passed')
-  await b.locator('#speech', { hasText: "Where's my owner?" }).waitFor()
+  await b.locator('#speech', { hasText: "Where's my owner and when are they going to come?" }).waitFor()
   await b.keyboard.down('s')
   await online(a, 2)
   await a.keyboard.press('f')
   await a.locator('#tip', { hasText: 'Toot' }).waitFor()
-  await b.locator('#speech', { hasText: 'Where are they' }).waitFor()
+  await b.locator('#speech', { hasText: "We're alive." }).waitFor()
   await b.keyboard.up('s')
   await b.keyboard.press('Escape')
   await schoolDoor.waitFor()

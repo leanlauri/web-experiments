@@ -15,7 +15,7 @@ export async function slowVoices(page) {
       getVoices: () => [{ lang: 'en-US', name: 'Example', localService: true }],
       speak(utterance) {
         this.speaking = true
-        const delay = [2650, 6100, 4400][window.lines.length]
+        const delay = [6100, 4400][window.lines.length]
         this.timer = setTimeout(() => {
           window.lines.push([
             utterance.text,

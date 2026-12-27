@@ -4,7 +4,7 @@ import { loadToys, playerToy, villager, swirl, ball, dress } from './toys.js'
 import { school } from './trails.js'
 import { schoolYaw, pullTime, flightTime } from './attendance.js'
 import { schoolExpress, makeClassroom } from './classroom.js'
-import { schoolLines } from './schoolStory.js'
+import { wakeAt } from './schoolStory.js'
 import { makeTitles, makeSchoolStory } from './titles.js'
 import { nightSky } from './night.js'
 import { forest } from './forest.js'
@@ -241,7 +241,7 @@ export async function buildView(canvas) {
     resize()
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches
     const age = (now - cheer) / 1000
-    const t = age >= 0 && age < 2.1 ? schoolLines[2].start + age : 12 + now / 1000
+    const t = age >= 0 && age < 2.1 ? wakeAt + 0.45 + age : 12 + now / 1000
     const available = Math.max(0.35, 1 - panelHeight / innerHeight - 0.05)
     camera.setViewOffset(
       innerWidth,

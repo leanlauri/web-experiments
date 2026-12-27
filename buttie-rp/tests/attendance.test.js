@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { Game, privateFrame, step } from '../src/village.js'
 import { atSchool, trails } from '../src/trails.js'
 import { schoolDate } from '../src/daylight.js'
-import { runner, schoolStatus } from '../src/attendance.js'
+import { schoolStatus } from '../src/attendance.js'
+import { runner } from '../src/classGames.js'
 
 function act(game, p, action, kind) {
   game.input(p.id, { dx: 0, dz: 0, action, kind })
@@ -215,7 +216,7 @@ test('Class tag uses shared positions, hides private activities and marks only a
   Object.assign(a.classroom, { x: r.x, z: r.z })
   game.input(a.id, { dx: 1, dz: 0 })
   game.tick()
-  assert.equal(a.classroom.tags, 1)
+  assert.equal(a.classroom.score, 1)
   assert.equal(a.attended, 0)
   assert.equal(b.attended, undefined)
   const frame = game.frame()
