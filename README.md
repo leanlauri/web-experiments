@@ -6,6 +6,27 @@ are built with Vite. The others are served as static HTML.
 [Buttie RP](buttie-rp/README.md) includes a Cloudflare multiplayer Worker.
 The static build supports Local Practise on its own.
 
+## Public site
+
+[Web Experiments](https://webexperiments.createdinformed.com/) uses the GitHub
+Pages workflow on pushes to `main`. The Cloudflare Worker in `scripts/pages.mjs`
+serves the published Pages files on the custom domain. The more specific routes
+for Axolotl Olivia and Buttie RP still go to their own multiplayer Workers.
+
+Update `index.html` and add a matching symbol to `catalog/icons.svg` for new
+projects. Use the D-pad, left stick or arrow keys to select a project and A,
+cross or Enter to open it. Move up from the top row to switch collections.
+
+Run `node --test scripts/pages.test.mjs` to check the proxy. Only changes to the
+Worker or its routes need a separate deployment. From the repository root with
+an authenticated Wrangler installation, run the following after pushing.
+
+```sh
+npx wrangler deploy --config wrangler.jsonc
+```
+
+Check the public root, project links and both multiplayer routes after deployment.
+
 ## Local server deployment
 
 This machine uses Debian's Nginx service on port 80, with `/var/www/html` as

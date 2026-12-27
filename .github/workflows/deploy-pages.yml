@@ -59,6 +59,7 @@ jobs:
           site="${RUNNER_TEMP}/pages-site"
           mkdir -p "$site"
           cp index.html "$site/index.html"
+          cp -R catalog "$site/"
 
           for project_path in */; do
             project="${project_path%/}"

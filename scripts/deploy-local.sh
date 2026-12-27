@@ -5,6 +5,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 staging=$(mktemp -d)
 trap 'rm -rf "$staging"' EXIT
 cp index.html "$staging/"
+cp -R catalog "$staging/"
 for project_path in */; do
   project=${project_path%/}
   if [[ -f "$project/package.json" ]]; then

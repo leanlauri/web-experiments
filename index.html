@@ -1,75 +1,66 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="web">
   <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Web Experiments</title>
-    <style>
-      :root {
-        color-scheme: light dark;
-        font-family: system-ui, sans-serif;
-      }
-
-      body {
-        box-sizing: border-box;
-        max-width: 52rem;
-        min-height: 100vh;
-        margin: 0 auto;
-        padding: 3rem 1.25rem;
-      }
-
-      h1 {
-        margin-top: 0;
-      }
-
-      ul {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-        gap: 0.75rem;
-        padding: 0;
-        list-style: none;
-      }
-
-      a {
-        display: block;
-        padding: 1rem;
-        border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
-        border-radius: 0.75rem;
-        color: inherit;
-        font-weight: 600;
-        text-decoration: none;
-      }
-
-      a:hover,
-      a:focus-visible {
-        background: color-mix(in srgb, currentColor 8%, transparent);
-      }
-    </style>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Created Informed Web Experiments</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="./catalog/style.css">
+    <script defer src="./catalog/controls.js"></script>
   </head>
   <body>
+    <header>
+      <div class="brand">
+        <svg aria-hidden="true" viewBox="0 0 24 16" fill="currentColor">
+          <path d="M4 1h5v2h6V1h5v2h2v3h1v4h1v5h-5v-2h-2v-2H7v2H5v2H0v-5h1V6h1V3h2Z"/>
+          <path fill="#101923" d="M5 4h2v2h2v2H7v2H5V8H3V6h2zm10 3h2v2h-2zm3-3h2v2h-2z"/>
+        </svg>
+        <span>Created Informed</span>
+      </div>
+      <a href="https://experiments.createdinformed.com/">Experiments
+        <svg aria-hidden="true" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 15 15 3M4 3h11v11"/>
+        </svg>
+      </a>
+    </header>
     <main>
       <h1>Web Experiments</h1>
+      <div class="legend">
+        <span class="count">20 projects</span>
+        <span class="hint" aria-label="Move with the D-pad or left stick. Open with A or cross.">
+          <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor">
+            <path d="M7 1h6v6h6v6h-6v6H7v-6H1V7h6Z"/>
+            <circle cx="10" cy="10" r="2" fill="#101923"/>
+          </svg>
+          Move
+          <svg aria-hidden="true" viewBox="0 0 50 20" fill="none" stroke="currentColor" stroke-width="1.6">
+            <circle cx="10" cy="10" r="9"/><circle cx="40" cy="10" r="9"/>
+            <path d="m6 15 4-10 4 10m-7-3h6m14-8-4 12m13-10 8 8m-8 0 8-8"/>
+          </svg>
+          Open
+        </span>
+      </div>
       <ul>
-        <li><a href="./ants/">Ants</a></li>
-        <li><a href="./axolotl-olivia/">Axolotl Olivia</a></li>
-        <li><a href="./beegame/">Bee Game</a></li>
-        <li><a href="./buttie-rp/">Buttie RP</a></li>
-        <li><a href="./castle-game/">Castle Game</a></li>
-        <li><a href="./first/">First</a></li>
-        <li><a href="./flyer/">Flyer</a></li>
-        <li><a href="./jewelthief/">Jewel Thief</a></li>
-        <li><a href="./linusgame/">Linus Game</a></li>
-        <li><a href="./oliviaforest/">Olivia Forest</a></li>
-        <li><a href="./peerliointegration/">Peerlio Integration</a></li>
-        <li><a href="./primeempire/">Prime Empire</a></li>
-        <li><a href="./robot/">Robot</a></li>
-        <li><a href="./rratedsheepgame/">R-rated Sheep Game</a></li>
-        <li><a href="./sandcastle/">Sandcastle</a></li>
-        <li><a href="./sheep/">Sheep</a></li>
-        <li><a href="./second/">Second</a></li>
-        <li><a href="./snakemountains/">Snake Mountains</a></li>
-        <li><a href="./tapgame/">Tap Game</a></li>
-        <li><a href="./worldeater/">World Eater</a></li>
+        <li><a href="./ants/"><svg aria-hidden="true"><use href="./catalog/icons.svg#ants"/></svg>Ants</a></li>
+        <li><a href="./axolotl-olivia/"><svg aria-hidden="true"><use href="./catalog/icons.svg#axolotl-olivia"/></svg>Axolotl Olivia</a></li>
+        <li><a href="./beegame/"><svg aria-hidden="true"><use href="./catalog/icons.svg#beegame"/></svg>Bee Game</a></li>
+        <li><a href="./buttie-rp/"><svg aria-hidden="true"><use href="./catalog/icons.svg#buttie-rp"/></svg>Buttie RP</a></li>
+        <li><a href="./castle-game/"><svg aria-hidden="true"><use href="./catalog/icons.svg#castle-game"/></svg>Castle Game</a></li>
+        <li><a href="./first/"><svg aria-hidden="true"><use href="./catalog/icons.svg#first"/></svg>First</a></li>
+        <li><a href="./flyer/"><svg aria-hidden="true"><use href="./catalog/icons.svg#flyer"/></svg>Flyer</a></li>
+        <li><a href="./jewelthief/"><svg aria-hidden="true"><use href="./catalog/icons.svg#jewelthief"/></svg>Jewel Thief</a></li>
+        <li><a href="./linusgame/"><svg aria-hidden="true"><use href="./catalog/icons.svg#linusgame"/></svg>Linus Game</a></li>
+        <li><a href="./oliviaforest/"><svg aria-hidden="true"><use href="./catalog/icons.svg#oliviaforest"/></svg>Olivia Forest</a></li>
+        <li><a href="./peerliointegration/"><svg aria-hidden="true"><use href="./catalog/icons.svg#peerliointegration"/></svg>Peerlio Integration</a></li>
+        <li><a href="./primeempire/"><svg aria-hidden="true"><use href="./catalog/icons.svg#primeempire"/></svg>Prime Empire</a></li>
+        <li><a href="./robot/"><svg aria-hidden="true"><use href="./catalog/icons.svg#robot"/></svg>Robot</a></li>
+        <li><a href="./rratedsheepgame/"><svg aria-hidden="true"><use href="./catalog/icons.svg#rratedsheepgame"/></svg>R-rated Sheep Game</a></li>
+        <li><a href="./sandcastle/"><svg aria-hidden="true"><use href="./catalog/icons.svg#sandcastle"/></svg>Sandcastle</a></li>
+        <li><a href="./sheep/"><svg aria-hidden="true"><use href="./catalog/icons.svg#sheep"/></svg>Sheep</a></li>
+        <li><a href="./second/"><svg aria-hidden="true"><use href="./catalog/icons.svg#second"/></svg>Second</a></li>
+        <li><a href="./snakemountains/"><svg aria-hidden="true"><use href="./catalog/icons.svg#snakemountains"/></svg>Snake Mountains</a></li>
+        <li><a href="./tapgame/"><svg aria-hidden="true"><use href="./catalog/icons.svg#tapgame"/></svg>Tap Game</a></li>
+        <li><a href="./worldeater/"><svg aria-hidden="true"><use href="./catalog/icons.svg#worldeater"/></svg>World Eater</a></li>
       </ul>
     </main>
   </body>
