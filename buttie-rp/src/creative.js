@@ -1,3 +1,4 @@
+import { t } from './language.js'
 import { paints, subjects, portrait, postcard, classWall } from './portraits.js'
 import { twinOf, toyName } from './family.js'
 import { icon } from './icons.js'
@@ -56,7 +57,7 @@ export function artDesk(sheet, report, work, group, absent) {
   }
   function done() {
     work('art')
-    $('#artHint').textContent = 'Save a picture with 3 colours for an A+!'
+    $('#artHint').textContent = t('Save a picture with 3 colours for an A+!')
   }
   for (const button of document.querySelectorAll('[data-ink]')) {
     button.onclick = () => {
@@ -98,7 +99,8 @@ export function artDesk(sheet, report, work, group, absent) {
       paper.height = 144
       classWall(paper, card, index)
       b.append(paper, (card.id ? '★ ' : '') + toyName(card.artist))
-      b.title = paper.getAttribute('aria-label')
+      b.title = t(paper.getAttribute('aria-label'))
+      paper.setAttribute('aria-label', b.title)
       b.onclick = () => {
         edit()
         const n = stamps++ % 5
@@ -139,11 +141,11 @@ export function artDesk(sheet, report, work, group, absent) {
     $('#shareArt').onclick = () => {
       const pixels = postcard(canvas)
       if (!/[1-7]/.test(pixels)) {
-        $('#artHint').textContent = 'Paint something first!'
+        $('#artHint').textContent = t('Paint something first!')
         return
       }
       group.send('artBoard', { kind: 'picture', pixels })
-      $('#artHint').textContent = 'Sharing with this class until you leave Art.'
+      $('#artHint').textContent = t('Sharing with this class until you leave Art.')
     }
   function draw(event, dot = false) {
     if (stroke !== event.pointerId) return
@@ -223,16 +225,17 @@ export function artDesk(sheet, report, work, group, absent) {
     }
     const used = paints.length - palette.size
     if (!used && !pixels.some((v, i) => i % 4 === 3 && v > 0)) {
-      $('#artHint').textContent = 'Add a little colour first!'
+      $('#artHint').textContent = t('Add a little colour first!')
       return
     }
     localStorage.setItem(paintingKey, canvas.toDataURL())
     if (used >= 3) saveGrade('art')
     play(used >= 3 ? 'awaken' : 'made')
-    $('#artHint').textContent =
+    $('#artHint').textContent = t(
       used >= 3
         ? 'Picture saved! Art A+ · See it by the classroom window!'
-        : 'Picture saved! ' + used + ' / 3 colours for an A+'
+        : 'Picture saved! ' + used + ' / 3 colours for an A+',
+    )
   }
   $('#report').onclick = report
   return () => {
@@ -276,12 +279,12 @@ export function musicDesk(sheet, report, work) {
         const n = Number(button.dataset.note)
         play('note' + n)
         if (n !== tune[step]) {
-          $('#hint').textContent = 'Try the next picture!'
+          $('#hint').textContent = t('Try the next picture!')
           return
         }
         work('music')
         notes[step++].classList.add('sung')
-        $('#hint').textContent = 'Keep going!'
+        $('#hint').textContent = t('Keep going!')
         if (step === tune.length) {
           const final = round + 1 === tunes.length
           if (final) {
@@ -289,8 +292,8 @@ export function musicDesk(sheet, report, work) {
             play('awaken')
           }
           localStorage.setItem(key, String((round + 1) % tunes.length))
-          $('#hint').textContent = final ? 'Perfect tune! Music A+!' : 'Perfect tune!'
-          $('#listen').textContent = final ? 'Play again' : 'Next tune'
+          $('#hint').textContent = t(final ? 'Perfect tune! Music A+!' : 'Perfect tune!')
+          $('#listen').textContent = t(final ? 'Play again' : 'Next tune')
           $('#listen').onclick = () => {
             round = (round + 1) % tunes.length
             step = 0

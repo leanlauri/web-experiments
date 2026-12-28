@@ -1,3 +1,4 @@
+import { t as localText } from './language.js'
 import {
   twinOf,
   twinName,
@@ -367,7 +368,7 @@ export async function buildView(canvas) {
       actor.model = model
     } else actor = addActor(player.id, model)
     actor.character = player.character
-    if (self && player.id > 0) canvas.setAttribute('aria-label', 'Playing as ' + player.character)
+    if (self && player.id > 0) canvas.setAttribute('aria-label', localText('Playing as ' + player.character))
     return actor
   }
 
@@ -898,7 +899,7 @@ export async function buildView(canvas) {
           (camera.position.x - hx) * Math.sin(door.angle) + (camera.position.z - hz) * Math.cos(door.angle)
         spot.project(camera)
         const nearby = range < 6
-        const title = resident ? resident.name + '’s house' : occupant ? homeLabel(occupant) : ''
+        const title = resident ? localText(resident.name + '’s house') : occupant ? homeLabel(occupant) : ''
         const size = resident
           ? T.MathUtils.clamp(innerWidth * 0.018, 18, 29)
           : T.MathUtils.clamp(innerWidth * 0.0142, 15, 23)

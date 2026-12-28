@@ -1,3 +1,4 @@
+import { t } from './language.js'
 import { icon } from './icons.js'
 import { activities, saveGrade } from './schoolwork.js'
 import { play } from './sound.js'
@@ -28,7 +29,7 @@ export function fridayDesk(id, sheet, back, attend, cheer) {
     saveGrade(id)
     cheer()
     play('awaken')
-    $('#fridayHint').textContent = name + ' A+! Well done!'
+    $('#fridayHint').textContent = t(name + ' A+! Well done!')
     $('#again').hidden = false
     $('#again').focus()
   }
@@ -50,7 +51,7 @@ function twinPairs(show, attend, finish) {
     const card = cards[i]
     card.className = open ? 'cream' : 'blue'
     card.innerHTML = open ? icon(deck[i]) : '?'
-    card.setAttribute('aria-label', 'Card ' + (i + 1) + (open ? ', ' + deck[i] : ''))
+    card.setAttribute('aria-label', t('Card ' + (i + 1) + (open ? ', ' + deck[i] : '')))
   }
   cards.forEach((card, i) => {
     card.onclick = () => {
@@ -67,7 +68,7 @@ function twinPairs(show, attend, finish) {
       if (deck[other] !== deck[i]) {
         play('pass')
         waiting = true
-        hint.textContent = 'Try again! You’ve found ' + matches + ' of 4 pairs.'
+        hint.textContent = t('Try again! You’ve found ' + matches + ' of 4 pairs.')
         setTimeout(() => {
           turn(i, false)
           turn(other, false)
@@ -81,7 +82,7 @@ function twinPairs(show, attend, finish) {
       }
       matches++
       if (matches === 4) return finish()
-      hint.textContent = 'Twins! You’ve found ' + matches + ' of 4 pairs.'
+      hint.textContent = t('Twins! You’ve found ' + matches + ' of 4 pairs.')
       play('made')
     }
   })
@@ -127,8 +128,8 @@ function cupcakeClub(show, attend, finish) {
       const { icing, icon } = button.dataset
       button.setAttribute('aria-pressed', icing ? icing === colour : icon === treat)
     }
-    hint.textContent = `${orders[served]} wants ${colours[served]} icing and a ${treats[served]}!`
-    serve.textContent = 'Serve cupcake ' + (served + 1) + ' of 3'
+    hint.textContent = t(`${orders[served]} wants ${colours[served]} icing and a ${treats[served]}!`)
+    serve.textContent = t('Serve cupcake ' + (served + 1) + ' of 3')
   }
   for (const button of bakery.querySelectorAll('button')) {
     button.onclick = () => {
@@ -140,14 +141,14 @@ function cupcakeClub(show, attend, finish) {
   }
   serve.onclick = () => {
     if (!colour || !treat) {
-      hint.textContent = 'Choose an icing and a topping first!'
+      hint.textContent = t('Choose an icing and a topping first!')
       return
     }
     attend('cakes')
     if (colour !== colours[served] || treat !== treats[served]) {
       play('pass')
       const fix = colour !== colours[served] ? colours[served] + ' icing' : 'a ' + treats[served]
-      hint.textContent = 'Nearly! Try ' + fix + ' for ' + orders[served] + '.'
+      hint.textContent = t('Nearly! Try ' + fix + ' for ' + orders[served] + '.')
       return
     }
     served++

@@ -1,3 +1,4 @@
+import { t, speechLanguage } from './language.js'
 let engine
 export let muted = localStorage.getItem('buttie-muted') === 'yes'
 export function toggleMute() {
@@ -112,16 +113,16 @@ export function play(name) {
   else note(430, 620, 0.13)
 }
 
-// Use the device's English voices. An unavailable voice or a rejected
+// Use a matching voice on the device. An unavailable voice or a rejected
 // request leaves the story on its normal caption schedule.
 let speaking
 export function speakLine({ speaker, text }) {
   if (muted || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return
   const voices = window.speechSynthesis
     .getVoices()
-    .filter((v) => v.localService && /^en(-|_|$)/i.test(v.lang))
+    .filter((v) => v.localService && v.lang.toLowerCase().split(/[-_]/)[0] === speechLanguage())
   if (!voices.length) return
-  const speech = new SpeechSynthesisUtterance(text)
+  const speech = new SpeechSynthesisUtterance(t(text))
   const first = voices.find((v) => /Samantha|Karen|Ava/.test(v.name)) || voices[0]
   const second = voices.find((v) => /Daniel|Alex|Eddy/.test(v.name)) || voices[1] || first
   speech.voice = speaker === 'Butko' ? second : first

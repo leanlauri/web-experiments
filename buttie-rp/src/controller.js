@@ -1,3 +1,4 @@
+import { t } from './language.js'
 import { roomAlphabet } from './village.js'
 import { createGamepad, idle } from './gamepad.js'
 
@@ -15,15 +16,20 @@ let labels,
   lastTime = 0
 export let controls = idle
 
+function updateShortcuts() {
+  for (const { key, action, original } of shortcuts) key.textContent = labels?.[action] ?? t(original)
+}
+window.addEventListener('buttie-language', updateShortcuts)
+
 function device(next) {
   if (labels === next) return
   labels = next
   document.body.classList.toggle('using-pad', !!labels)
-  for (const { key, action, original } of shortcuts) key.textContent = labels?.[action] ?? original
+  updateShortcuts()
   for (const key of document.querySelectorAll('[data-pad]')) key.textContent = labels?.[key.dataset.pad] ?? ''
   const input = $('#content input')
   if (input) input.inputMode = labels ? 'none' : 'text'
-  if ($('#erase')) $('#erase').textContent = labels ? labels.fart + ' · Delete' : 'Delete'
+  if ($('#erase')) $('#erase').textContent = labels ? labels.fart + ' · ' + t('Delete') : t('Delete')
   if (labels && !document.activeElement.matches('#content button, #content input')) focusMenu()
 }
 
@@ -35,7 +41,13 @@ function focus(element) {
 export function focusMenu() {
   if (!labels) return
   if (dialog.open) {
-    focus($('#nickname') ?? $('#characters [aria-pressed=true]') ?? $('#content button') ?? $('#close'))
+    focus(
+      $('#languages [aria-pressed=true]') ??
+        $('#nickname') ??
+        $('#characters [aria-pressed=true]') ??
+        $('#content button') ??
+        $('#close'),
+    )
     dialog.scrollTop = 0
   } else if (!$('#home').hidden)
     focus(homeFocus && !homeFocus.disabled ? homeFocus : $('.modes button:enabled'))
@@ -69,7 +81,7 @@ function openKeys(input) {
   erase.type = 'button'
   erase.id = 'erase'
   erase.className = 'pink'
-  erase.textContent = labels.fart + ' · Delete'
+  erase.textContent = labels.fart + ' · ' + t('Delete')
   erase.onclick = () => {
     input.value = input.value.slice(0, -1)
     if (document.activeElement === join) focus(grid.firstElementChild)
@@ -85,7 +97,13 @@ function navigate(move) {
     ? [...document.querySelectorAll('#content button, #content input')].filter(
         (el) => !el.hidden && !el.disabled,
       )
-    : [...document.querySelectorAll('.modes button:enabled'), $('#closet'), $('#sound'), $('#help')]
+    : [
+        ...document.querySelectorAll('.modes button:enabled'),
+        $('#closet'),
+        $('#sound'),
+        $('#help'),
+        $('#language'),
+      ]
   if (!list.length) return
   const idx = list.indexOf(current)
   const step = move === 'up' || move === 'left' ? -1 : 1

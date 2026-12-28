@@ -1,4 +1,5 @@
 import './style.css'
+import { languages, language, languageKey, setLanguage, t, labelsFor } from './language.js'
 import { twinName, tasks } from './family.js'
 import { familyMenu } from './familyMenu.js'
 import { countdown, daylight, isFriday } from './daylight.js'
@@ -56,7 +57,45 @@ let yaw = 0,
   drag,
   stickX = 0,
   stickY = 0
+setLanguage(localStorage.getItem(languageKey))
 addIcons(document)
+const pageLabels = labelsFor(document.querySelector('main'))
+function applyLanguage() {
+  pageLabels()
+  $('#language span').textContent = languages[language]
+  $('#language').setAttribute('aria-label', t('Language') + ' · ' + languages[language])
+  audioButton()
+  refreshContinue()
+  syncScreen()
+  if (session?.ready) {
+    world.setAttribute('aria-label', t('Playing as ' + pupil().character))
+    session.seconds = undefined
+    $('#code').textContent = t('Room ' + session.code + ' · Copy')
+    if (session.reconnecting) $('#mode').textContent = t('Reconnecting to your village…')
+    tip('', 0)
+  }
+}
+function languageMenu(playing) {
+  modal(
+    'Language',
+    `<div id="languages" translate="no">
+    ${Object.entries(languages)
+      .map(
+        ([code, name]) =>
+          `<button lang="${code === 'pig' ? 'en-x-piglatin' : code}" data-language="${code}" class="${code === language ? 'gold' : 'cream'}" aria-pressed="${code === language}">${name}${code === language ? icon('check') : ''}</button>`,
+      )
+      .join('')}
+    </div>`,
+  )
+  for (const button of content.querySelectorAll('#languages button'))
+    button.onclick = () => {
+      setLanguage(button.dataset.language)
+      applyLanguage()
+      if (playing) menu()
+      else close()
+    }
+}
+$('#language').onclick = () => languageMenu(false)
 for (let i = 0; i < 28; i++) {
   const size = 2 + Math.random() * 4
   const dot = document.createElement('i')
@@ -79,9 +118,9 @@ for (let i = 0; i < 28; i++) {
 
 function audioButton() {
   $('#sound').innerHTML = icon(muted ? 'mute' : 'sound')
-  $('#sound').setAttribute('aria-label', muted ? 'Turn on sounds' : 'Mute sounds')
+  $('#sound').setAttribute('aria-label', t(muted ? 'Turn on sounds' : 'Mute sounds'))
 }
-audioButton()
+applyLanguage()
 $('#sound').onclick = () => {
   toggleMute()
   audioButton()
@@ -115,8 +154,9 @@ function closeWall() {
 function modal(title, html) {
   closeWall()
   clearInput()
-  $('#heading').textContent = title
+  $('#heading').textContent = t(title)
   content.innerHTML = html
+  if (language !== 'en') labelsFor(content)()
   addIcons(content)
   dialog.scrollTop = 0
   if (!dialog.open) dialog.showModal()
@@ -226,7 +266,7 @@ async function chooseCharacter(wardrobe = false) {
         other.className = other === choice ? 'gold' : 'cream'
         other.setAttribute('aria-pressed', String(other === choice))
       }
-      if ($('#pair')) $('#pair').textContent = 'My twin · ' + companion()
+      if ($('#pair')) $('#pair').textContent = t('My twin') + ' · ' + companion()
       send(undefined, outfit)
     }
   }
@@ -333,6 +373,25 @@ function travel(action, kind, choice) {
   clearInput()
   send(action, { kind, choice })
 }
+function timetableLabel(p, day) {
+  return t(
+    day.name +
+      ' · ' +
+      (p.trip
+        ? 'Back to village'
+        : day.halfTerm
+          ? 'Half-term · Home'
+          : day.weekend
+            ? 'Home'
+            : day.done
+              ? 'Present ✓'
+              : day.late
+                ? 'Late'
+                : day.due
+                  ? 'School time'
+                  : 'After school'),
+  )
+}
 function timetable() {
   const p = pupil()
   if (!p || p.sling || p.classroom || session.reconnecting) return
@@ -347,7 +406,7 @@ function timetable() {
   else if (canSkip) note = 'Breakfast finished! Are we going to school?'
   else if (due)
     note = 'Try one activity before sunset. You can have breakfast with ' + companion() + ' first!'
-  if (isFriday(session.frame.time)) note += ' Look for Friday fun!'
+  if (isFriday(session.frame.time)) note += ' <span>Look for Friday fun!</span>'
   modal(
     name + (due ? ' · School time' : ''),
     `
@@ -387,7 +446,7 @@ function register() {
             : due
               ? 'Try one activity · ' + countdown(seconds) + ' left'
               : 'After school')
-  if (el.textContent !== text) el.textContent = text
+  if (el.textContent !== t(text)) el.textContent = t(text)
   el.classList.toggle('present', done)
 }
 function study(p, remote = false) {
@@ -528,7 +587,7 @@ function fullScreen() {
 function syncScreen() {
   const b = $('#fullscreen')
   b.innerHTML = icon(fullScreen() ? 'shrink' : 'expand')
-  b.setAttribute('aria-label', fullScreen() ? 'Exit full screen' : 'Full screen')
+  b.setAttribute('aria-label', t(fullScreen() ? 'Exit full screen' : 'Full screen'))
 }
 async function toggleScreen() {
   if (dialog.open) close()
@@ -573,7 +632,7 @@ function refreshContinue() {
   const saved = lastGame()
   const button = $('#continueGame')
   button.disabled = !saved
-  button.title = saved ? 'Continue your last game' : 'Play a game first to unlock Continue'
+  button.title = t(saved ? 'Continue your last game' : 'Play a game first to unlock Continue')
 }
 function checkpoint() {
   if (!session?.ready) return
@@ -587,7 +646,6 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('storage', (event) => {
   if (!event.key || event.key === saveKey) refreshContinue()
 })
-refreshContinue()
 $('#continueGame').onclick = () => {
   const save = lastGame()
   if (!save) return refreshContinue()
@@ -611,12 +669,12 @@ function offerSolo(save) {
 function showError(message) {
   leave()
   modal('Oops!', '<p></p><button class="blue">Back to menu</button>')
-  $('#content p').textContent = message
+  $('#content p').textContent = t(message)
   $('#content button').onclick = close
 }
-function tip(text, ms = 2800) {
+function tip(text, ms = 2800, translated = false) {
   clearTimeout(tipTimer)
-  $('#tip').textContent = text
+  $('#tip').textContent = translated ? text : t(text)
   $('#tip').style.opacity = 1
   tipTimer = setTimeout(() => ($('#tip').style.opacity = 0), ms)
 }
@@ -628,6 +686,7 @@ function menu() {
     <button class="gold" id="resume" data-icon="play">Resume</button>
     <button class="cream" id="changeCharacter" data-icon="plush">Change character</button>
     <button class="blue" id="guideBtn">How to play</button>
+    <button class="cream" id="menuLanguage" data-icon="globe">Language<span translate="no">${languages[language]}</span></button>
     <button class="cream" id="changeName">Change name</button>
     ${session.playroom ? '<button class="blue" id="menuToys" data-icon="blocks">Toys &amp; crafts</button>' : ''}
     ${!pupil().sling && !pupil().classroom ? '<button class="gold" id="menuDay" data-icon="school"></button><button class="pink" id="menuFriends" data-icon="heart">Friends &amp; trips</button>' : ''}
@@ -638,8 +697,9 @@ function menu() {
   $('#changeCharacter').onclick = () => chooseCharacter()
   $('#changeName').onclick = () => rename()
   $('#guideBtn').onclick = help
+  $('#menuLanguage').onclick = () => languageMenu(true)
   if ($('#menuDay')) {
-    $('#menuDay').append($('#schoolDay span').textContent)
+    $('#menuDay').append(timetableLabel(pupil(), schoolStatus(pupil(), session.frame.time)))
     $('#menuDay').onclick = timetable
     $('#menuFriends').onclick = () => plans(session, pupil(), modal, travel, pupil().visit)
   }
@@ -688,7 +748,7 @@ function online(s, mode, visit, save) {
       pauseAnalytics()
       s.reconnecting = true
       $('#mode').classList.add('reconnecting')
-      $('#mode').textContent = 'Reconnecting to your village…'
+      $('#mode').textContent = t('Reconnecting to your village…')
       clearInput()
     },
     refused(path) {
@@ -747,7 +807,7 @@ function online(s, mode, visit, save) {
           const caption = $('#teacher span')
           if (caption) {
             const prompt = caption.querySelector('small')
-            caption.textContent = 'Mrs. Key · ' + welcomeClass()
+            caption.textContent = t('Mrs. Key · ' + welcomeClass())
             if (prompt) caption.append(prompt)
           } else if (me.classroom) tip('Mrs. Key · ' + welcomeClass(), 3600)
         }
@@ -789,7 +849,7 @@ function enter(s, restored = false, save) {
   if (save) send(undefined, outfit)
   checkpoint()
   $('#code').hidden = !s.code
-  $('#code').textContent = 'Room ' + s.code + ' · Copy'
+  $('#code').textContent = t('Room ' + s.code + ' · Copy')
   window.speechSynthesis?.getVoices()
   if (restored) {
     finishTitles()
@@ -809,30 +869,30 @@ function startTitles(scene) {
   titles.dataset.scene = scene
   titles.classList.toggle('signed', scene === 'ending')
   $('#speech').hidden = true
-  $('#skip span').textContent = scene === 'ending' ? 'Main menu' : 'Skip'
+  $('#skip span').textContent = t(scene === 'ending' ? 'Main menu' : 'Skip')
   $('#skip').focus({ preventScroll: true })
   play(scene === 'school' ? 'bell' : scene)
 }
 
 function runTitles(now) {
   const { start, still } = sequence
-  let t = start === null ? 0 : Math.max(0, (now - start) / 1000)
+  let elapsedScene = start === null ? 0 : Math.max(0, (now - start) / 1000)
   const { jump, use, menu } = controls.pressed
   if (jump || use || menu) return finishTitles()
-  if (sequence.scene === 'opening' && t >= (still ? 1.55 : 3.34)) {
+  if (sequence.scene === 'opening' && elapsedScene >= (still ? 1.55 : 3.34)) {
     sequence.scene = titles.dataset.scene = 'school'
     sequence.start = null
-    t = 0
+    elapsedScene = 0
     play('bell')
   }
   if (sequence.scene === 'school') {
-    const elapsed = t
-    t = advanceSchool(sequence.time ?? 0, elapsed - (sequence.elapsed ?? 0), linePlaying())
-    sequence.time = t
+    const elapsed = elapsedScene
+    elapsedScene = advanceSchool(sequence.time ?? 0, elapsed - (sequence.elapsed ?? 0), linePlaying())
+    sequence.time = elapsedScene
     sequence.elapsed = elapsed
-    if (t >= schoolDuration) return finishTitles()
-    const line = schoolLine(t)
-    if (t >= wakeAt && !sequence.awake) {
+    if (elapsedScene >= schoolDuration) return finishTitles()
+    const line = schoolLine(elapsedScene)
+    if (elapsedScene >= wakeAt && !sequence.awake) {
       sequence.awake = true
       play('awaken')
     }
@@ -841,17 +901,17 @@ function runTitles(now) {
       $('#speech').hidden = !line
       if (line) {
         $('#speaker').textContent = line.speaker
-        $('#words').textContent = line.text
+        $('#words').textContent = t(line.text)
         $('#speech').dataset.speaker = line.speaker
         speakLine(line)
       }
     }
-    titles.classList.toggle('signed', t >= creditAt)
-    view.showSchool(t, still, elapsed)
+    titles.classList.toggle('signed', elapsedScene >= creditAt)
+    view.showSchool(elapsedScene, still, elapsed)
   } else {
     const ending = sequence.scene === 'ending'
-    if (ending && t >= (still ? 2.8 : 4.6)) return finishTitles()
-    view.showTitles(t, ending, still)
+    if (ending && elapsedScene >= (still ? 2.8 : 4.6)) return finishTitles()
+    view.showTitles(elapsedScene, ending, still)
   }
   // Exclude the first WebGL shader compilation of each set from the animation clock.
   if (sequence.start === null) sequence.start = performance.now()
@@ -1106,8 +1166,8 @@ function loop(s, now) {
     const timer = $('#clock')
     timer.classList.toggle('night', clock.night)
     timer.innerHTML = clock.night
-      ? icon('moon') + 'Night · Dawn in ' + clock.seconds + 's'
-      : icon('sun') + 'Day · Night in ' + countdown(clock.seconds)
+      ? icon('moon') + t('Night · Dawn in ' + clock.seconds + 's')
+      : icon('sun') + t('Day · Night in ' + countdown(clock.seconds))
     if (s.night !== undefined && s.night !== clock.night)
       tip(
         clock.night ? 'Bedtime! You can sleep in your cottage.' : 'Good morning, ' + p.displayName + '!',
@@ -1117,22 +1177,7 @@ function loop(s, now) {
     s.seconds = clock.seconds
   }
   const day = schoolStatus(p, frame.time)
-  const label =
-    day.name +
-    ' · ' +
-    (p.trip
-      ? 'Back to village'
-      : day.halfTerm
-        ? 'Half-term · Home'
-        : day.weekend
-          ? 'Home'
-          : day.done
-            ? 'Present ✓'
-            : day.late
-              ? 'Late'
-              : day.due
-                ? 'School time'
-                : 'After school')
+  const label = timetableLabel(p, day)
   if ($('#schoolDay span').textContent !== label) {
     $('#schoolDay span').textContent = label
     $('#schoolDay').className = day.due ? 'gold' : day.free ? 'green' : 'cream'
@@ -1169,7 +1214,7 @@ function loop(s, now) {
         : state === 'timeout'
           ? 'Time out · ' + Math.ceil(c.until - frame.time) + 's · Breathe with ' + companion()
           : classMessage(frame, p, s.cues, tip, panel)
-    if (panel.textContent !== message) panel.textContent = message
+    if (panel.textContent !== t(message)) panel.textContent = t(message)
   }
   const action = p.trip
     ? null
@@ -1187,7 +1232,7 @@ function loop(s, now) {
         ' · ' +
         host
       : 'Friends & trips')
-  if ($('#friends span').textContent !== plansLabel) $('#friends span').textContent = plansLabel
+  if ($('#friends span').textContent !== t(plansLabel)) $('#friends span').textContent = t(plansLabel)
   if (p.trip) {
     const { weather, prize } = forecast(p.trip, frame.time)
     const n = starCount(p)
@@ -1197,23 +1242,24 @@ function loop(s, now) {
     }
     s.stars = n
     const info = day.season + ' · ' + weather + '\n★ ' + n + ' / ' + stars.length
-    if ($('#tripInfo').textContent !== info) $('#tripInfo').textContent = info
+    if ($('#tripInfo').textContent !== t(info)) $('#tripInfo').textContent = t(info)
   }
   $('#trail').hidden = p.playroom || !!state || !!p.trip
-  $('#trail span').textContent = p.inside ? 'Rooms' : outside(p) ? 'Back to village' : 'Forest walk'
+  $('#trail span').textContent = t(p.inside ? 'Rooms' : outside(p) ? 'Back to village' : 'Forest walk')
   $('#playroom').hidden = !p.inside
-  $('#playroom span').textContent = p.playroom ? 'Back to house' : 'Playroom'
+  $('#playroom span').textContent = t(p.playroom ? 'Back to house' : 'Playroom')
   s.atDoor = action?.action === 'enter'
   $('#doorway span').textContent = p.classroom
-    ? 'Schoolyard'
+    ? t('Schoolyard')
     : p.trip
-      ? 'Back to village'
-      : (host ?? homeLabel(p)) + (p.inside ? ' · Go outside' : s.atDoor ? ' · Enter home' : ' · My door')
+      ? t('Back to village')
+      : (host ?? homeLabel(p)) + ' · ' + t(p.inside ? 'Go outside' : s.atDoor ? 'Enter home' : 'My door')
   $('#use').hidden = !action
-  $('#use span').textContent =
+  $('#use span').textContent = t(
     action?.action === 'twin' && p.thinking > frame.time
       ? 'Make a ' + projects[p.idea].title.toLowerCase()
-      : action?.label || ''
+      : action?.label || '',
+  )
   const stinky = p.stink >= smelly
   if (stinky && !s.stinky) tip('Phew! Try a fart or a bubble bath!')
   s.stinky = stinky
@@ -1305,7 +1351,10 @@ function loop(s, now) {
       taco: 'Crunch! Taco time!',
       brush: 'Brush, brush, brush! Sparkly smiles!',
       piano: 'A duet with ' + companion() + '!',
-      read: stories[p.libraryPage]?.slice(2).join(' ').replace('Butko', companion()),
+      read: stories[p.libraryPage]
+        ?.slice(2)
+        .map((line) => t(line.replace('Butko', companion())))
+        .join(' '),
       wash: 'Squeaky clean!',
       flush: 'Whoosh! All fresh ♥',
     }[event.action]
@@ -1318,7 +1367,12 @@ function loop(s, now) {
         speakLine({ speaker: 'Mrs. Key', text: 'Thank you for looking after Butmin and Butsley!' })
       tip(line, 4800)
     } else if (event.action === 'volunteer' || event.action === 'camp') tip(message, 4400)
-    else if (message) tip(message, ['read', 'book', 'page', 'think'].includes(event.action) ? 6000 : 1950)
+    else if (message)
+      tip(
+        message,
+        ['read', 'book', 'page', 'think'].includes(event.action) ? 6000 : 1950,
+        event.action === 'read',
+      )
     if (['shelve', 'leaveTent'].includes(event.action)) tip('', 0)
     if (event.action === 'hat') {
       saveHat(p.hat)
@@ -1329,12 +1383,14 @@ function loop(s, now) {
   }
   $('#bar').style.width = p.stink + '%'
   $('#bar').style.background = stinky ? '#a1cf36' : '#55dace'
-  $('#stinkTitle').textContent = stinky ? 'Stinky!' : 'Stink'
+  $('#stinkTitle').textContent = t(stinky ? 'Stinky!' : 'Stink')
   $('#pals').textContent =
     '♥ ' + (1 + frame.villagers.filter((v) => !v.scared).length) + ' / ' + (1 + frame.villagers.length)
-  $('#mode').textContent = s.local
-    ? 'Local Practise'
-    : (s.code ? 'Private Server' : 'Quick Play') + ' · ' + frame.players.length + ' online'
+  $('#mode').textContent = t(
+    s.local
+      ? 'Local Practise'
+      : (s.code ? 'Private Server' : 'Quick Play') + ' · ' + frame.players.length + ' online',
+  )
   for (const button of actions) {
     const action = button.dataset.action
     button.classList.toggle('cooling', p.until[action] > frame.time)

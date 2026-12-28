@@ -6,6 +6,12 @@ Butty, Butko and William greet you when you join a village. The opening ends at 
 
 The opening and the farewell after **Leave village** credit Olivia Auronen. Tap the scene, press Space, Enter or Escape, or use the bottom or right controller face button to skip. With reduced motion enabled, the story uses still poses.
 
+## Language
+
+Choose the globe on the title screen or **Language** in the game menu. English is the default. Choose **Suomi** for Finnish, **Ελληνικά** for Greek or **Pig Latin**. The browser remembers your choice. Friends can use their own languages in the same village. Changing languages keeps your game and school grades.
+
+The story uses a local voice in the selected language when one is available. Pig Latin uses an English voice. Captions work even without a voice.
+
 ## Continue your last game
 
 After your first game, choose **Continue** on the title screen to jump back in with your twin. The game saves in this browser every few seconds, when you switch apps and when you leave. It remembers your spot, the village clock, your toys and your school attendance. Choose **Local Practise**, **Private Server** or **Quick Play** to start another game. Your last save changes once you enter the new village.
@@ -185,6 +191,7 @@ The same-origin Worker validates batches, limits reported time to elapsed sessio
 
 - `npm test` exercises the shared simulation, controller input and analytics timing and retries.
 - `npm run test:analytics` runs all three modes against a temporary local Worker and test collector with a random test key. The other browser suites intercept analytics requests so their simulated players stay out of the live dashboard.
+- `npm run test:language` tests the four menu options, saved language, captions, schoolwork and two players switching languages in a private village.
 - `npm run test:continue` checks saving, reloading, starting fresh, returning to a private or public village, and continuing solo when an online save expires.
 - `npm run test:family` checks the new characters on mobile, room shortcuts, twin activities, Mrs. Key’s club, Class post, sharing a portrait with another player, volunteering, staying with the twins after Continue and hosting a sleepover.
 - `npm run test:challenges` starts with the original 17 grades and earns all six new ones. It checks morning roll call, the Art roster, two players in Ribbon race and Bubble pop, replay, remote learning and all 23 grades after a reload.

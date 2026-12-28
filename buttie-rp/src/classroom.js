@@ -1,3 +1,4 @@
+import { t as localText } from './language.js'
 import * as T from 'three'
 import { classroom } from './school.js'
 import { roomBuilder } from './interior.js'
@@ -158,7 +159,7 @@ export function makeClassroom(scene, disk) {
     ctx.textAlign = 'center'
     ctx.font = '108px "Lilita One",sans-serif'
     ctx.fillStyle = '#ed5383'
-    ctx.fillText('Art club', 380, 171)
+    ctx.fillText(localText('Art club'), 380, 171, 710)
     map.needsUpdate = true
     if (!saved?.startsWith('data:image/png;base64,')) return
     const img = new Image()
@@ -169,6 +170,10 @@ export function makeClassroom(scene, disk) {
     }
     img.src = saved
   }
+  window.addEventListener('buttie-language', () => {
+    lastImage = undefined
+    displayPicture()
+  })
   const bench = new T.Group()
   scene.add(bench)
   const furniture = roomBuilder(bench)

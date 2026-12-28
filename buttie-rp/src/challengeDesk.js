@@ -1,3 +1,4 @@
+import { t } from './language.js'
 import { challenges, challengeRound, directions, paint, walk } from './challenges.js'
 import { icon } from './icons.js'
 import { saveGrade } from './schoolwork.js'
@@ -44,7 +45,7 @@ export function challengeDesk(id, sheet, back, attend, cheer) {
       $('#challenges').onclick = back
     }
     function retry(hint) {
-      $('#clubHint').textContent = hint
+      $('#clubHint').textContent = t(hint)
       play('pass')
     }
     function solved() {
@@ -102,7 +103,7 @@ export function challengeDesk(id, sheet, back, attend, cheer) {
           if (!first) {
             button.setAttribute('aria-pressed', 'true')
             first = button
-            $('#clubHint').textContent = value + ' + …'
+            $('#clubHint').textContent = t(value) + ' + …'
             play('note0')
             return
           }

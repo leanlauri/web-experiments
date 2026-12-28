@@ -1,5 +1,6 @@
 @import '@fontsource/lilita-one/latin-400.css';
 @import '@fontsource/nunito/latin-800.css';
+@import '@fontsource/comfortaa/greek-700.css';
 :root {
   --ink: #48223f;
   --display: 'Lilita One', system-ui, sans-serif;
@@ -344,7 +345,7 @@ kbd {
 .meter {
   background: #fff8e9;
   border: 3px solid;
-  width: 10.4em;
+  min-width: 10.4em;
   border-radius: 22px;
   box-shadow: 0 3px;
   padding: 0.4em 0.65em 0.55em;
@@ -526,7 +527,7 @@ kbd {
   }
   #closet {
     bottom: max(42%, calc(37% + env(safe-area-inset-bottom)));
-    font-size: 16px;
+    font-size: min(16px, 4.5vw);
   }
   #tip {
     top: 19%;
@@ -1319,7 +1320,10 @@ dialog:has(#lessons) #close {
   align-self: center;
 }
 .subjects span {
-  font: 800 0.69em 'Nunito';
+  font:
+    800 0.69em 'Nunito',
+    'Comfortaa',
+    sans-serif;
   line-height: 1.1;
 }
 #lessons .grade,
@@ -2182,7 +2186,10 @@ dialog:has(#pair) h2 {
 }
 #classList small {
   display: block;
-  font: 800 0.78em/1.1 'Nunito';
+  font:
+    800 0.78em/1.1 'Nunito',
+    'Comfortaa',
+    sans-serif;
   margin-top: 4px;
 }
 .clockFace {
@@ -2289,5 +2296,106 @@ dialog:has(#pair) h2 {
   }
   #puzzle #clubHint:empty {
     display: none;
+  }
+}
+
+/* The globe stays available even if a player can't read the selected language. */
+#language {
+  position: absolute;
+  right: calc(var(--gap) + 5.3em);
+  top: max(env(safe-area-inset-top), var(--gap));
+  font-size: clamp(20px, 2vw, 34px);
+  height: 2.1em;
+  gap: 0.4em;
+  padding: 0 0.8em 0 0.45em;
+}
+#language svg {
+  width: 1.4em;
+  height: 1.4em;
+}
+#languages {
+  display: grid;
+  width: 100%;
+  gap: 14px;
+}
+#languages svg {
+  position: absolute;
+  right: 0.8em;
+}
+#menuLanguage span {
+  font:
+    800 0.74em 'Nunito',
+    'Comfortaa',
+    sans-serif;
+  color: #824067;
+}
+:lang(el) {
+  --display: 'Lilita One', 'Comfortaa', sans-serif;
+}
+html:lang(el) {
+  font-family: 'Nunito', 'Comfortaa', sans-serif;
+}
+html:lang(el) .big,
+html[data-locale='pig'] .big {
+  width: 12.8em;
+}
+@media (max-height: 520px) {
+  #language {
+    font-size: 16px;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  #language {
+    left: var(--gap);
+    right: auto;
+    top: auto;
+    bottom: max(42%, calc(37% + env(safe-area-inset-bottom)));
+    height: 2.48em;
+    font-size: min(16px, 4.5vw);
+  }
+}
+
+html:not([data-locale='en']) #actions span {
+  font-size: 0.8em;
+}
+html:not([data-locale='en']) #content .answers button {
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  min-width: 0;
+}
+html:lang(el) #content .subjects button {
+  font-size: clamp(14px, 2vw, 18px);
+}
+html:lang(el) #content .subjects span {
+  font-size: max(11px, 0.72em);
+}
+html:not([data-locale='en']) #use {
+  max-width: 92vw;
+  white-space: normal;
+}
+html:lang(el) #content:has(#menuLanguage) > button {
+  font-size: clamp(16px, 5vw, 21px);
+}
+@media (max-width: 590px) {
+  html:lang(el) #content .subjects button {
+    font-size: clamp(12px, 3.35vw, 16px);
+  }
+  html[data-locale='pig'] #content .subjects button {
+    height: auto;
+    min-height: 81px;
+    padding: 5px 2px;
+  }
+  html:not([data-locale='en']) #hud:not(.visiting):not(.playing):not(.inside) #tip {
+    top: max(32%, 258px);
+    font-size: 0.94em;
+    z-index: 2;
+    width: fit-content;
+    max-width: 90%;
+    padding: 0.36em 0.72em;
+    border-radius: 1.3em;
+    background: var(--ink);
+  }
+  html:not([data-locale='en']) #hud:has(#code:not([hidden])):not(.visiting):not(.playing):not(.inside) #tip {
+    top: max(35%, 293px);
   }
 }

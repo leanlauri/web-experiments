@@ -1,4 +1,6 @@
 const shapes = {
+  check: '<path d="m5 17 7 7L27 8" stroke-width="5" fill="none"/>',
+  globe: '<circle cx="16" cy="16" r="13" fill="#68dfff"/><path d="M3 16h26M16 3C8 10 8 22 16 29M16 3C24 10 24 22 16 29M6 8Q16 14 26 8M6 24Q16 18 26 24" fill="none" stroke-width="1.8"/>',
   bubbles: '<circle cx="12" cy="19" r="10" fill="#6eeaff"/><circle cx="24" cy="8" r="6" fill="#fe99ce"/><circle cx="26" cy="24" r="3" fill="#ffda45"/><path stroke="white" d="M7 17q1-3 4-3M22 7l1-1"/>',
   flag: '<path fill="#fff5ce" d="M6 4q6-3 11 0t11 0v15q-6 3-11 0T6 19z"/><path fill="#fc576e" stroke="none" d="M7 5h6v6H7zm6 6h6v6h-6zm6-5h7v6h-7z"/><path stroke-width="3" d="M6 3v26"/>',
   clock: '<circle cx="16" cy="16" r="13" fill="#ffca4b"/><circle cx="16" cy="16" r="10" fill="#fffce1"/><path d="M16 9v7l5 3" stroke-width="3"/>',

@@ -1,3 +1,4 @@
+import { t, language } from './language.js'
 import { clubs, clubRound } from './clubs.js'
 import { saveGrade } from './schoolwork.js'
 import { play } from './sound.js'
@@ -9,6 +10,12 @@ export function clubDesk(id, day, sheet, back, attend, cheer) {
   const seed = day * 3 + Math.floor(Math.random() * 15)
   function round(index) {
     const task = clubRound(id, seed, index)
+    if (id === 'spelling' && language !== 'en') {
+      const word = t(task.pictures[0]).toLocaleUpperCase(language === 'el' ? 'el' : 'fi')
+      task.answer = [...word]
+      task.choices = [...new Set(word + (language === 'el' ? 'ΞΖ' : 'XZ'))]
+      task.hint = 'Try spelling ' + word + '.'
+    }
     const { pictures = [], prompt, choices, answer, target, hint } = task
     for (let i = choices.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1))
@@ -30,7 +37,10 @@ export function clubDesk(id, day, sheet, back, attend, cheer) {
     const progress = () => {
       $('#trailAnswer').textContent = target
         ? '★ ' + paid + ' / ' + target
-        : steps.concat(Array(answer.length - steps.length).fill('＿')).join(' ')
+        : steps
+            .map(t)
+            .concat(Array(answer.length - steps.length).fill('＿'))
+            .join(' ')
     }
     progress()
     for (const button of document.querySelectorAll('[data-pick]'))
@@ -40,7 +50,7 @@ export function clubDesk(id, day, sheet, back, attend, cheer) {
         if (target ? paid + value > target : value !== answer[steps.length]) {
           if (target) paid = 0
           progress()
-          $('#clubHint').textContent = hint
+          $('#clubHint').textContent = t(hint)
           play('pass')
           return
         }

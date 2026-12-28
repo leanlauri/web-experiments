@@ -1,3 +1,4 @@
+import { t } from './language.js'
 import {
   activities,
   subjects,
@@ -99,8 +100,9 @@ export function startLessons({
         const name = classmates[i]
         const family = name === artClass.character ? 'That’s you!' : name === twin ? 'Your twin' : ''
         card.classList.toggle('away', !family && i === absent)
-        card.lastElementChild.textContent =
-          family || (i === absent ? 'Time out · ' + away.reason : 'Ready to play')
+        card.lastElementChild.textContent = t(
+          family || (i === absent ? 'Time out · ' + away.reason : 'Ready to play'),
+        )
       })
     }
     refresh()
@@ -182,7 +184,7 @@ export function startLessons({
     }
     if (!remote) {
       if (progress === undefined)
-        $('#teacher span').insertAdjacentHTML('beforeend', `<small>${careQuestion}</small>`)
+        $('#teacher span').insertAdjacentHTML('beforeend', `<small>${t(careQuestion)}</small>`)
       $('#helpers').onclick = () => {
         if (progress < 3) return care('den')
         askFamily(sheet, report, () => care('volunteer'), progress)
@@ -229,8 +231,8 @@ export function startLessons({
     for (const option of document.querySelectorAll('[data-answer]')) {
       option.onclick = () => {
         attend('question')
-        if (!answer(progress, i, option.textContent)) {
-          $('#hint').textContent = hint
+        if (!answer(progress, i, answers[Number(option.dataset.answer)])) {
+          $('#hint').textContent = t(hint)
           option.className = 'cream retry'
           play('pass')
           return
@@ -244,7 +246,7 @@ export function startLessons({
         }
         play('made')
         question(i, progress)
-        $('#hint').textContent = 'That’s right! ' + progress[i] + ' of ' + work.length + ' solved.'
+        $('#hint').textContent = t('That’s right! ' + progress[i] + ' of ' + work.length + ' solved.')
       }
     }
   }

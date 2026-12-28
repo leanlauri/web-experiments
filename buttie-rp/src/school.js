@@ -1,3 +1,4 @@
+import { t as localText } from './language.js'
 import * as T from 'three'
 import { roomBuilder } from './interior.js'
 import { schoolZ } from './trails.js'
@@ -37,6 +38,11 @@ function lettering(group, x, y, z, w, h, draw) {
   )
   face.position.set(x, y, z)
   group.add(face)
+  return () => {
+    ctx.clearRect(-w / 2, -h / 2, w, h)
+    draw(ctx)
+    map.needsUpdate = true
+  }
 }
 
 function clock(put, x, y, z, r) {
@@ -146,11 +152,12 @@ export function schoolhouse(parent, animate) {
   put('star', gold, 0, 2.132, 2.782, 0.574)
   soft(wood, 0, 3.402, 2.574, 3.932, 0.881, 0.31)
   soft(vanilla, 0, 3.415, 2.735, 3.779, 0.733, 0.093)
-  lettering(house, 0, 3.392, 2.793, 3.67, 0.72, (ctx) => {
+  const redrawSign = lettering(house, 0, 3.392, 2.793, 3.67, 0.72, (ctx) => {
     ctx.font = '0.51px "Lilita One",sans-serif'
     ctx.fillStyle = '#704336'
-    ctx.fillText('Forest School', 0, 0, 3.36)
+    ctx.fillText(localText('Forest School'), 0, 0, 3.36)
   })
+  window.addEventListener('buttie-language', redrawSign)
   for (let j = 0; j < 2; j++)
     soft(
       j ? 0xcc8146 : 0xf6b158,

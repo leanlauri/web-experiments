@@ -1,3 +1,4 @@
+import { t } from './language.js'
 import { trails, loopRadius, worldRadius, villageRadius, outside } from './trails.js'
 
 const map = document.querySelector('#trailMap')
@@ -24,7 +25,7 @@ export function drawMap(player, players, yaw) {
   map.hidden = !outside(player)
   if (map.hidden) return
   const destination = trails.find((t) => Math.hypot(t.x - player.x, t.z - player.z) < 6)
-  place.textContent = destination?.name || 'Forest trail'
+  place.textContent = t(destination?.name || 'Forest trail')
   const ink = '#492e47',
     sand = '#ffe49d'
   ctx.clearRect(-48, -48, 96, 96)
