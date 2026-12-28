@@ -1,3 +1,4 @@
+import { playerMenu } from './socialMenu.js'
 import { familyMenu } from './familyMenu.js'
 import { neighbours } from './house.js'
 import { seasons, nextDay } from './daylight.js'
@@ -7,6 +8,7 @@ import { forecast, countries, stars, starCount } from './travel.js'
 const colors = ['gold', 'blue', 'green', 'pink']
 const seasonIcons = ['blossom', 'sun', 'trees', 'snow']
 export function plans(s, p, modal, travel, choice) {
+  if (s.frame.social?.party || s.frame.social?.invite) return playerMenu(s, modal, travel)
   const { time, players } = s.frame
   const date = schoolStatus(p, time)
   const { free, season, halfTerm, day } = date
@@ -23,6 +25,7 @@ export function plans(s, p, modal, travel, choice) {
           b.dataset.friend === undefined ? undefined : Number(b.dataset.friend),
         )
     }
+    if ($('#invitePlayers')) $('#invitePlayers').onclick = () => playerMenu(s, modal, travel)
     if ($('#planCamp')) $('#planCamp').onclick = () => familyMenu(s, p, modal, travel, true)
     if ($('#familyFun')) $('#familyFun').onclick = () => familyMenu(s, p, modal, travel)
     if ($('#allFriends')) $('#allFriends').onclick = friends
@@ -36,6 +39,7 @@ export function plans(s, p, modal, travel, choice) {
       'Friends & trips',
       `
       <strong class="season">${heading}</strong>
+      ${s.local ? '' : '<button class="green" id="invitePlayers" data-icon="party">Invite a player</button>'}
       ${family}
       <p>${free ? 'Pick a friend for a playdate or sleepover!' : 'Visit a friend or host a family sleepover today.'}</p>
       <div class="plans">${neighbours.map(({ name }, i) => `<button class="${colors[i]}" data-host="${i}" data-icon="house">${name}</button>`).join('')}</div>

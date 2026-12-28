@@ -1,3 +1,4 @@
+import { partySlots } from './gatherings.js'
 import { t as localText } from './language.js'
 import {
   twinOf,
@@ -269,7 +270,7 @@ export async function buildView(canvas) {
     if (!key.shadow.map) renderer.shadowMap.needsUpdate = true
     photo(classroom, distance)
   }
-  function showLesson(now, cheer, panelHeight, character) {
+  function showLesson(now, cheer, panelHeight, pupil, pupils) {
     resize()
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches
     const age = (now - cheer) / 1000
@@ -283,7 +284,7 @@ export async function buildView(canvas) {
       innerWidth,
       innerHeight,
     )
-    const { distance } = story(camera, t, still, t, character)
+    const { distance } = story(camera, t, still, t, pupil, pupils)
     camera.position.z += Math.max(0, 2.1 / available / Math.tan((camera.fov * Math.PI) / 360) - distance)
     camera.updateMatrixWorld()
     schoolLight.dim(0)
@@ -511,7 +512,7 @@ export async function buildView(canvas) {
     const used = []
     for (const [i, key] of keys.entries()) {
       const actor = cast.get(key)
-      if (!actor) continue
+      if (!actor?.model.visible) continue
       const { model, label } = actor
       const name = names[i] || actor.name
       spot.copy(model.position)
@@ -535,7 +536,7 @@ export async function buildView(canvas) {
   }
   function effect(e) {
     if (!['fart', 'poop', 'stink'].includes(e.action)) return
-    const actor = cast.get(e.id)
+    const actor = cast.get(inside && guestKeys.has('guest:' + e.id) ? 'guest:' + e.id : e.id)
     if (!actor) return
     actor.squash = 0.43
     if (e.action === 'stink') {
@@ -591,8 +592,21 @@ export async function buildView(canvas) {
     const bounce = Math.abs(Math.sin(actor.phase)) * Math.min(0.22, data.speed * 0.07) + hop
     const hover = (data.name || data.character) === 'William' ? 0.42 + 0.13 * Math.cos(t * 3) : 0
     const twin = data.id < 0
-    const slot = data.slot ?? (data.host ? 2 : twin ? 3 : 1)
-    const pose = data.outing ? forestPose(owner, time, twin) : groupPose(owner, slot, time)
+    const slot =
+      data.slot ??
+      (partyIds && data.id > 0
+        ? partySlots[partyIds.indexOf(data.id)]
+        : data.host || (partyIds && twin)
+          ? 2
+          : twin
+            ? 3
+            : 1)
+    const pose =
+      partyIds && data.activity === 'blocks'
+        ? { x: -3.1 + (slot % 3) * 1.33, y: 0.14, z: slot < 3 ? 1.05 : 3.13, angle: -0.3, scale: 0.62 }
+        : data.outing
+          ? forestPose(owner, time, twin)
+          : groupPose(owner, slot, time)
     const seat =
       data.activity === 'sleep'
         ? bedFor(owner)
@@ -675,6 +689,16 @@ export async function buildView(canvas) {
     actor.fresh = false
     if (self) {
       label.hidden = true
+      // The five seats go to visiting players first, then the player's family.
+      if (
+        partyIds &&
+        pose &&
+        (twin || data.slot !== undefined) &&
+        partyIds.some((_, i) => partySlots[i] === slot)
+      ) {
+        model.visible = shadow.visible = false
+        return
+      }
       model.visible = true
       shadow.visible = !seat && (!pose || !!data.outing)
       return
@@ -740,9 +764,42 @@ export async function buildView(canvas) {
     sky(darkness, camera)
     photo(scene, distance)
   }
+  let partyIds
+  const guestKeys = new Set()
+  function drawGuests(guests, dt, t, time) {
+    for (const pl of guests) {
+      const key = 'guest:' + pl.id
+      const actor = playerActor({ ...pl, id: key }, false)
+      guestKeys.add(key)
+      if (actor.model.parent !== indoors) indoors.add(actor.model, actor.shadow)
+      if (Math.hypot(pl.x - actor.model.position.x, pl.z - actor.model.position.z) > 8) actor.fresh = true
+      drawActor(pl, actor, dt, t, true, time)
+      const { model, label } = actor
+      spot.copy(model.position)
+      spot.y +=
+        (pl.activity === 'sleep' ? 2.64 : model.userData.hat.position.y + (pl.hat ? 0.8 : 0.32)) *
+        model.scale.y
+      spot.project(roomCamera)
+      label.hidden = Math.abs(spot.x) > 0.98 || Math.abs(spot.y) > 0.94
+      label.className = 'playerTag'
+      label.dataset.guest = pl.id
+      if (label.textContent !== pl.displayName) label.textContent = pl.displayName
+      label.style.left = (spot.x + 1) * 50 + '%'
+      label.style.top = (1 - spot.y) * 50 + '%'
+    }
+  }
   function render(frame, id, yaw, pitch, dt, t, darkness) {
     const p = frame.players.find((v) => v.id === id)
     if (!p) return
+    partyIds = frame.social?.party?.ids
+    const guestsHere = partyIds
+      ? frame.players.filter((pl) => pl.id !== id && partyIds.includes(pl.id) && pl.playroom === p.playroom)
+      : []
+    for (const key of guestKeys)
+      if (!guestsHere.some((pl) => 'guest:' + pl.id === key)) {
+        remove(key)
+        guestKeys.delete(key)
+      }
     resize()
     titles.stage.visible = false
     motes.visible = true
@@ -830,7 +887,16 @@ export async function buildView(canvas) {
     const changedRoom = me.fresh
     drawActor(p, me, dt, t, true, frame.time)
     const hostPosition = drawHost(p, dt, t, frame.time)
-    drawSiblings(p, inside ? indoors : scene, dt, t, frame.time, yaw, hostPosition, changedRoom)
+    drawSiblings(
+      p,
+      inside ? indoors : scene,
+      dt,
+      t,
+      frame.time,
+      yaw,
+      hostPosition || guestsHere[0],
+      changedRoom,
+    )
     if (inside) drawTwin(p, dt, t, true, frame.time)
     const { x, z } = p.outing ? p : me.model.position
     // Frame the school facade and keep the twins above the action buttons.
@@ -1000,6 +1066,14 @@ export async function buildView(canvas) {
       indoors.backgroundIntensity = 1 - 0.8 * darkness
       if (inPlayroom) {
         const shot = playCamera(p, camera.aspect, frame.time)
+        if (partyIds && !p.activity) {
+          shot.h = Math.max(shot.h, 6.35 / camera.aspect)
+          shot.x = 0
+        }
+        if (partyIds && p.activity === 'blocks') {
+          shot.h = Math.max(shot.h, 3.54 / camera.aspect)
+          shot.x = -3.3
+        }
         if (!roomShot) roomShot = shot
         const f = 1 - Math.exp(-dt * 8.6)
         for (const key of Object.keys(shot)) roomShot[key] += (shot[key] - roomShot[key]) * f
@@ -1049,7 +1123,8 @@ export async function buildView(canvas) {
       roomCamera.lookAt(pan, height, centreZ)
       roomCamera.updateMatrixWorld()
       showThoughts(p, roomCamera, frame.time)
-      familyNames(p)
+      if (!partyIds) familyNames(p)
+      drawGuests(guestsHere, dt, t, frame.time)
       renderer.render(indoors, roomCamera)
       return
     }
@@ -1090,6 +1165,7 @@ export async function buildView(canvas) {
     for (const sign of signs) sign.hidden = true
     for (const thought of thoughts) thought.hidden = true
     for (const key of cast.keys()) remove(key)
+    guestKeys.clear()
     for (const { obj } of particles) obj.removeFromParent()
     particles.length = 0
   }

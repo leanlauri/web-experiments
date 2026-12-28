@@ -1,4 +1,5 @@
 // The same simulation runs in local practise and in a Cloudflare room.
+import { Gatherings, guestView, socialActions } from './gatherings.js'
 import { newcomers, familyX, guests, lookAfter, familyGames } from './family.js'
 import { daylight, schoolDate, calendar, cycle, dayLength, nextDay, isFriday } from './daylight.js'
 import { countries, walkOnHoliday } from './travel.js'
@@ -37,6 +38,7 @@ export const roomAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 export const smelly = 60
 const twinActions = { playroom: 0.22, hello: 1, quiet: 0.35, catch: 0.35, pass: 0.2, finish: 0.2 }
 export const cooldowns = {
+  ...Object.fromEntries(socialActions.map((action) => [action, 0])),
   volunteer: 0.2,
   camp: 0.2,
   endCamp: 0.2,
@@ -178,6 +180,7 @@ export function readInput(data) {
 export class Game {
   players = new Map()
   games = {}
+  gatherings = new Gatherings()
   // Keep the gallery for this visit, even after a walk. A new player who
   // reuses a departed player's slot gets a fresh wall.
   gallery = new WeakMap()
@@ -222,7 +225,13 @@ export class Game {
     return player
   }
 
+  removePlayer(id) {
+    this.gatherings.leave(this, id)
+    this.players.delete(id)
+  }
+
   leaveCottage(player) {
+    this.gatherings.leave(this, player.id, true)
     // Leave the playroom score and indoor activity timers in the cottage.
     if (player.visit === undefined && player.toys?.gallery) this.gallery.set(player, player.toys.gallery)
     delete player.visit
@@ -257,6 +266,7 @@ export class Game {
   }
 
   slingshot(player) {
+    this.gatherings.cancel(player.id)
     if (player.inside) this.leaveCottage(player)
     launch(player, this.time)
     follow(player, 0)
@@ -284,6 +294,8 @@ export class Game {
       wasInside = player.inside
     if (player.classroom && action !== 'yard' && action !== 'goSchool') return
     if (player.trip && !['village', 'jump', 'hat'].includes(action)) return
+    if (socialActions.includes(action)) return this.gatherings.handle(this, player, input)
+    if (['goSchool', 'classRun', 'remote', 'holiday'].includes(action)) this.gatherings.cancel(id)
     if (action === 'work') return markWork(player, input.kind, this.time)
     if (action === 'skipSchool') {
       if (schoolStatus(player, this.time).canSkip) this.slingshot(player)
@@ -321,6 +333,7 @@ export class Game {
         delete player.camp
         relocate(player, familyX, 2.25, false)
       } else if (action === 'camp') {
+        if (this.gatherings.parties.has(id)) return
         if (
           input.kind &&
           (!guests.includes(input.kind) || player.visit !== undefined || input.kind === player.character)
@@ -387,7 +400,7 @@ export class Game {
         goToSchool(player)
       } else if (action === 'remote' || action === 'homeDay') {
         if (action === 'homeDay' && !calendar(this.time).free) return
-        if (player.visit !== undefined) this.leaveCottage(player)
+        if (player.visit !== undefined || this.gatherings.parties.has(id)) this.leaveCottage(player)
         relocate(player, 0, action === 'remote' ? 2.4 : 2.85, action === 'remote')
       } else if (action === 'explore') {
         if (!startOuting(player, input.kind, this.time)) return
@@ -440,6 +453,8 @@ export class Game {
     }
     if (oldX !== player.x || oldZ !== player.z || oldRoom !== player.playroom || wasInside !== player.inside)
       follow(player, 0)
+    if (['train', 'whistle', 'stop', 'stack', 'tumble'].includes(action))
+      this.gatherings.syncToys(this, player)
     const { x, y, z, angle } = player
     const event = { id, action, x, y, z, angle, inside: player.inside, trip: player.trip }
     if (action === 'explore') event.kind = input.kind
@@ -455,6 +470,7 @@ export class Game {
     const clock = daylight(this.time)
     const date = calendar(this.time)
     const bell = !daylight(before).night && clock.night
+    this.gatherings.update(this, date.day)
     for (const p of this.players.values()) {
       if (
         (p.trip && !date.halfTerm) ||
@@ -499,6 +515,15 @@ export class Game {
       p.y = Math.max(0, p.y + p.vy * dt)
       if (!p.y) p.vy = 0
       follow(p, dt)
+      const group = this.gatherings.parties.get(p.id)
+      if (group && !p.activity) {
+        // Leave the welcome spot clear for a real player beside us.
+        const crowd = group.ids.some((id) => {
+          const other = this.players.get(id)
+          return p !== other && other.playroom === p.playroom && distance(other, p.twin) < 1.4
+        })
+        if (crowd && openFloor(p.x, p.z - 1.74, p.playroom)) Object.assign(p.twin, { x: p.x, z: p.z - 1.74 })
+      }
     }
 
     updateGames(this.games, [...this.players.values()], this.time, dt)
@@ -563,6 +588,7 @@ export class Game {
     return {
       time: this.time,
       games: this.games,
+      social: this.gatherings.snapshot(),
       players: [...this.players.values()],
       villagers: this.villagers,
       events: this.events.splice(0),
@@ -570,24 +596,53 @@ export class Game {
   }
 }
 
-// Other clients keep the cottage sign while its owner is inside. Only the owner sees indoor activity.
+// Everyone can see cottage signs. Only invited players can see a shared
+// interior. A school portrait never includes another activity's game state.
 export function privateFrame(frame, viewer) {
   const me = frame.players.find((p) => p.id === viewer)
-  const atHome = me?.inside
   const mode = me?.classroom?.mode
+  const social = frame.social?.[viewer]
+  const party = social?.party
+  const pupils =
+    me && atSchool(me) && !me.sling && !me.classroom?.until
+      ? frame.players
+          .filter((p) => p !== me && atSchool(p) && !p.sling && !p.classroom?.until)
+          .map(({ id, character, displayName, hat, hatStyle, accessory, classroom }) => ({
+            id,
+            character,
+            displayName,
+            hat,
+            hatStyle,
+            accessory,
+            mode: classroom?.mode,
+          }))
+      : undefined
   return {
     ...frame,
+    social,
+    pupils,
     games: mode ? { [mode]: frame.games[mode] } : undefined,
-    players: frame.players.map((p) =>
-      p.id !== viewer &&
-      (p.inside ||
-        atHome ||
+    players: frame.players.map((p) => {
+      if (p === me) return p
+      if (party?.ids.includes(p.id)) return guestView(p)
+      if (
+        p.inside ||
+        me?.inside ||
         p.trip !== me?.trip ||
         !!p.classroom !== !!me?.classroom ||
-        p.classroom?.mode !== mode)
-        ? { id: p.id, inside: p.inside || !!p.classroom || !!p.trip, displayName: p.displayName }
-        : p,
+        p.classroom?.mode !== mode
+      )
+        return { id: p.id, inside: p.inside || !!p.classroom || !!p.trip, displayName: p.displayName }
+      return p
+    }),
+    events: frame.events.filter(
+      (e) =>
+        e.id === viewer ||
+        (!e.personal &&
+          ((!me?.inside && !e.inside && e.trip === me?.trip) ||
+            (party?.ids.includes(e.id) &&
+              ['fart', 'poop', 'stink'].includes(e.action) &&
+              frame.players.find((p) => p.id === e.id)?.playroom === me.playroom))),
     ),
-    events: frame.events.filter((e) => e.id === viewer || (!atHome && !e.inside && e.trip === me?.trip)),
   }
 }

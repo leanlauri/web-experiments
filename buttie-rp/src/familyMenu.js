@@ -1,3 +1,4 @@
+import { playerMenu } from './socialMenu.js'
 import { guests, siblingsOf, twinOf, toyName, tasks, inDen, sleepingBags } from './family.js'
 import { neighbours } from './house.js'
 import { schoolStatus } from './attendance.js'
@@ -44,6 +45,7 @@ export function askFamily(sheet, back, accept, progress) {
 }
 
 export function familyMenu(session, p, show, travel, invite = false) {
+  if (session.frame.social?.party || session.frame.social?.invite) return playerMenu(session, show, travel)
   const host = neighbours[p.visit]?.name
   const guest = host || (guests.includes(p.camp?.guest) && p.camp.guest)
   const party = [p.character, twinOf(p.character), ...siblingsOf(p.character)]
@@ -57,6 +59,7 @@ export function familyMenu(session, p, show, travel, invite = false) {
       'Sleepover',
       `${lineUp(party)}
     <p>${host ? `Stay with ${host} in the sleepover room!` : 'Who should come to your family sleepover?'}</p>
+    ${session.local ? '' : '<button id="invitePlayers" class="green" data-icon="party">Invite a player</button>'}
     <button class="gold" id="familyOnly" data-icon="moon">${host ? 'Stay with ' + host : 'Just our family'}</button>
     ${
       host
@@ -68,6 +71,7 @@ export function familyMenu(session, p, show, travel, invite = false) {
     }`,
     )
     paintFaces()
+    if ($('#invitePlayers')) $('#invitePlayers').onclick = () => playerMenu(session, show, travel)
     $('#familyOnly').onclick = () => travel('camp')
     for (const button of document.querySelectorAll('[data-guest]'))
       button.onclick = () => travel('camp', button.dataset.guest)

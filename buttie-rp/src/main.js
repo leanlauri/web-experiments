@@ -13,6 +13,8 @@ import { controls, readController, controllerHelp, usingController, focusMenu } 
 import { accessories, hats, nickname, defaultName, homeLabel } from './profile.js'
 import { stories, boxes, projects } from './play.js'
 import { rooms, neighbours, interaction, foods } from './house.js'
+import { partyLimit } from './gatherings.js'
+import { schoolRoll, updateVisits, partyName } from './socialMenu.js'
 import { plans } from './plans.js'
 import { starCount, stars, forecast } from './travel.js'
 import { addIcons, icon } from './icons.js'
@@ -185,6 +187,7 @@ function help() {
     <p>Monday to Friday is school time! Tap the day or press L to have breakfast with ${companion()}. Choose Skip school after breakfast and the slingshot sends you both to school for a six-second time out!</p>
     <p>Before sunset, try one question, make art, play music or run with the class. Remote learning in your playroom counts too. Miss the last bell and the slingshot comes for you. Weekends are free!</p>
     <p>Follow the yellow signs to Forest School. Earn any three A+ grades for your certificate! Try Maths, Reading, Nature, Art or Music. Choose Challenges for new puzzles, Ribbon race and Bubble pop. Open More activities for Mrs. Key’s club, Class post and the class list. You can also play Class tag, Star hunt and Freeze dance with the whole class. Your plush has a white ring.</p>
+    <p>In multiplayer, open Friends &amp; trips and choose Invite a player. Pick Playdate or Sleepover. Tap the heart to answer an invitation.</p>
     <p>Mrs. Key needs helpers! Choose Help out at school, then share a snack, play and tuck in Butmin and Butsley. Find Family fun and Sleepover under Friends &amp; trips.</p>
     <p>Tap My door to find your cottage. Pick Rooms inside to visit the bedrooms, play piano, read a book or brush your teeth. Pick a snack at the table, or take a bath to freshen up.</p>
     <p>Use Friends &amp; trips (V) to find a friend’s house. Plan a playdate or sleepover on weekends and half-terms. On half-term days you can fly to Finland or Spain. Look for snow in Finland in winter!</p>
@@ -451,6 +454,8 @@ function register() {
 }
 function study(p, remote = false) {
   session.cheer = undefined
+  if (session.frame.social?.invite?.from === p.id)
+    send('cancelInvite', { choice: session.frame.social.invite.token })
   play('bell')
   session.refreshLessons = startLessons({
     time: () => session.frame.time,
@@ -550,7 +555,7 @@ function choices(title, entries) {
   for (const button of content.querySelectorAll('[data-play]'))
     button.onclick = () => {
       const { play, choice } = button.dataset
-      if (play === 'remote') return study(pupil(), true)
+      if (play === 'remote') return session.frame.social?.party ? travel('remote') : study(pupil(), true)
       if (play === 'craftMenu') return craftMenu()
       if (play === 'cupboard') return cupboard()
       close()
@@ -782,8 +787,10 @@ function online(s, mode, visit, save) {
       if (sequence || $('#lessons')) data.events = []
       else if (!fresh) data.events.unshift(...(s.frame?.events.slice(-24) || []))
       const before = pupil()
+      const previousFrame = s.frame
       s.frame = data
       const me = pupil()
+      if (s.ready && !sequence && previousFrame) updateVisits(s, previousFrame, modal, travel, close, tip)
       // Announce a new pupil once when their character arrives at the desk or in this game.
       if (
         me &&
@@ -795,8 +802,7 @@ function online(s, mode, visit, save) {
       ) {
         s.roll ??= new Set()
         let arrived = false
-        for (const child of data.players) {
-          if (child === me || !child.character || child.sling || !atSchool(child)) continue
+        for (const child of data.pupils || []) {
           const key = child.id + '-' + child.character
           if (!s.roll.has(key)) {
             s.roll.add(key)
@@ -1094,7 +1100,9 @@ function update(now) {
     session.last = now
     session.refreshLessons?.()
     register()
-    view.showLesson(now, session.cheer, $('dialog').offsetHeight, current.character)
+    const pupils = session.frame.pupils || []
+    schoolRoll(pupils, (mode) => travel('classRun', mode))
+    view.showLesson(now, session.cheer, $('dialog').offsetHeight, current, pupils)
   } else if (session?.ready) loop(session, now)
 }
 requestAnimationFrame(update)
@@ -1221,10 +1229,16 @@ function loop(s, now) {
     : p.classroom
       ? { action: 'lessons', label: 'Lessons' }
       : interaction(p, p.twin, frame.time)
+  const { party, invite } = frame.social || {}
   const host = neighbours[p.visit]?.name
-  hud.classList.toggle('visiting', !!host)
+  const owner = party && frame.players.find((other) => other.id === party.host)
+  hud.classList.toggle('visiting', !!host || !!party)
+  $('#friends').classList.toggle('gold', !!invite)
+  $('#friends').classList.toggle('pink', !invite)
   $('#friends').hidden = !!state
   const plansLabel =
+    (invite && (invite.to === p.id ? 'Invitation!' : 'Invitation sent!')) ||
+    (party && partyName(party.kind) + ' · ' + party.ids.length + '/' + partyLimit) ||
     p.trip ||
     (p.camp && 'Sleepover') ||
     (host
@@ -1253,17 +1267,23 @@ function loop(s, now) {
     ? t('Schoolyard')
     : p.trip
       ? t('Back to village')
-      : (host ?? homeLabel(p)) + ' · ' + t(p.inside ? 'Go outside' : s.atDoor ? 'Enter home' : 'My door')
+      : (host ?? homeLabel(owner || p)) +
+        ' · ' +
+        t(p.inside ? 'Go outside' : s.atDoor ? 'Enter home' : 'My door')
   $('#use').hidden = !action
   $('#use span').textContent = t(
-    action?.action === 'twin' && p.thinking > frame.time
-      ? 'Make a ' + projects[p.idea].title.toLowerCase()
-      : action?.label || '',
+    party && action?.action === 'family'
+      ? partyName(party.kind)
+      : action?.action === 'twin' && p.thinking > frame.time
+        ? 'Make a ' + projects[p.idea].title.toLowerCase()
+        : action?.label || '',
   )
   const stinky = p.stink >= smelly
   if (stinky && !s.stinky) tip('Phew! Try a fart or a bubble bath!')
   s.stinky = stinky
-  frame.events = frame.events.filter((event) => event.id === s.id || (!p.inside && !event.inside))
+  frame.events = frame.events.filter(
+    (event) => event.id === s.id || (!p.inside && !event.inside) || party?.ids.includes(event.id),
+  )
   for (const event of frame.events) {
     if (event.action !== 'explore' || Math.hypot(event.x - p.x, event.z - p.z) < 15)
       play(event.action === 'explore' ? event.kind : event.action)
@@ -1320,7 +1340,10 @@ function loop(s, now) {
       playdate: 'Playdate with ' + host + '! Pick a toy together.',
       sleepover: 'Tap Sleepover for a dance or lights out!',
       bedtime: 'Sweet dreams! ♥',
-      party: 'Dance with ' + host + '!',
+      party: party ? 'Everybody dance!' : 'Dance with ' + host + '!',
+      inviteExpired: 'Invitation expired.',
+      inviteBusy: 'Your friend is busy. Try again soon!',
+      inviteDeclined: 'Maybe next time!',
       holiday: 'Run through five gold stars with ' + companion() + '!',
       enter: 'Welcome home, ' + p.displayName + '!',
       playroom: 'Pick a toy or walk up to it!',

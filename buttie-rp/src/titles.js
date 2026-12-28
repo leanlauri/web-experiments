@@ -2,7 +2,7 @@ import * as T from 'three'
 import { classroom } from './school.js'
 import { schoolLine, wakeAt } from './schoolStory.js'
 import { twinOf } from './family.js'
-import { mrsKey, playerToy, pieces, rainbow, villager, ball } from './toys.js'
+import { dress, mrsKey, playerToy, pieces, rainbow, villager, ball } from './toys.js'
 
 const { smoothstep, lerp } = T.MathUtils
 const tau = Math.PI * 2
@@ -134,23 +134,36 @@ export function makeSchoolStory(scene, disk) {
   teacher.position.set(0, 0.01, -0.36)
   teacher.scale.setScalar(0.81)
   scene.add(teacher)
-  let pair, team
-  return (camera, time, still, elapsed = time, character) => {
+  const team = []
+  return (camera, time, still, elapsed = time, pupil, classmates = []) => {
+    const character = pupil?.character
     teacher.visible = !!character
-    if (character && pair !== character) {
-      team?.forEach((toy) => toy.removeFromParent())
-      pair = character
-      team = [playerToy(character), playerToy(twinOf(character))]
-      scene.add(...team)
-    }
     teacher.rotation.z = 0.067 * Math.sin(time * 2.7)
-    team?.forEach((toy, i) => {
-      toy.visible = !!character
-      const side = i ? 1 : -1
-      toy.position.set(side * 1.63, 0.02 + 0.24 * hop(time - wakeAt, 0, 0.79, 1), 0.093)
+    const row = pupil ? [pupil, { ...pupil, character: twinOf(character) }, ...classmates] : []
+    const width = Math.ceil(row.length / 2)
+    const size = Math.min(0.75, 1.35 / width)
+    for (const entry of team) entry.toy.visible = false
+    row.forEach((child, i) => {
+      if (team[i]?.kind !== child.character) {
+        team[i]?.toy.removeFromParent()
+        team[i] = { kind: child.character, toy: playerToy(child.character) }
+        scene.add(team[i].toy)
+      }
+      const { toy } = team[i]
+      dress(toy, child)
+      toy.visible = true
+      const side = i % 2 ? 1 : -1
+      const column = Math.floor(i / 2)
+      const x = width === 1 ? 1.63 : 0.84 + ((column + 0.5) * 3.05) / width
+      const bounce = still
+        ? 0
+        : i < 2
+          ? 0.24 * hop(time - wakeAt, 0, 0.79, 1)
+          : 0.1 * Math.abs(Math.sin(time * 3 + i))
+      toy.position.set(side * x, 0.03 + bounce, 0.093)
       toy.rotation.y = -side * 0.22
-      toy.rotation.z = side * 0.067 * Math.cos(time * 3)
-      toy.scale.setScalar(0.75)
+      toy.rotation.z = side * 0.067 * Math.cos(time * 3 + i)
+      toy.scale.setScalar(size)
     })
     const awake = time >= wakeAt
     const t = still ? (awake ? wakeAt + 4.2 : 0) : time
@@ -159,7 +172,8 @@ export function makeSchoolStory(scene, disk) {
     const reveal = smoothstep(u, -0.24, 0.42)
     const push = smoothstep(t, 0, wakeAt - 0.13)
     const lens = Math.tan((camera.fov * Math.PI) / 360)
-    const distance = Math.max(2.44, 2.61 / camera.aspect) / lens + (1 - push) * 0.81 + reveal * 0.49
+    const distance =
+      Math.max(2.44, (width > 1 ? 4.12 : 2.61) / camera.aspect) / lens + (1 - push) * 0.81 + reveal * 0.49
     camera.position.set(
       still ? 0 : lerp(-0.88, 0.88, push) * (1 - reveal),
       1.42 + 0.38 * (1 - push),
@@ -189,6 +203,7 @@ export function makeSchoolStory(scene, disk) {
       blink(plush, !awake || Math.abs(jumpTime - 1.42) < 0.082 || Math.abs(jumpTime - 3.86) < 0.095)
       mouth.visible = speaking && !still
       mouth.scale.y = 0.4 + beat * Math.max(0.55, talk) * 0.85
+      shadow.visible = width <= 1
       shadow.position.set(character ? side * 1.63 : x, 0.014, 0)
       shadow.scale.setScalar(1 - height * 0.306)
     })

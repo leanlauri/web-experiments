@@ -3,8 +3,8 @@ import { stories, stations, playPrompt, playWith, playActions } from './play.js'
 import { outdoorPrompt } from './outdoors.js'
 import { daylight } from './daylight.js'
 
-// Home coordinates are private to each player. Both modes use these same door,
-// furniture and interaction positions. The client never chooses whose door opens.
+// Cottage interiors are private by default. Accepted guests share the same
+// door, furniture and interaction coordinates as their host.
 export const homes = [
   [0, -12.7, 2.1, 0xf29a39],
   [-8, -8, 2.28, 0xff5555],

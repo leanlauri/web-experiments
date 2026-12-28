@@ -12,6 +12,7 @@
     "deploy": "npm run build && wrangler deploy",
     "test": "node --test tests/*.test.js",
     "test:e2e": "node tests/play.mjs",
+    "test:gatherings": "node tests/gatherings.mjs",
     "test:language": "node tests/language.mjs",
     "test:school": "node tests/school.mjs",
     "test:mobile": "node tests/mobile.mjs",

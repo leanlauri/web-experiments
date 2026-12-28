@@ -85,7 +85,7 @@ export class Visits {
     peer.expires = now + gracePeriod
     if (left) {
       this.peers.delete(peer.ticket)
-      this.game.players.delete(p.id)
+      this.game.removePlayer(p.id)
       this.departed.set(peer.bookmark, peer)
       if (this.departed.size > limit) this.departed.delete(this.departed.keys().next().value)
     }
@@ -95,7 +95,7 @@ export class Visits {
   expire(now) {
     for (const [key, peer] of this.departed) if (peer.expires <= now) this.departed.delete(key)
     for (const [ticket, peer] of this.peers) {
-      if (peer.hideAt <= now) this.game.players.delete(peer.player.id)
+      if (peer.hideAt <= now) this.game.removePlayer(peer.player.id)
       if (peer.expires <= now) this.peers.delete(ticket)
     }
   }

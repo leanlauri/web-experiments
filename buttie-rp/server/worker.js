@@ -1,5 +1,6 @@
 import { DurableObject } from 'cloudflare:workers'
 import { step, privateFrame, roomAlphabet } from '../src/village.js'
+import { atSchool } from '../src/trails.js'
 import { Visits, gracePeriod, quickRooms, canResume } from './visits.js'
 import { analyticsRequest } from './analytics.js'
 export { AnalyticsSession } from './analytics.js'
@@ -126,7 +127,12 @@ export class Village extends DurableObject {
       const { socket, player } = peer
       try {
         socket.send(
-          player.inside || player.classroom || player.trip
+          player.inside ||
+            player.classroom ||
+            player.trip ||
+            atSchool(player) ||
+            frame.social?.[player.id] ||
+            frame.events.some((e) => e.personal && e.id === player.id)
             ? serialize(privateFrame(frame, player.id))
             : street,
         )

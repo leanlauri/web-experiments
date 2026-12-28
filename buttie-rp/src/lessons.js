@@ -128,7 +128,9 @@ export function startLessons({
   }
   function sheet(title, body, lesson = '') {
     refresh = undefined
-    show(title, '<div id="lessons"><div id="register" role="status"></div>' + body + '</div>')
+    const roll =
+      remote || artClass.local ? '' : '<div id="schoolPlayers" aria-label="Players at school" hidden></div>'
+    show(title, '<div id="lessons"><div id="register" role="status"></div>' + roll + body + '</div>')
     $('#lessons').dataset.lesson = lesson
     status()
   }

@@ -272,14 +272,25 @@ export function makeClassroom(scene, disk) {
   })
   let beat
   const actors = new Map()
+  const nameLayer = document.querySelector('#classNames')
+  const point = new T.Vector3()
   function place(id, kind, x, z, angle, speed, scale, tag, owner, seat, time, dt) {
     let a = actors.get(id)
     if (!a || a.kind !== kind) {
-      if (a) scene.remove(a.model, a.shadow)
+      if (a) {
+        scene.remove(a.model, a.shadow)
+        a.label?.remove()
+      }
       const model = playerToy(kind, id === 'me' || id === 'twin')
       const shadow = disk.clone()
       scene.add(model, shadow)
       a = { kind, model, shadow, phase: 0 }
+      if (typeof id === 'number' && id > 0) {
+        a.label = document.createElement('span')
+        a.label.className = 'playerTag'
+        a.label.dataset.pupil = id
+        nameLayer.append(a.label)
+      }
       actors.set(id, a)
       model.position.set(x, 0, z)
     }
@@ -301,6 +312,7 @@ export function makeClassroom(scene, disk) {
     model.rotation.z = 0.022 * Math.sin(time * 4) + 0.097 * Math.sin(a.phase) * Math.min(speed, 1)
     if (groove) model.rotation.z = 0.31 * Math.sin(beat.phase * Math.PI)
     if (owner) dress(model, owner)
+    if (a.label && a.label.textContent !== owner.displayName) a.label.textContent = owner.displayName
     if (model.userData.eyes) {
       model.userData.eyes.awake.visible = !seat
       model.userData.eyes.asleep.visible = seat
@@ -446,5 +458,14 @@ export function makeClassroom(scene, disk) {
     camera.position.set(pan, sitting ? 5.8 : 15, 19)
     camera.lookAt(pan, sitting ? 1.55 : 1, sitting ? 1.22 : 2.31)
     camera.updateMatrixWorld()
+    for (const { model, label } of actors.values()) {
+      if (!label) continue
+      point.copy(model.position)
+      point.y += 1.94
+      point.project(camera)
+      label.hidden = !model.visible || Math.abs(point.x) > 0.96 || Math.abs(point.y) > 0.96
+      label.style.left = (point.x + 1) * 50 + '%'
+      label.style.top = (1 - point.y) * 50 + '%'
+    }
   }
 }

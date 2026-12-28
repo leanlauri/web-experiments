@@ -31,9 +31,13 @@ export function markWork(p, kind, time) {
 }
 
 export function goToSchool(p) {
+  // Stagger the pairs along the entrance so two arriving players never
+  // occupy exactly the same spot in the schoolyard.
+  const side = [0, -1.85, 1.85, -0.94, 0.94, -1.85, 1.85, 0][p.id - 1] ?? 0
+  const forward = p.id > 5 ? 2.45 : p.id > 3 ? 1.24 : 0
   Object.assign(p, {
-    x: school.x,
-    z: school.z,
+    x: school.x - school.uz * side + school.ux * forward,
+    z: school.z + school.ux * side + school.uz * forward,
     angle: schoolYaw + Math.PI,
     yaw: schoolYaw,
     dx: 0,

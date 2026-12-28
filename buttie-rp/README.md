@@ -24,6 +24,14 @@ You start fresh. Only pressing **Stink** fills the meter and scares nearby frien
 
 ## Friends, playdates and holidays
 
+In **Quick Play** or a **Private Server**, choose **Friends & trips → Invite a player** and pick **Playdate** or **Sleepover** beside a name. The other player gets a gold heart button. They have one minute to choose **Join in** or **No thanks**. The host can cancel an invitation from the same button.
+
+Playdates start in the playroom and sleepovers in the family room. Tap the heart to dance, share a snack, hide in the tent, ride the train or build a tower. Everyone can pick the next game. Take turns adding blocks and changing the train speed. For a sleepover, **Lights out** puts everyone in separate sleeping bags. Move or choose **Wake up** to get up early.
+
+A host can invite up to four other players, one at a time. Visits are available every day. The school bell still rings and the village clock keeps running. Guests can leave whenever they like. A visit ends when the host goes out, chooses **End visit** or stays disconnected past the 30-second grace period. Everyone goes home at dawn.
+
+### Visiting plush neighbours
+
 Look for the big pink house signs for **Ferrandina**, **Zip**, **Snorlax** and **William**. They walk home at dusk and come out again in the morning. Walk to a door or choose **Friends & trips** (V) and pick a friend. **Find house** takes you to the porch. **Visit** brings your friend home to greet you and Butko. All four cottages have the same ten rooms as yours. Your own wall of artwork stays at home.
 
 Every cottage has a **Family room** with a dance floor and five sleeping bags. Choose **Rooms → Sleepover** inside or **Friends & trips → Sleepover** to host one any day. Pick **Just our family** or invite a plush friend such as Bear or Bao Bun. If you’re visiting a friend, the host joins in. Tap **Sleepover** again for snacks, music, lights out or to end the party. School still counts on weekdays. While attendance is due, lights out leaves the village clock alone.
@@ -74,6 +82,8 @@ Choose **Challenges** for six more A+ grades. Clock club, Paint mixer, Memory tr
 
 Choose **Help out** when Mrs. Key asks who wants to look after Butmin and Butsley. Answer **We do!** to volunteer together and get your attendance stamp. In the family room, choose **Family fun → Snack time**, then **Family disco**, then **Sleepover → Just our family → Lights out**. Everyday meals, playroom games and naps also count in that order. Progress stays with your saved game.
 
+At Forest School, other online pupils appear with their plush portraits and names. If a friend is already playing a class game, tap **Join** beside their name. Mint name tags follow the other players in your game. Each pupil keeps their own scores and attendance.
+
 In the bigger classroom, Mrs. Key welcomes new pupils. Nine classmates play alongside you and your twin. Choose **More activities → Class list** to see who is ready to play. A classmate can take a short time out during the first 45 seconds of a school morning. They sit out of games and Art until they rejoin. Starting a game never gives anyone a time out. Only the class list shows the reason. Other players in the same village can pick the same game to play together. Look for the white ring under your plush. Move with the stick, arrows or WASD. Choose **Lessons** to return to the desk or **Schoolyard** to step outside.
 
 - **Class post** is under **More activities**. Deliver a card to the classmate under the pink heart. Deliver three for an A+.
@@ -101,7 +111,7 @@ Open **Characters → Wardrobe** to combine the Bat’s Gut, crown or party hat 
 
 ## Your cottage
 
-Your Butty number matches the sign on your mushroom cottage. It stays yours until you leave that village. Walk up to the door or tap **My door**, then press **R** or tap **Enter home**. You keep your hat and your stink meter. Each of the eight players has a separate interior.
+Your Butty number matches the sign on your mushroom cottage. It stays yours until you leave that village. Walk up to the door or tap **My door**, then press **R** or tap **Enter home**. You keep your hat and your stink meter. Each of the eight players has a separate interior. Only invited players who accept a visit share the host’s rooms.
 
 Walk between the rooms or choose **Rooms** (T or left stick click) for a shortcut. There are three bedrooms, including the Moon and Star bedrooms in the side wings. Visit the library for stories or the music room for a piano duet. Choose **Bathroom** and press **Brush teeth** at the sink to brush together.
 
@@ -191,6 +201,7 @@ The same-origin Worker validates batches, limits reported time to elapsed sessio
 
 - `npm test` exercises the shared simulation, controller input and analytics timing and retries.
 - `npm run test:analytics` runs all three modes against a temporary local Worker and test collector with a random test key. The other browser suites intercept analytics requests so their simulated players stay out of the live dashboard.
+- `npm run test:gatherings` checks three players sharing a house, toys, sleep, app-switch recovery, classroom portraits and joining a game from a lesson.
 - `npm run test:language` tests the four menu options, saved language, captions, schoolwork and two players switching languages in a private village.
 - `npm run test:continue` checks saving, reloading, starting fresh, returning to a private or public village, and continuing solo when an online save expires.
 - `npm run test:family` checks the new characters on mobile, room shortcuts, twin activities, Mrs. Key’s club, Class post, sharing a portrait with another player, volunteering, staying with the twins after Continue and hosting a sleepover.

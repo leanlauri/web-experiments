@@ -2399,3 +2399,116 @@ html:lang(el) #content:has(#menuLanguage) > button {
     top: max(35%, 293px);
   }
 }
+
+/* Online friends use a mint name tag in the cottage and in class games. */
+#hud:not([data-school='running']) #classNames {
+  display: none;
+}
+.playerTag {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  padding: 0.18em 0.62em;
+  font:
+    800 clamp(12px, 1.15vw, 18px) 'Nunito',
+    'Comfortaa',
+    sans-serif;
+  color: var(--ink);
+  white-space: nowrap;
+  text-align: center;
+  background: #b6ffe3;
+  box-shadow: 0 2px var(--ink);
+  border: 2px solid;
+  border-radius: 2em;
+}
+#socialMenu,
+.inviteRow {
+  display: grid;
+  width: 100%;
+  gap: 12px;
+}
+.inviteRow {
+  border-radius: 21px;
+  padding: 10px 12px 14px;
+  background: #ffebbc;
+}
+#socialMenu .plans button {
+  min-height: 48px;
+  height: auto;
+  padding: 0.33em 0.2em;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+#socialMenu .plans button:only-child {
+  grid-column: span 2;
+}
+#socialMenu .season {
+  justify-self: center;
+}
+.partyGuests,
+#schoolPlayers {
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.partyGuests span {
+  display: grid;
+  justify-items: center;
+  font-size: 15px;
+}
+.partyGuests canvas {
+  width: 54px;
+  height: 54px;
+}
+#schoolPlayers {
+  width: 100%;
+  padding: 2px 3px 4px;
+  gap: 6px;
+  max-height: 106px;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+#schoolPlayers .classmate,
+#content #schoolPlayers button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  max-width: 100%;
+  gap: 6px;
+  padding: 2px 12px 2px 6px;
+  height: auto;
+  border: 2px solid var(--ink);
+  border-radius: 19px;
+  font:
+    800 clamp(13px, 3.5vw, 17px)/1.14 'Nunito',
+    'Comfortaa',
+    sans-serif;
+}
+#schoolPlayers .classmate {
+  background: #d3fff0;
+}
+#schoolPlayers canvas {
+  width: 32px;
+  height: 32px;
+}
+#schoolPlayers small {
+  display: block;
+  font-size: 0.85em;
+}
+#hud #friends.gold {
+  outline: 3px solid #fff9cc;
+  outline-offset: 2px;
+}
+@media (max-width: 590px) {
+  #lessons:has(#schoolPlayers:not([hidden])) {
+    gap: 7px;
+  }
+  #content #socialMenu button {
+    font-size: clamp(15px, 4.2vw, 20px);
+  }
+  #content #socialMenu .plans button {
+    font-size: clamp(14px, 3.8vw, 18px);
+  }
+}
