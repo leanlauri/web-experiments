@@ -13,7 +13,10 @@ let fail = false
 const receiver = createServer(async (req, res) => {
   let data = ''
   for await (const chunk of req) data += chunk
-  submissions.push({ path: req.url, bearer: req.headers.authorization, ...JSON.parse(data) })
+  submissions.push({
+    path: req.url, bearer: req.headers.authorization, country: req.headers['x-usageanalytics-country'],
+    ...JSON.parse(data),
+  })
   res.writeHead(fail ? 503 : 200, { 'Content-Type': 'application/json' })
   res.end('{}')
 })
@@ -37,11 +40,12 @@ try {
   })
   const { origin } = await worker.url
   const url = origin + '/buttie-rp/'
-  const post = (path, data, headers = {}) =>
-    fetch(url + 'api/analytics/' + path, {
+  const post = (path, data, headers = {}, cf) =>
+    worker.fetch(url + 'api/analytics/' + path, {
       method: 'POST',
       headers: { Origin: origin, 'Content-Type': 'application/json', ...headers },
       body: JSON.stringify(data),
+      cf,
     })
   const install = crypto.randomUUID()
   assert.equal((await post('session', { install }, { Origin: 'https://another.example' })).status, 403)
@@ -74,15 +78,16 @@ try {
   )
   assert.equal(submissions.length, 0)
   fail = true
-  assert.equal((await post('activity', batch)).status, 502)
+  assert.equal((await post('activity', batch, { 'X-UsageAnalytics-Country': 'US' }, { country: 'FI' })).status, 502)
   fail = false
-  assert.equal((await post('activity', batch)).status, 200)
+  assert.equal((await post('activity', batch, {}, { country: 'SE' })).status, 200)
   assert.equal((await post('activity', batch)).status, 200)
   assert.equal(submissions.length, 2)
   assert.deepEqual(submissions[0], submissions[1])
   const first = submissions[0]
   assert.equal(first.path, '/api/v1/projects/buttie-rp/events')
   assert.equal(first.bearer, 'Bearer ' + key)
+  assert.equal(first.country, 'FI')
   assert.equal(first.projectVisitorId, install)
   for (const event of first.events) assert.match(event.id, uuid)
   assert.deepEqual(

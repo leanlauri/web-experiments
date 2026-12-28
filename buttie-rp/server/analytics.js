@@ -83,7 +83,7 @@ export async function analyticsRequest(request, env, action) {
   const sessions = env.ANALYTICS_SESSIONS
   return sessions.get(sessions.idFromName(body.session)).fetch('https://analytics.internal/' + action, {
     method: 'POST',
-    body: JSON.stringify(body),
+    body: JSON.stringify({ ...body, country: request.cf?.country }),
   })
 }
 
@@ -107,14 +107,18 @@ function summarize(samples) {
   return { total, events: events.map((event) => ({ ...event, id: crypto.randomUUID() })) }
 }
 
-async function forward(env, install, events) {
+async function forward(env, install, events, country) {
   const url = new URL(endpoint, env.USAGE_ANALYTICS_ORIGIN ?? service)
   for (let i = 0; i < events.length; i += 20) {
     const result = await fetch(url, {
       method: 'POST',
       redirect: 'manual',
       signal: AbortSignal.timeout(5500),
-      headers: { Authorization: 'Bearer ' + env.USAGE_ANALYTICS_KEY, 'Content-Type': 'application/json' },
+      headers: {
+        Authorization: 'Bearer ' + env.USAGE_ANALYTICS_KEY,
+        'Content-Type': 'application/json',
+        ...(country ? { 'X-UsageAnalytics-Country': country } : {}),
+      },
       body: JSON.stringify({ projectVisitorId: install, events: events.slice(i, i + 20) }),
     })
     await result.body?.cancel()
@@ -143,11 +147,11 @@ export class AnalyticsSession extends DurableObject {
         if (state.used + batch.total > now - state.started + 10_000) return fail(409)
         // Save the IDs before the first write. Even if only part arrives,
         // retries submit the same IDs and the collector counts each once.
-        state.pending = batch
+        state.pending = { ...batch, country: body.country }
         await storage.put('session', state)
       }
       try {
-        await forward(this.env, state.install, state.pending.events)
+        await forward(this.env, state.install, state.pending.events, state.pending.country)
       } catch (error) {
         console.warn('Buttie RP analytics submission failed.', error.message)
         return fail(502)
